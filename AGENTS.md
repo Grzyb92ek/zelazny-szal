@@ -9,6 +9,11 @@
 - Wykonuj testy adekwatne do zakresu zmian. Przy małych zadaniach pomiń rozbudowane plany i dokumentację.
 - Po wykonaniu zadania krótko podsumuj zmiany, wynik testów i ewentualne problemy.
 
+## Współpraca Claude Code i Codex CLI
+
+- Claude Code programuje, a Codex CLI generuje grafiki. Grafiki zamawiaj przez [`tools/codex-imagegen.ps1`](tools/codex-imagegen.ps1) — szczegóły w [CLAUDE.md](CLAUDE.md).
+- Wywołany w tej roli Codex tylko tworzy obraz: nie zmienia kodu, nie instaluje pakietów i nie korzysta z płatnego API ani klucza `OPENAI_API_KEY`.
+
 ## Dokumentacja
 
 - Po każdej istotnej zmianie mechaniki zaktualizuj w ramach tego samego zadania [GAME_DESIGN.md](GAME_DESIGN.md) oraz odpowiedni wpis w [CHANGELOG.md](CHANGELOG.md). W regułach gry podawaj aktualne wartości i odsyłaj do pliku, w którym są konfigurowane.

@@ -11,6 +11,8 @@
 | Przeciwnicy | [`enemies.webp`](assets/enemies.webp) — arkusz sześciu pól w układzie 3 × 2. Można też przypisać osobny obraz. [Mapowanie pól](js/art.js) |
 | Berserk | [`berserk.png`](assets/subclasses/berserk.png) — portret z czerwoną aurą. Używany przy wyborze podklasy i w medalionie, który może mieć też osobną grafikę. |
 
+Nowe grafiki generuje Codex CLI przez [`tools/codex-imagegen.ps1`](tools/codex-imagegen.ps1), który zapisuje je w odpowiednim podfolderze `assets`. Ikony przedmiotów powstają jako pixel art 64 × 64 z ciemnym konturem.
+
 Zachowuj przezroczystość i proporcje grafik. Ikony przedmiotów powinny mieć czytelną sylwetkę w małej skali i wyraźny kontrast na ciemnej karcie. Nazwy i opisy wyświetla interfejs gry.
 
 W Asset Studio używaj skalowania **nearest-neighbor** dla pixel artu. Do animacji przygotuj przezroczysty arkusz PNG z równymi klatkami, czytany od lewej do prawej, wiersz po wierszu. Przypisuj animacje do poszczególnych stanów aktora, zostawiając jego grafikę statyczną jako zastępczą. Obróbka zapisuje osobną kopię obrazu.
