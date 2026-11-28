@@ -68,6 +68,7 @@ function effectAttack(side){
 }
 
 function missedAttack(side){
+  if(typeof battleSprite==="function")battleSprite(side,"dodge");
   addLog(effectOwnerName(side)+": unik!",true);
   emitBattleEffect(side,"onDodge");
 }
@@ -81,6 +82,7 @@ function resolveAttackCritical(side,dodged,random){
 
 function playerStrike(r,random=Math.random){
   if(effectAttackSkipped("player"))return;
+  if(typeof battleSprite==="function")battleSprite("player","attack");
   animatePlayerStrike();
   const attack=effectAttack("player");
   if(state.hp<=0||state.enemyHp<=0){bars();report(r);return}
@@ -93,6 +95,7 @@ function playerStrike(r,random=Math.random){
     return;
   }
   if(state.hp<=0||state.enemyHp<=0){bars();report(r);return}
+  if(crit&&typeof battleSprite==="function")battleSprite("player","critical");
   emitBattleEffect("player","beforeAttackDamage",{attack,critical:crit});
   if(state.hp<=0||state.enemyHp<=0){bars();report(r);return}
   let damage=battleStat("player","dmg");
@@ -134,6 +137,7 @@ function applyEnemyHit(r,damage,critical=false,landed=damage>0){
 
 function enemyStrike(r,random=Math.random){
   if(effectAttackSkipped("enemy"))return;
+  if(typeof battleSprite==="function")battleSprite("enemy","attack");
   const attack=effectAttack("enemy");
   if(state.hp<=0||state.enemyHp<=0){bars();report(r);return}
   r.enemyAttempts=(r.enemyAttempts??0)+1;
@@ -141,6 +145,7 @@ function enemyStrike(r,random=Math.random){
   if(attack.dodged){missedAttack("player");bars();report(r);return}
   if(state.hp<=0||state.enemyHp<=0){bars();report(r);return}
   const enemy=state.enemy;
+  if(crit&&typeof battleSprite==="function")battleSprite("enemy","critical");
   emitBattleEffect("enemy","beforeAttackDamage",{attack,critical:crit});
   if(state.hp<=0||state.enemyHp<=0){bars();report(r);return}
   let raw=battleStat("enemy","dmg");
@@ -176,6 +181,7 @@ async function fight(){
   $("battleTitle").textContent="Runda "+state.round+" – "+enemy.name+" · Kategoria "+enemy.category;
   $("playerArt").classList.remove("is-attacking","hit");
   renderEnemySprite(enemy.art,enemy.image);
+  if(typeof battleSprite==="function")for(const side of ["player","enemy"])battleSprite(side,"idle");
   $("enemyName").textContent=enemy.name;
   $("enemyAbility").textContent=[enemy.ability,sourceEffectDescription("enemy",enemy.id)].filter(Boolean).join(" ");
   $("battleSubclass").textContent=selectedSubclass()?.name??"";
@@ -236,6 +242,10 @@ async function fight(){
     await wait(350);
     if(!active())return;
     state.dead=state.hp<=0;
+    if(typeof battleSprite==="function"){
+      battleSprite("player",state.dead?"death":"victory");
+      battleSprite("enemy",state.enemyHp<=0?"death":"victory");
+    }
     battleVictoryEffects(!state.dead);
     if(!state.dead){
       state.wins++;

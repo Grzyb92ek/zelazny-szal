@@ -13,6 +13,8 @@
 
 Zachowuj przezroczystość i proporcje grafik. Ikony przedmiotów powinny mieć czytelną sylwetkę w małej skali i wyraźny kontrast na ciemnej karcie. Nazwy i opisy wyświetla interfejs gry.
 
+W Asset Studio używaj skalowania **nearest-neighbor** dla pixel artu. Do animacji przygotuj przezroczysty arkusz PNG z równymi klatkami, czytany od lewej do prawej, wiersz po wierszu. Przypisuj animacje do poszczególnych stanów aktora, zostawiając jego grafikę statyczną jako zastępczą. Obróbka zapisuje osobną kopię obrazu.
+
 ## Interfejs
 
 - **Rzadkości:** biały oznacza pospolity, zielony niepospolity, a niebieski rzadki. Tekst podaje też nazwę rzadkości.

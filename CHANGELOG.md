@@ -2,6 +2,11 @@
 
 Skrót wydań i istotnych etapów z lokalnej historii projektu. Aktualne reguły gry znajdują się w [GAME_DESIGN.md](GAME_DESIGN.md).
 
+## Obsługa zasobów po wydaniu 1.7.1
+
+- Gra obsługuje konfigurowalne ikony UI i efektów oraz arkusze animacji walki z grafiką zastępczą.
+- Lokalne Asset Studio zawiera bibliotekę, import, obróbkę i audyt grafik oraz edytor animacji.
+
 ## 1.7.1
 
 - Uproszczono opisy przedmiotów, efektów i umiejętności. Regeneracja pokazuje aktualną wartość, np. „Regeneracja 6”.

@@ -10,6 +10,7 @@ Stan na podstawie lokalnej wersji **1.7.1**. Reguły rozgrywki i lokalizacje dan
 - Menu, Miasto i Przygoda, tablica zadań oraz dziennik. Domyślnie jedno zadanie poziomowe.
 - Ranking lokalny i globalny z obsługą podklas.
 - Osobne lokalne Studio do edycji katalogów świata, przedmiotów, efektów, rozwoju i sklepu.
+- Asset Studio do lokalnego zarządzania grafikami i przypisywania animacji walki.
 
 ## Kierunki przewidziane przez obecną konfigurację
 

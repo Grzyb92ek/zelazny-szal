@@ -11,7 +11,9 @@ function rareEffectDetails(item){
   const rarity=itemRarity(item), effects=configuredSourceEffects("item",item.id,rarity);
   const descriptions=effects.map(effect=>{
     const extra=effectDisplayDescription(effect);
-    return '<div class="small item-effect"><b>'+esc(effect.name)+'</b>'+(extra?' '+esc(extra):'')+'</div>';
+    const icon=typeof gameAssetIcon==="function"?gameAssetIcon("effect:"+effect.id):"";
+    return '<div class="small item-effect">'+(icon?'<img class="assigned-asset-icon" src="assets/'+esc(icon)+'" alt="">':'')+
+      '<b>'+esc(effect.name)+'</b>'+(extra?' '+esc(extra):'')+'</div>';
   });
   if(rarity==="rare"&&item.rareEffectDescription&&!effects.some(effect=>effect.id===item.rareEffectId)){
     descriptions.push('<div class="small rare-effect">Efekt specjalny (nieaktywny): '+esc(item.rareEffectDescription)+'</div>');
@@ -106,7 +108,7 @@ function bars(){
     $(side+"Effects").hidden=!summary;
   }
 }
-function damageFloat(id,n,crit,heal=false){const target=$(id),f=document.createElement("span");f.className="floatDamage"+(crit?" critical":"")+(heal?" heal":"");f.textContent=(heal?"+":"−")+n+(crit?" Crit":"");target.appendChild(f);if(!heal){target.classList.remove("hit");void target.offsetWidth;target.classList.add("hit")}setTimeout(()=>{f.remove()},700)}
+function damageFloat(id,n,crit,heal=false){const target=$(id),f=document.createElement("span");f.className="floatDamage"+(crit?" critical":"")+(heal?" heal":"");f.textContent=(heal?"+":"−")+n+(crit?" Crit":"");target.appendChild(f);if(!heal){if(typeof battleSprite==="function")battleSprite(id==="playerArt"?"player":"enemy","hurt");target.classList.remove("hit");void target.offsetWidth;target.classList.add("hit")}setTimeout(()=>{f.remove()},700)}
 function addLog(line,heading=false){let p=document.createElement("p");p.textContent=line;if(heading){p.style.color="#e3b36b";p.style.fontWeight="bold"}$("battleText").appendChild(p);$("battleText").scrollTop=$("battleText").scrollHeight}
 function report(r){$("report").innerHTML=[["Zadane obrażenia",r.dealt],["Otrzymane obrażenia",r.received],["Trafienia",r.hits],["Trafienia krytyczne",r.crits],["Ataki przeciwnika",r.enemyHits],["Zdobyte złoto",r.reward],["Złoto z sakiewki",r.purse],["Regeneracja HP",r.healed],["Zdobyte EXP",r.exp]].map(x=>"<div>"+x[0]+"<b>"+x[1]+"</b></div>").join("")}
 let equipmentTooltipTimer;

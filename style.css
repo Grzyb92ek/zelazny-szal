@@ -12,6 +12,9 @@
 .game-brand,.shop-heading {display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
 .game-brand h1 {margin:0;text-align:left}
 .game-version {color:#aaa;font-size:12px;white-space:nowrap}
+.avatar > .asset-sprite {position:absolute;inset:0;margin:auto;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.avatar.has-asset-sprite > :is(.enemy-sprite,.barbarian-sprite) {visibility:hidden}
+.assigned-asset-icon {width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;margin-right:.28em}
 .game-hud {display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0}
 .game-hud div {display:flex;align-items:baseline;justify-content:space-between;gap:10px;background:#26211d;border:1px solid #554434;border-radius:8px;padding:6px 10px}
 .game-hud dt {color:#c8b79f;font-size:12px}

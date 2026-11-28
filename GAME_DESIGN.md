@@ -88,6 +88,8 @@ Na Windows lokalna gra uruchamia się przez `start-game.bat` pod adresem `127.0.
 
 Studio pracuje na szkicu i waliduje dane przed zapisem. Obsługuje import, eksport, kopie oraz przywracanie katalogów. Zapisane dane wczytuje odświeżona gra. Narzędzia Studio, instrukcja w `tools/game-designer/README.md` i kopie są lokalne. [Plan i ograniczenia](ROADMAP.md)
 
+**Asset Studio** skanuje `assets/`, pokazuje miniatury, parametry i przypisania oraz importuje i przetwarza obrazy lokalnie. Przypisania grafik do przedmiotów, świata, podklas i umiejętności zapisuje w ich dotychczasowych katalogach. `data/assets.js` zawiera profile importu, metadane, ikony UI i efektów oraz opcjonalne animacje klas, podklas i przeciwników. Podgląd i gra współdzielą odtwarzacz z `js/sprite-animation.js`. Animacje reagują na przebieg walki i mają statyczną grafikę zastępczą.
+
 ## Struktura projektu
 
 | Ścieżka | Odpowiedzialność |
@@ -95,7 +97,7 @@ Studio pracuje na szkicu i waliduje dane przed zapisem. Obsługuje import, ekspo
 | [`index.html`](index.html), [`style.css`](style.css), [`skill-wheel.css`](skill-wheel.css) | Ekrany, kolejność ładowania skryptów oraz układ gry i koła |
 | [`js/`](js/) | Mechaniki, stan rozgrywki i interfejs. `game.js` uruchamia grę, a `ui.js` wyświetla jej stan. |
 | [`data/`](data/) | Katalogi współdzielone przez grę i Studio |
-| [`assets/`](assets/) | Ikony przedmiotów, grafiki postaci, przeciwników i podklas |
+| [`assets/`](assets/) | Ikony, grafiki statyczne i arkusze klatek uporządkowane według kategorii |
 | `tools/game-designer/`, `start-game.bat` | Lokalne edytory, walidatory, serwery i uruchamianie gry |
 | [`supabase/`](supabase/) | Migracje bazy i funkcja HTTP rankingu globalnego |
 | [`tests/`](tests/) | Testy rozgrywki, efektów i rankingu |
