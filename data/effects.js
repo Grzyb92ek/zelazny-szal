@@ -72,6 +72,7 @@ const effectCatalog = {
     {"kind":"item","sourceId":"item-c76b9db1-8b47-448a-a7a8-5a071e2cb8a9","rarity":"rare","effectId":"stalowa-determinacja"},
     {"kind":"item","sourceId":"item-661b29e0-7d4b-4c29-801c-e05d92f3964e","rarity":"rare","effectId":"zniwiarz-dusz"},
     {"kind":"item","sourceId":"item-4412500a-03be-4f03-9eec-010c0e155211","rarity":"rare","effectId":"lekkosc-ruchu"},
-    {"kind":"item","sourceId":"item-15144ae5-6890-475f-a429-3d796b4bb40c","rarity":"rare","effectId":"przeszywajace-uderzenie"}
+    {"kind":"item","sourceId":"item-15144ae5-6890-475f-a429-3d796b4bb40c","rarity":"rare","effectId":"przeszywajace-uderzenie"},
+    {"kind":"enemy","sourceId":"crocodile","effectId":"ogluszenie"}
   ]
 };

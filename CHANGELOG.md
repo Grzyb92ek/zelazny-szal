@@ -2,6 +2,11 @@
 
 Skrót wydań i istotnych etapów z lokalnej historii projektu. Aktualne reguły gry znajdują się w [GAME_DESIGN.md](GAME_DESIGN.md).
 
+## Nieopublikowane zmiany
+
+- Dodano przeciwnika **Krokodyl** w kategorii 3. Korzysta z efektu „Ogłuszenie” przypisanego do przeciwnika i własnej grafiki `assets/enemies/crocodile.png`.
+- Dodano ikonę przedmiotu `assets/items/cursed_sword.png`. Nie jest jeszcze przypisana do żadnego przedmiotu w grze.
+
 ## Obsługa zasobów po wydaniu 1.7.1
 
 - Gra obsługuje konfigurowalne ikony UI i efektów oraz arkusze animacji walki z grafiką zastępczą.

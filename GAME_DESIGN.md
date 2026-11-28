@@ -30,7 +30,7 @@ Gra losuje jednego przeciwnika z bieżącej kategorii. Kategorie powtarzają si�
 | --- | --- | --- |
 | 1 | 30 HP, 5 obrażeń, 5 złota | Nietoperz leczy 10 HP co czwarte własne trafienie. Henio ma 10% szansy na unik. |
 | 2 | 45 HP, 7 obrażeń, 7 złota | Małpa ma 15% szansy na dodatkowy atak. Wieśniak ignoruje 2 pancerza. |
-| 3 | 60 HP, 9 obrażeń, 10 złota | Dzik mnoży obrażenia pierwszego ataku ×2 przed pancerzem. BYK ma 3 pancerza. |
+| 3 | 60 HP, 9 obrażeń, 10 złota | Dzik mnoży obrażenia pierwszego ataku ×2 przed pancerzem. BYK ma 3 pancerza. Krokodyl co 3. trafienie ogłusza gracza, pomijając jego atak (efekt „Ogłuszenie” przypisany w Studio). |
 
 [Definicje przeciwników](data/world.js) · [Losowanie i wzory skalowania](js/enemies.js)
 

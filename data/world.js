@@ -96,6 +96,21 @@ const worldCatalog = {
       "xpBonus": 0,
       "skill": "thick",
       "locationId": "arena"
+    },
+    {
+      "id": "crocodile",
+      "name": "Krokodyl",
+      "icon": "🐊",
+      "art": "boar",
+      "image": "enemies/crocodile.png",
+      "category": 3,
+      "hp": 60,
+      "damage": 9,
+      "armor": 0,
+      "gold": 10,
+      "xpBonus": 0,
+      "skill": "none",
+      "locationId": "arena"
     }
   ],
   "classes": [

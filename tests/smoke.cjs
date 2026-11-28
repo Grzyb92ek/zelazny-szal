@@ -1,7 +1,7 @@
 const fs=require("node:fs"),path=require("node:path");const root=path.resolve(__dirname,"..");const html=fs.readFileSync(path.join(root,"index.html"),"utf8");const scripts=[...html.matchAll(/<script src="([^"?]+)(?:\?[^"]*)?"><\/script>/g)].map(m=>fs.readFileSync(path.join(root,m[1]),"utf8")).join("\n");
 const assertFile=require("node:assert/strict");
 const icons=fs.readdirSync(path.join(root,"assets/items")).filter(name=>name.endsWith(".png"));
-assertFile.equal(icons.length,37);
+assertFile.equal(icons.length,38);
 for(const icon of icons){
   const data=fs.readFileSync(path.join(root,"assets/items",icon));
   assertFile.equal(data.toString("ascii",1,4),"PNG");
@@ -14,7 +14,7 @@ const doc={getElementById:node,createElement:()=>({style:{},setAttribute(name,va
 
 const test=new Function("document","window","setTimeout","clearTimeout","localStorage","icons",scripts+"\n"+`\nreturn (async()=>{
 function assert(v,m){if(!v)throw Error(m)}
-assert(state.phase==="name"&&baseItems.length===itemCatalog.length-1&&enemies.flat().length===6,"initial");
+assert(state.phase==="name"&&baseItems.length===itemCatalog.length-1&&enemies.flat().length===7,"initial");
 assert(state.healOnHit===0,"default heal on hit without equipment");
 for(const item of itemCatalog){
   assert(/(?:\.|Regeneracja [\d,]+)$/.test(itemDescription(item)),"natural description for "+item.name);

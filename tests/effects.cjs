@@ -77,9 +77,11 @@ async function checkRareEffects(){
   const rng=Math.random;
   try{
     assert.equal(effectCatalog.effects.length,38);
-    assert.equal(effectCatalog.assignments.length,32);
-    assert.deepEqual(new Set(effectCatalog.assignments.map(row=>row.sourceId)),new Set(baseItems.map(item=>item.id)));
-    for(const assignment of effectCatalog.assignments){
+    assert.equal(effectCatalog.assignments.length,33);
+    const itemAssignments=effectCatalog.assignments.filter(row=>row.kind==="item");
+    assert.deepEqual(new Set(itemAssignments.map(row=>row.sourceId)),new Set(baseItems.map(item=>item.id)));
+    assert.equal(attachedEffects(effectCatalog,"enemy","crocodile",undefined)[0].id,"ogluszenie","crocodile stuns through the enemy effect system");
+    for(const assignment of itemAssignments){
       assert.equal(assignment.rarity,"rare");
       const source=baseItems.find(item=>item.id===assignment.sourceId);
       assert.ok(source?.name);
