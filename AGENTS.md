@@ -16,16 +16,21 @@ Ten plik jest głównym źródłem zasad dla obu agentów. [CLAUDE.md](CLAUDE.md
 - Uruchamiaj testy adekwatne do zakresu zmian. Przy małych zadaniach pomiń rozbudowane plany i dokumentację.
 - Po zadaniu krótko podsumuj zmiany, wynik testów i ewentualne problemy.
 
+## Współpraca równoległa
+
+- Claude i Codex nie mogą równocześnie modyfikować tych samych plików. Przed edycją pliku upewnij się, że drugi agent nie pracuje nad nim w tym samym czasie. Przy konflikcie zatrzymaj pracę i zgłoś to użytkownikowi.
+
 ## Zakazy bez zgody użytkownika
 
 - Nie publikuj niczego: ani na GitHubie, ani na PlayDrop, ani w GitHub Pages.
 - GitHub jest docelowym źródłem kodu. Wysyłaj zmiany wyłącznie na wyraźne polecenie. Wysłanie do gałęzi `main` może uruchomić publikację w GitHub Pages.
 - PlayDrop aktualizuj wyłącznie wtedy, gdy użytkownik wprost zleci publikację na PlayDrop. Ogólna prośba o publikację albo wdrożenie na GitHubie nie jest na to zgodą. Zachowaj istniejącą grę 80949 i jej adres https://www.playdrop.ai/@grzyb92ek/iron-fury-autobattler. Zgłoś problem, jeśli zleconej publikacji nie da się wykonać.
-- Nie konfiguruj ani nie używaj płatnego API (w tym `OPENAI_API_KEY`).
+- Nie konfiguruj ani nie używaj płatnego API (w tym `OPENAI_API_KEY`) bez zgody użytkownika. Dotyczy to każdego agenta, Claude Code i Codex, bez względu na to, który z nich pracuje.
 - Nie dodawaj sekretów, tokenów ani danych prywatnych do publicznego repozytorium.
 
 ## Asset Studio
 
+- Lokalne przetwarzanie grafik (import, obróbka, przypisania, animacje) wykonuj w istniejącym Asset Studio, zamiast pisać nowe narzędzia lub skrypty.
 - Asset Studio jest wdrożone i opisane w [GAME_DESIGN.md](GAME_DESIGN.md). Skanuje `assets/`, pokazuje miniatury, parametry i przypisania oraz importuje i przetwarza grafiki lokalnie.
 - Przypisania zapisuj w dotychczasowych katalogach, a profile importu, metadane i animacje trzymaj w `data/assets.js`. Logika grafik jest w `js/asset-rules.js`, a odtwarzacz animacji w `js/sprite-animation.js`.
 - Animacje przygotowuj zgodnie z [ART_STYLE.md](ART_STYLE.md): przezroczysty arkusz PNG z równymi klatkami, czytany od lewej do prawej. Obróbka zapisuje osobną kopię obrazu, a grafika statyczna pozostaje zastępczą.
