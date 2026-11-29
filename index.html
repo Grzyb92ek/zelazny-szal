@@ -1,4 +1,4 @@
-<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Żelazny Szał</title><link rel="stylesheet" href="style.css?v=1.7.1&amp;rev=ekrany"><link rel="stylesheet" href="skill-wheel.css?v=1.7.1"></head><body>
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Żelazny Szał</title><link rel="stylesheet" href="style.css?v=1.7.1&amp;rev=blok2"><link rel="stylesheet" href="skill-wheel.css?v=1.7.1&amp;rev=blok2"></head><body>
 <div id="startScreen" class="start-screen">
   <div class="start-bg" aria-hidden="true">
     <div class="start-layer start-image"></div>
@@ -15,7 +15,8 @@
   </div>
 </div>
 <header class="game-header">
-  <div class="game-brand"><h1 id="gameTitle">⚔️ ŻELAZNY SZAŁ</h1><span class="game-version" id="gameVersion" data-version="1.7.1">Wersja 1.7.1</span></div>
+  <div class="game-brand"><h1 id="gameTitle">ŻELAZNY SZAŁ</h1><span class="game-version" id="gameVersion" data-version="1.7.1">Wersja 1.7.1</span></div>
+  <span class="game-crest" aria-hidden="true"></span>
   <dl id="gameHud" class="game-hud hidden">
     <div><dt>Runda</dt><dd id="round"></dd></div>
     <div><dt>Złoto</dt><dd id="hudGold" class="gold"></dd></div>
@@ -28,10 +29,10 @@
     <h2 id="townTitle" tabindex="-1"><span id="locationTitle-town">Miasto</span></h2>
     <img id="locationImage-town" class="location-visual" alt="" hidden><p id="locationDescription-town"></p>
     <button class="btn notice-board-button" id="openQuestBoard" aria-haspopup="dialog">
-      <span class="notice-board-art" aria-hidden="true"><span></span><span></span><span></span></span>
+      <img class="notice-board-art" src="assets/backgrounds/notice_board.webp" width="768" height="432" alt="" aria-hidden="true">
       Tablica ogłoszeń
     </button>
-    <button class="btn" id="townToMenu">Wróć do menu głównego</button>
+    <button class="btn btn-back" id="townToMenu">Wróć do menu głównego</button>
   </section>
 </main>
 <main id="gameScreen" class="game-layout" hidden aria-label="Menu główne" tabindex="-1">
@@ -50,7 +51,7 @@
   <div class="stats" id="stats"></div>
   <div class="experience"><b>Doświadczenie</b> <span id="xpValue"></span></div>
   <div class="bar" aria-hidden="true"><div class="fill xpfill" id="xpBar"></div></div>
-  <div id="skillControls" hidden><button class="btn" id="openSkills" aria-haspopup="dialog">Koło umiejętności</button> <span id="skillPoints" class="gold"></span></div>
+  <div id="skillControls" class="skill-controls" hidden><button class="btn btn-main" id="openSkills" aria-haspopup="dialog">Koło umiejętności</button><button type="button" id="skillPoints" class="skill-alert ui-alert ui-alert-action" aria-haspopup="dialog" title="Otwórz koło umiejętności" hidden><img class="skill-alert-spark" src="assets/items/skill_point_spark.png" alt="" aria-hidden="true"><span id="skillPointsText" role="status"></span></button></div>
   <details class="small active-effects"><summary>Dodatkowe efekty</summary><div id="characterEffects"></div></details>
 </section>
   <div class="center-panel">
@@ -63,14 +64,15 @@
         <button class="btn location-card" disabled><span aria-hidden="true">🏝️</span> Plaża i dżungla <small>Niedostępna</small></button>
       </nav>
       <div id="menuQuestLog">
-        <div id="questLog">
-          <h3 id="questLogTitle">Quest log</h3>
+        <div id="questLog" class="quest-log">
+          <h3 id="questLogTitle" class="quest-log-title">Quest log</h3>
+          <button type="button" id="questNotice" class="ui-alert ui-alert-action quest-alert" aria-haspopup="dialog" title="Otwórz tablicę ogłoszeń" hidden><img class="skill-alert-spark" src="assets/items/skill_point_spark.png" alt="" aria-hidden="true"><span role="status">Dostępny jest nowy Quest - Sprawdź tablicę ogłoszeń w Mieście</span></button>
           <p id="emptyQuestLog">Brak aktualnych zadań.</p>
           <div id="questEntry" class="item" hidden>
             <strong id="loggedQuestTitle"></strong>
             <div id="loggedQuestDescription"></div><div id="loggedQuestReward"></div>
             <div id="questStatus" role="status"></div>
-            <button class="btn" id="claimQuestReward" hidden>Odbierz nagrody</button>
+            <button class="btn btn-main claim-alert" id="claimQuestReward" hidden>Odbierz nagrodę</button>
           </div><div id="extraLoggedQuests"></div>
         </div>
       </div>
@@ -78,23 +80,23 @@
     <div id="arenaPanel" hidden>
     <img id="locationImage-arena" class="location-visual" alt="" hidden><p id="locationDescription-arena"></p>
     <div id="main">
-      <section><h3 id="nextEnemy">Walka</h3><div id="nextAbility" class="small"></div><div id="nextSpecialEffects" class="small item-effect" hidden></div><div id="nextEnemyStats" class="stats"></div><button class="btn wide" id="next">⚔️ Walcz</button></section>
-      <section>
+      <section class="next-enemy" aria-labelledby="nextEnemy"><div class="panel-banner next-banner"><h3 id="nextEnemy">Następny przeciwnik</h3></div><div class="next-enemy-head"><div id="nextPortrait" class="next-portrait" aria-hidden="true"><span id="nextPortraitArt" class="next-portrait-art"></span></div><div class="next-enemy-info"><strong id="nextEnemyName" class="next-name"></strong><div id="nextEnemyMain" class="next-rows"></div></div></div><div id="nextAbilities" class="next-abilities" aria-label="Zdolności przeciwnika"></div><div class="next-extra" id="nextExtra"><button type="button" class="next-extra-toggle" id="nextExtraToggle" aria-expanded="false" aria-controls="nextEnemyStats"><span aria-hidden="true">✨</span><span>Dodatkowe statystyki</span><span class="next-extra-count" id="nextExtraCount"></span><span class="next-extra-arrow" aria-hidden="true">▾</span></button><div id="nextEnemyStats" class="next-extra-frame" role="region" aria-label="Dodatkowe statystyki przeciwnika" hidden></div></div><button class="btn btn-main btn-fight wide" id="next"><img class="btn-fight-icon" src="assets/ui/logo_swords.png" alt="" aria-hidden="true">Walcz</button></section>
+      <section class="shop-panel" aria-labelledby="shopTitle">
       <div class="shop-heading">
-        <div><h3>Sklep</h3><div>Posiadane złoto: <b id="shopGold" class="gold"></b></div><div class="small">Przelosowanie: raz na rundę, stały koszt 3 złota.</div></div>
-        <button class="btn" id="reroll">🔄 Przelosuj (3 złota)</button>
+        <div class="shop-title-block"><div class="panel-banner shop-banner"><h3 id="shopTitle"><img src="assets/items/coin_purse.png" alt="" aria-hidden="true">Sklep</h3></div><div class="shop-gold">Posiadane złoto: <b id="shopGold" class="gold"></b></div></div>
+        <div class="reroll-group"><button class="btn btn-main reroll-btn" id="reroll">Przelosuj</button><div class="reroll-cost" id="rerollCost"></div></div>
       </div>
       <p id="shopNotice" class="shop-notice" role="status"></p>
       <div id="shop" class="grid shop"></div></section>
     </div>
-    <div id="combat" class="hidden"><section><h3 id="battleTitle"></h3><div class="battlefield"><div class="fighter"><div class="avatar" id="playerArt"><span class="barbarian-sprite" aria-hidden="true"></span></div><strong id="playerClassName">Barbarzyńca</strong><div class="bar"><div class="fill" id="playerBar"></div></div><span id="playerHP"></span><div class="small" id="playerDamage"></div><div class="small" id="battleSubclass"></div><div class="small active-effects" id="playerEffects" hidden></div></div><div class="fighter enemy"><div class="avatar" id="enemyArt"></div><strong id="enemyName"></strong><div class="bar"><div class="fill" id="enemyBar"></div></div><span id="enemyHP"></span><div class="small" id="enemyDamage"></div><div class="small" id="enemyAbility"></div><div class="small active-effects" id="enemyEffects" hidden></div></div></div></section><section><h3 id="outcome"></h3><div class="summary" id="report"></div><h3>Przebieg walki</h3><div class="log" id="battleText" role="log"></div><button class="btn wide hidden" id="continue">Kontynuuj</button></section></div>
+    <div id="combat" class="hidden"><section><h3 id="battleTitle"></h3><div class="battlefield"><div class="fighter"><div class="avatar" id="playerArt"><span class="barbarian-sprite" aria-hidden="true"></span></div><strong id="playerClassName">Barbarzyńca</strong><div class="bar"><div class="fill" id="playerBar"></div></div><span id="playerHP"></span><div class="small" id="playerDamage"></div><div class="small" id="battleSubclass"></div><div class="small active-effects" id="playerEffects" hidden></div></div><div class="fighter enemy"><div class="avatar" id="enemyArt"></div><strong id="enemyName"></strong><div class="bar"><div class="fill" id="enemyBar"></div></div><span id="enemyHP"></span><div class="small" id="enemyDamage"></div><div class="small" id="enemyAbility"></div><div class="small active-effects" id="enemyEffects" hidden></div></div></div></section><section><h3 id="outcome"></h3><div class="summary" id="report"></div><h3>Przebieg walki</h3><div class="log" id="battleText" role="log"></div><button class="btn btn-main wide hidden" id="continue">Kontynuuj</button></section></div>
       <section id="arenaQuestLog" aria-labelledby="questLogTitle"></section>
-      <button class="btn hidden" id="arenaToMenu">Wróć do menu głównego</button>
+      <button class="btn btn-back hidden" id="arenaToMenu">Wróć do menu głównego</button>
     </div>
   </div>
-  <section id="equipmentPanel" class="equipment-panel" aria-labelledby="equipmentTitle"><h3 id="equipmentTitle">Wyposażenie</h3><fieldset id="inventoryControls" class="inventory-controls" aria-label="Wyposażenie i plecak"><div id="gear" class="grid gear"></div><h3>Plecak</h3><div id="backpack" class="grid backpack"></div><p id="backpackNotice" class="small backpack-notice" role="status"></p></fieldset></section>
+  <section id="equipmentPanel" class="equipment-panel" aria-labelledby="equipmentTitle"><div class="panel-banner equipment-banner"><span class="banner-crest" aria-hidden="true"></span><h3 id="equipmentTitle">Wyposażenie</h3></div><fieldset id="inventoryControls" class="inventory-controls" aria-label="Wyposażenie i plecak"><div id="gear" class="grid gear"></div><div class="panel-banner"><h3 class="backpack-title"><img src="assets/items/backpack_leather.png" alt="" aria-hidden="true">Plecak</h3></div><div id="backpack" class="grid backpack"></div><p id="backpackNotice" class="small backpack-notice" role="status"></p></fieldset></section>
 </main>
-<div id="nameSelect" class="hidden"><div class="overlay-box"><h1>Witaj, wojowniku!</h1><form id="nameForm"><label for="nickname">Podaj pseudonim gracza</label><input id="nickname" class="name-input" maxlength="24" required placeholder="Twój pseudonim" autocomplete="nickname"><button class="btn wide" type="submit">Dalej</button></form><button type="button" class="btn wide" id="nameBack">Wróć</button><p class="small">Pseudonim i wynik ukończonej gry pojawią się publicznie w rankingu globalnym.</p></div></div><div id="rankingSelect" class="hidden"><div class="overlay-box" id="rankingBox">
+<div id="nameSelect" class="hidden"><div class="overlay-box"><h1>Witaj, wojowniku!</h1><form id="nameForm"><label for="nickname">Podaj pseudonim gracza</label><input id="nickname" class="name-input" maxlength="24" required placeholder="Twój pseudonim" autocomplete="nickname"><button class="btn btn-main wide" type="submit">Dalej</button></form><button type="button" class="btn wide" id="nameBack">Wróć</button><p class="small">Pseudonim i wynik ukończonej gry pojawią się publicznie w rankingu globalnym.</p></div></div><div id="rankingSelect" class="hidden"><div class="overlay-box" id="rankingBox">
 <h1>🏆 Ranking globalny</h1>
 <div id="rankingGlobalPanel">
   <h3>TOP 100</h3>
@@ -108,17 +110,17 @@
 </div>
 <p class="small">100 pkt / wygrana · 50 pkt / awans · 25 pkt / wyposażony niepospolity lub rzadki przedmiot</p>
 <button class="btn wide" id="closeRanking">Wróć</button>
-</div></div><div id="classSelect" class="hidden"><div class="overlay-box"><h1>Wybierz postać</h1><div class="small">Dostępne klasy</div><label id="classPicker" hidden>Klasa <select id="classChoice"></select></label><div class="class-card" id="classCard" role="button" tabindex="0"><div id="classChoiceArt" class="pixel-portrait barbarian-portrait" aria-hidden="true"></div><div><div class="class-name" id="classChoiceName">Barbarzyńca</div><div class="small" id="classDescription">Mocny wojownik walczący wręcz. Wysokie obrażenia i prosty styl gry.</div></div></div><button class="btn wide" id="startGame">Wybierz barbarzyńcę</button><button class="btn wide" id="changeName">Zmień pseudonim</button></div></div><div id="subclassSelect" class="hidden"><div class="overlay-box"><h1>Wybierz podklasę</h1><div class="small" id="subclassIntro"></div><div id="subclassChoices"></div></div></div><div id="handSelect" class="hidden"><div class="overlay-box"><h3 id="handTitle"></h3><p class="small" id="handHint"></p><div id="handChoices" class="grid"></div><button class="btn wide" id="cancelHand">Anuluj</button></div></div><div id="upgradeNotice" class="hidden" role="status"></div>
+</div></div><div id="classSelect" class="hidden"><div class="overlay-box"><h1>Wybierz postać</h1><div class="small">Dostępne klasy</div><label id="classPicker" hidden>Klasa <select id="classChoice"></select></label><div class="class-card" id="classCard" role="button" tabindex="0"><div id="classChoiceArt" class="pixel-portrait barbarian-portrait" aria-hidden="true"></div><div><div class="class-name" id="classChoiceName">Barbarzyńca</div><div class="small" id="classDescription">Mocny wojownik walczący wręcz. Wysokie obrażenia i prosty styl gry.</div></div></div><button class="btn btn-main wide" id="startGame">Wybierz barbarzyńcę</button><button class="btn wide" id="changeName">Zmień pseudonim</button></div></div><div id="subclassSelect" class="hidden"><div class="overlay-box"><h1>Wybierz podklasę</h1><div class="small" id="subclassIntro"></div><div id="subclassChoices"></div></div></div><div id="handSelect" class="hidden"><div class="overlay-box"><h3 id="handTitle"></h3><p class="small" id="handHint"></p><div id="handChoices" class="grid"></div><button class="btn wide" id="cancelHand">Anuluj</button></div></div><div id="upgradeNotice" class="hidden" role="status"></div>
 <div id="gameOver" class="hidden" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle"><div class="overlay-box game-over-box">
   <h1 id="gameOverTitle" class="game-over-title">Koniec gry</h1>
   <div class="score-big" id="gameOverScore"></div>
   <dl class="game-over-stats"><div><dt>Runda</dt><dd id="gameOverRound"></dd></div><div><dt>Poziom</dt><dd id="gameOverLevel"></dd></div></dl>
   <p class="small" id="gameOverDetails"></p>
   <p class="game-over-rank" id="gameOverRank" role="status" aria-live="polite"></p>
-  <button type="button" class="btn wide" id="gameOverRanking">🏆 Ranking globalny</button>
+  <button type="button" class="btn btn-main wide" id="gameOverRanking">🏆 Ranking globalny</button>
   <button type="button" class="btn wide start-btn--secondary" id="gameOverRetry">Zagraj ponownie</button>
 </div></div>
-<div id="inventoryMenu" class="inventory-menu" aria-label="Opcje przedmiotu" hidden><div id="inventoryMenuItem" class="inventory-menu-item"></div><button type="button" class="btn" id="inventoryUse"></button><button type="button" class="btn" id="inventorySell"></button></div>
+<div id="inventoryMenu" class="inventory-menu" aria-label="Opcje przedmiotu" hidden><div id="inventoryMenuItem" class="inventory-menu-item"></div><button type="button" class="btn" id="inventoryUse"></button><button type="button" class="btn" id="inventoryUnequip">Zdejmij</button><button type="button" class="btn" id="inventorySell"></button></div>
 <div id="equipmentTooltip" class="equipment-tooltip hidden" role="tooltip"></div>
 <dialog id="skillDialog" class="skill-window" aria-labelledby="skillHeading">
   <div class="skill-header"><div><h2 id="skillHeading">Koło umiejętności</h2><p class="gold" id="skillDialogPoints"></p></div>
@@ -130,7 +132,7 @@
   <p class="level-up-kicker" aria-hidden="true">Awans</p>
   <h2 id="levelUpTitle"></h2>
   <p class="gold" id="levelUpPoints"></p>
-  <button type="button" class="btn wide" id="levelUpWheel">Przejdź do koła</button>
+  <button type="button" class="btn btn-main wide" id="levelUpWheel">Przejdź do koła</button>
   <button type="button" class="btn wide start-btn--secondary" id="levelUpSkip">Pomiń</button>
 </dialog>
 <dialog id="questBoard" class="overlay-box" aria-labelledby="questBoardTitle">
@@ -147,33 +149,33 @@
 <!-- Classic scripts share the same scope; preserve this loading order. -->
 <script src="data/items.js?v=1.7.1"></script>
 <script src="data/shop.js?v=1.7.1"></script>
-<script src="js/items.js?v=1.7.1"></script>
+<script src="js/items.js?v=1.7.1&amp;rev=blok2"></script>
 <script src="data/world.js?v=1.7.1"></script>
-<script src="js/enemies.js?v=1.7.1"></script>
-<script src="js/effect-rules.js?v=1.7.1"></script>
-<script src="js/skill-rules.js?v=1.7.1"></script>
+<script src="js/enemies.js?v=1.7.1&amp;rev=blok2"></script>
+<script src="js/effect-rules.js?v=1.7.1&amp;rev=blok2"></script>
+<script src="js/skill-rules.js?v=1.7.1&amp;rev=blok2"></script>
 <script src="data/skills.js?v=1.7.1"></script>
-<script src="js/subclasses.js?v=1.7.1&amp;rev=ekrany"></script>
-<script src="js/skills.js?v=1.7.1&amp;rev=ekrany"></script>
-<script src="js/skill-wheel.js?v=1.7.1"></script>
-<script src="js/character-effects.js?v=1.7.1&amp;rev=asset-studio"></script>
-<script src="js/classes.js?v=1.7.1"></script>
-<script src="js/art.js?v=1.7.1"></script>
-<script src="js/inventory.js?v=1.7.1"></script>
-<script src="js/state.js?v=1.7.1&amp;rev=ekrany"></script>
-<script src="js/ranking.js?v=1.7.1&amp;rev=ekrany"></script>
-<script src="js/global-ranking.js?v=1.7.1&amp;rev=ekrany"></script>
-<script src="js/shop.js?v=1.7.1&amp;rev=backpack"></script>
-<script src="js/progression.js?v=1.7.1&amp;rev=ekrany"></script>
+<script src="js/subclasses.js?v=1.7.1&amp;rev=blok2"></script>
+<script src="js/skills.js?v=1.7.1&amp;rev=blok2"></script>
+<script src="js/skill-wheel.js?v=1.7.1&amp;rev=blok2"></script>
+<script src="js/character-effects.js?v=1.7.1&amp;rev=blok2"></script>
+<script src="js/classes.js?v=1.7.1&amp;rev=blok2"></script>
+<script src="js/art.js?v=1.7.1&amp;rev=blok2"></script>
+<script src="js/inventory.js?v=1.7.1&amp;rev=blok2"></script>
+<script src="js/state.js?v=1.7.1&amp;rev=blok2"></script>
+<script src="js/ranking.js?v=1.7.1&amp;rev=blok2"></script>
+<script src="js/global-ranking.js?v=1.7.1&amp;rev=blok2"></script>
+<script src="js/shop.js?v=1.7.1&amp;rev=blok2"></script>
+<script src="js/progression.js?v=1.7.1&amp;rev=blok2"></script>
 <script src="data/effects.js?v=1.7.1"></script>
-<script src="data/assets.js?v=1.7.1"></script>
-<script src="js/asset-rules.js?v=1.7.1"></script>
-<script src="js/sprite-animation.js?v=1.7.1"></script>
-<script src="js/game-assets.js?v=1.7.1"></script>
+<script src="data/assets.js?v=1.7.1&amp;rev=blok2"></script>
+<script src="js/asset-rules.js?v=1.7.1&amp;rev=blok2"></script>
+<script src="js/sprite-animation.js?v=1.7.1&amp;rev=blok2"></script>
+<script src="js/game-assets.js?v=1.7.1&amp;rev=blok2"></script>
 <script src="data/modifiers.js?v=1.7.1"></script>
-<script src="js/effects.js?v=1.7.1"></script>
-<script src="js/combat.js?v=1.7.1&amp;rev=ekrany"></script>
-<script src="js/quests.js?v=1.7.1"></script>
-<script src="js/ui.js?v=1.7.1&amp;rev=asset-studio"></script>
-<script src="js/locations.js?v=1.7.1&amp;rev=backpack"></script>
-<script src="js/game.js?v=1.7.1&amp;rev=ekrany"></script></body></html>
+<script src="js/effects.js?v=1.7.1&amp;rev=blok2"></script>
+<script src="js/combat.js?v=1.7.1&amp;rev=blok2"></script>
+<script src="js/quests.js?v=1.7.1&amp;rev=blok2"></script>
+<script src="js/ui.js?v=1.7.1&amp;rev=blok2"></script>
+<script src="js/locations.js?v=1.7.1&amp;rev=blok2"></script>
+<script src="js/game.js?v=1.7.1&amp;rev=blok2"></script></body></html>

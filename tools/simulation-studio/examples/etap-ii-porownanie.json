@@ -1,0 +1,19 @@
+{
+  "config": {
+    "profile": "balanced",
+    "seed": 12345,
+    "maxRounds": 40,
+    "count": 1000,
+    "minGroup": 10,
+    "strategies": [
+      "random",
+      "balanced",
+      "offensive",
+      "defensive",
+      "berserker",
+      "vampire",
+      "thorns",
+      "economy"
+    ]
+  }
+}

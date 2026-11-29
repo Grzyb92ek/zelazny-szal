@@ -1,0 +1,14 @@
+{
+  "config": {
+    "maxRounds": 40,
+    "seed": 12345,
+    "strategies": [
+      "balanced"
+    ]
+  },
+  "benchmark": {
+    "count": 500,
+    "repeats": 3,
+    "warmup": 5
+  }
+}

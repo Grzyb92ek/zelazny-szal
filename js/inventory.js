@@ -1,6 +1,9 @@
-const baseBackpackCapacity = 4;
+const baseBackpackCapacity = 6;
 const backpackFullMessage = "Brak miejsca w plecaku";
 const hands = ["left","right"];
+// Układ wyposażenia: górny rząd Amulet | Hełm | Talizman, dolny Lewa ręka | Zbroja | Prawa ręka.
+const gearSlotOrder = ["amulet","helmet","trinket","left","armor","right"];
+const emptySlotArt = {amulet:"slot_empty_amulet",helmet:"slot_empty_helmet",trinket:"slot_empty_trinket",left:"slot_empty_hand",right:"slot_empty_hand",armor:"slot_empty_armor"};
 
 function createBackpack(capacity = baseBackpackCapacity) {
   return Array(capacity).fill(null);
@@ -67,8 +70,9 @@ function sellBackpackItem(index,entry) {
   const gold = salePrice(entry.item);
   removeBackpackUnit(index,entry);
   state.gold += gold;
-  render();
-  $("backpackNotice").textContent = "Sprzedano za "+gold+" zł";
+  actionView.render();
+  actionView.text?.("backpackNotice","Sprzedano za "+gold+" zł");
+  return true;
 }
 
 function useBackpackItem(index,entry) {
@@ -76,12 +80,21 @@ function useBackpackItem(index,entry) {
   removeBackpackUnit(index,entry);
   state.hp = num(Math.min(state.max,state.hp+entry.item.heal));
   useConsumableEffects(entry.item);
-  render();
+  actionView.render();
+  return true;
 }
 
 function setEquipment(item,slot) {
   state.gear[slot] = item;
   if (item.two) state.gear.right = item;
+}
+
+function equipmentChange(item,slot,index) {
+  const affected = item.two || (hands.includes(slot) && state.gear[slot]?.two) ? hands : [slot];
+  const displaced = [...new Set(affected.map(key=>state.gear[key]).filter(Boolean))];
+  const free = state.backpack.flatMap((other,i)=>other===null?[i]:[]);
+  if(index!==undefined)free.unshift(index);
+  return {affected,displaced,free};
 }
 
 function equipBackpackItem(index,entry,hand) {
@@ -94,20 +107,17 @@ function equipBackpackItem(index,entry,hand) {
     if (slot===undefined) return openHandChoice(index,entry);
     if (!hands.includes(slot)) return;
   }
-
-  const affected = item.two || (hands.includes(slot) && state.gear[slot]?.two) ? hands : [slot];
-  const displaced = [...new Set(affected.map(key=>state.gear[key]).filter(Boolean))];
-  // Reserve the vacated source slot first, then any other free slots.
-  const free = [index,...state.backpack.flatMap((other,i)=>other===null?[i]:[])];
+  const {affected,displaced,free}=equipmentChange(item,slot,index);
   if (displaced.length>free.length) {
-    $("backpackNotice").textContent = backpackFullMessage;
+    actionView.text?.("backpackNotice",backpackFullMessage);
     return;
   }
   state.backpack[index] = null;
   for (const key of affected) state.gear[key] = null;
   displaced.forEach((old,i)=>storeInBackpack(old,free[i]));
   setEquipment(item,slot);
-  render();
+  actionView.render();
+  return true;
 }
 
 function unequipItem(slot) {
@@ -115,11 +125,12 @@ function unequipItem(slot) {
   const item = state.gear[slot];
   if (!item) return;
   if (!storeInBackpack(item,backpackDestination(item))) {
-    $("backpackNotice").textContent = backpackFullMessage;
+    actionView.text?.("backpackNotice",backpackFullMessage);
     return;
   }
   for (const key of item.two?hands:[slot]) state.gear[key] = null;
-  render();
+  actionView.render();
+  return true;
 }
 
 function openHandChoice(index,entry) {
@@ -151,102 +162,124 @@ function syncInventoryAccess() {
   if (!canManageInventory()) closeInventoryMenu();
 }
 
+// Ramka rzadkości: pusty slot ciemnoszary, pospolity biały, niepospolity zielony, rzadki niebieski.
+function rarityFrame(item) {
+  const rarity = itemRarity(item);
+  return rarity==="rare" ? "frame-rare" : rarity==="uncommon" ? "frame-uncommon" : "frame-common";
+}
+
+function renderGear() {
+  $("gear").innerHTML = gearSlotOrder.map(slot=>{
+    const item = state.gear[slot];
+    if (!item) {
+      const mirror = slot==="right" ? " slot-art-mirror" : "";
+      return '<div id="gear-'+slot+'" class="gear-slot frame-empty is-empty">'+
+        '<img class="slot-art'+mirror+'" src="assets/items/'+emptySlotArt[slot]+'.png" alt="" aria-hidden="true">'+
+        '<strong>'+slots[slot][0]+'</strong></div>';
+    }
+    // Broń dwuręczna zajmuje obie ręce; prawa ręka pokazuje ją przygaszoną.
+    const blocked = item.two && slot==="right";
+    return '<button type="button" id="gear-'+slot+'" class="gear-slot '+rarityFrame(item)+(blocked?' is-blocked':'')+
+      '" data-gear-slot="'+slot+'"'+(blocked?' aria-label="'+esc(item.name)+' (obie ręce)"':'')+'>'+
+      itemIcon(item)+'<strong>'+esc(item.name)+'</strong></button>';
+  }).join("");
+}
+
 function renderBackpack() {
   closeInventoryMenu();
-  cancelInventoryPress();
   $("backpackNotice").textContent = "";
   $("backpack").innerHTML = state.backpack.map((entry,i)=>{
-    if (!entry) return '<div class="tile backpack-empty" data-backpack-slot="'+i+'"><span class="small">Puste</span></div>';
+    if (!entry) return '<div class="backpack-slot frame-empty is-empty"><span>Puste</span></div>';
     const {item,count} = entry;
-    return '<button type="button" class="tile backpack-item '+itemRarity(item)+'" data-backpack-slot="'+i+'">'+
-      itemIcon(item)+'<strong>'+esc(item.name)+(count>1?' ×'+count:'')+'</strong>'+
-      itemRarityBadge(item)+'</button>';
+    return '<button type="button" class="backpack-slot '+rarityFrame(item)+'" data-backpack-slot="'+i+'">'+
+      itemIcon(item)+'<strong>'+esc(item.name)+(count>1?' ×'+count:'')+'</strong></button>';
   }).join("");
   syncInventoryAccess();
 }
 
-let inventoryMenuSelection, inventoryPress, inventoryPressTimer, suppressInventoryClick;
+let inventoryMenuSelection;
 
 function closeInventoryMenu() {
   inventoryMenuSelection = undefined;
   $("inventoryMenu").hidden = true;
 }
 
-function cancelInventoryPress() {
-  clearTimeout(inventoryPressTimer);
-  inventoryPress = undefined;
-}
-
 function openInventoryMenu(card,x,y,focus = false) {
   if (!canManageInventory()) return;
-  const index = Number(card.dataset.backpackSlot);
-  const entry = state.backpack[index];
-  if (!entry) return;
+  let selection;
+  if (card.dataset.gearSlot!==undefined) {
+    const slot = card.dataset.gearSlot;
+    if (!state.gear[slot]) return;
+    selection = {kind:"gear",slot,item:state.gear[slot],card};
+  } else {
+    const index = Number(card.dataset.backpackSlot);
+    const entry = state.backpack[index];
+    if (!entry) return;
+    selection = {kind:"backpack",index,entry,item:entry.item,card};
+  }
   hideEquipmentTooltip();
-  inventoryMenuSelection = {index,entry,card};
+  inventoryMenuSelection = selection;
+  const {item} = selection;
+  const isGear = selection.kind==="gear";
   const menu = $("inventoryMenu");
-  menu.classList.toggle("rare",itemRarity(entry.item)==="rare");
-  menu.classList.toggle("uncommon",itemRarity(entry.item)==="uncommon");
-  const description = itemDescription(entry.item);
-  $("inventoryMenuItem").innerHTML = '<strong>'+esc(entry.item.name)+'</strong>'+itemRarityBadge(entry.item)+
-    (description?'<div class="small">'+esc(description)+'</div>':"")+rareEffectDetails(entry.item);
-  const action = $("inventoryUse");
-  action.textContent = entry.item.potion ? "Użyj" : "Ubierz";
-  action.disabled = entry.item.potion && !canUsePotion();
-  $("inventorySell").textContent = "Sprzedaj ("+salePrice(entry.item)+" zł)";
+  menu.classList.toggle("rare",itemRarity(item)==="rare");
+  menu.classList.toggle("uncommon",itemRarity(item)==="uncommon");
+  const description = itemDescription(item);
+  const full = isGear && backpackDestination(item)<0;
+  $("inventoryMenuItem").innerHTML = '<strong>'+esc(item.name)+'</strong>'+itemRarityBadge(item)+
+    (description?'<div class="small">'+esc(description)+'</div>':"")+rareEffectDetails(item)+
+    (full?'<div class="small backpack-notice">Plecak jest pełny. Zdjęcie jest zablokowane.</div>':"");
+  const use = $("inventoryUse"), unequip = $("inventoryUnequip"), sell = $("inventorySell");
+  use.hidden = isGear;
+  use.textContent = item.potion ? "Użyj" : "Załóż";
+  use.disabled = Boolean(item.potion) && !canUsePotion();
+  unequip.hidden = !isGear;
+  unequip.disabled = full;
+  sell.hidden = isGear;
+  sell.textContent = "Sprzedaj ("+salePrice(item)+" zł)";
   menu.hidden = false;
   const {width,height} = menu.getBoundingClientRect();
   const {clientWidth,clientHeight} = document.documentElement;
   menu.style.left = Math.max(4,Math.min(x,clientWidth-width-4))+"px";
   menu.style.top = Math.max(4,Math.min(y,clientHeight-height-4))+"px";
-  if (focus) (action.disabled?$("inventorySell"):action).focus();
+  if (focus) {
+    const first = [isGear?unequip:use,sell].find(button=>!button.hidden&&!button.disabled);
+    first?.focus();
+  }
 }
 
 function initInventory() {
-  const grid = $("backpack");
-  const cardFor = event => event.target.closest("[data-backpack-slot]");
-  grid.onclick = event => {
-    const card = cardFor(event);
-    if (!card) return;
-    if (suppressInventoryClick===card) {suppressInventoryClick=undefined;return}
-    const index = Number(card.dataset.backpackSlot);
-    closeInventoryMenu();
-    equipBackpackItem(index,state.backpack[index]);
+  const cardFor = event => event.target.closest("[data-gear-slot],[data-backpack-slot]");
+  const openFromCard = (card,x,y) => {
+    const rect = card.getBoundingClientRect();
+    openInventoryMenu(card,x ?? rect.left,y ?? rect.bottom+4);
   };
-  grid.oncontextmenu = event => {
-    const card = cardFor(event);
-    if (!card) return;
-    event.preventDefault();
-    const touch = inventoryPress?.card===card || event.pointerType==="touch";
-    cancelInventoryPress();
-    if (touch) suppressInventoryClick = card;
-    openInventoryMenu(card,event.clientX,event.clientY);
-  };
-  grid.onkeydown = event => {
-    const card = cardFor(event);
-    if (!card || (event.key!=="ContextMenu" && !(event.shiftKey && event.key==="F10"))) return;
-    event.preventDefault();
-    const {left,bottom} = card.getBoundingClientRect();
-    openInventoryMenu(card,left,bottom,true);
-  };
-  grid.onpointerdown = event => {
-    cancelInventoryPress();
-    suppressInventoryClick = undefined;
-    const card = cardFor(event);
-    if (event.pointerType!=="touch" || !card || !canManageInventory() || !state.backpack[card.dataset.backpackSlot]) return;
-    const press = {card,id:event.pointerId,x:event.clientX,y:event.clientY};
-    inventoryPress = press;
-    inventoryPressTimer = setTimeout(()=>{
-      if (inventoryPress!==press || !card.isConnected || !canManageInventory()) return;
-      suppressInventoryClick = card;
-      openInventoryMenu(card,press.x,press.y);
-    },500);
-  };
-  grid.onpointermove = event => {
-    const press = inventoryPress;
-    if (press?.id===event.pointerId && Math.hypot(event.clientX-press.x,event.clientY-press.y)>10) cancelInventoryPress();
-  };
-  grid.onpointerup = grid.onpointercancel = grid.onpointerleave = cancelInventoryPress;
+  for (const id of ["gear","backpack"]) {
+    const container = $(id);
+    // LPM działa od razu: założony przedmiot trafia do plecaka, przedmiot z plecaka zostaje założony
+    // (z zamianą zajętego slotu) albo użyty. PPM otwiera menu kontekstowe.
+    container.onclick = event => {
+      const card = cardFor(event);
+      if (!card) return;
+      closeInventoryMenu();
+      hideEquipmentTooltip();
+      if (card.dataset.gearSlot!==undefined) return unequipItem(card.dataset.gearSlot);
+      const index = Number(card.dataset.backpackSlot);
+      equipBackpackItem(index,state.backpack[index]);
+    };
+    container.oncontextmenu = event => {
+      const card = cardFor(event);
+      if (!card) return;
+      event.preventDefault();
+      openInventoryMenu(card,event.clientX,event.clientY);
+    };
+    container.onkeydown = event => {
+      const card = cardFor(event);
+      if (!card || (event.key!=="ContextMenu" && !(event.shiftKey && event.key==="F10"))) return;
+      event.preventDefault();
+      openFromCard(card);
+    };
+  }
   document.addEventListener?.("pointerdown",event=>{
     if (!$("inventoryMenu").contains(event.target)) closeInventoryMenu();
   });
@@ -262,11 +295,16 @@ function initInventory() {
   $("inventoryUse").onclick = ()=>{
     const selection = inventoryMenuSelection;
     closeInventoryMenu();
-    if (selection) equipBackpackItem(selection.index,selection.entry);
+    if (selection?.kind==="backpack") equipBackpackItem(selection.index,selection.entry);
+  };
+  $("inventoryUnequip").onclick = ()=>{
+    const selection = inventoryMenuSelection;
+    closeInventoryMenu();
+    if (selection?.kind==="gear") unequipItem(selection.slot);
   };
   $("inventorySell").onclick = ()=>{
     const selection = inventoryMenuSelection;
     closeInventoryMenu();
-    if (selection) sellBackpackItem(selection.index,selection.entry);
+    if (selection?.kind==="backpack") sellBackpackItem(selection.index,selection.entry);
   };
 }

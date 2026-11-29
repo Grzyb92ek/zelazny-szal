@@ -38,17 +38,22 @@ function drawSkillWheel(host,wheel,profile,options){
     tooltip.style.top=Math.max(6,Math.min(top,maxY))+"px";
     button.setAttribute("aria-describedby",tooltip.id);
   }
-  for(const ring of wheel.rings){
-    svg.append(svgElement("circle",{r:ring.radius,class:"wheel-ring-base"}),svgElement("circle",{r:ring.radius,class:"wheel-ring"}));
+  if(options.rings!==false){
+    for(const ring of wheel.rings){
+      svg.append(svgElement("circle",{r:ring.radius,class:"wheel-ring-base"}),svgElement("circle",{r:ring.radius,class:"wheel-ring"}));
+    }
   }
   const status=id=>id===skillRoot?"unlocked":pointMap.has(id)?options.nodeState(pointMap.get(id)):"locked";
+  // Linie to wyłącznie zależności między umiejętnościami. Aktywne świecą i mienią się, pozostałe są przygaszone.
   for(const {from,to} of wheel.links){
     const a=pointMap.get(from),b=pointMap.get(to);
     if(!a||!b)continue;
     const locked=status(from)!=="unlocked"||status(to)==="locked";
-    svg.append(svgElement("line",{x1:a.x,y1:a.y,x2:b.x,y2:b.y,"data-from":from,"data-to":to,class:"wheel-link"+(locked?"":" lit")}));
+    const ends={x1:a.x,y1:a.y,x2:b.x,y2:b.y};
+    svg.append(svgElement("line",{...ends,"data-from":from,"data-to":to,class:"wheel-link"+(locked?"":" lit")}));
+    if(!locked)svg.append(svgElement("line",{...ends,class:"wheel-link-flow","aria-hidden":"true"}));
   }
-  const center=svgElement("foreignObject",{x:-81,y:-81,width:162,height:162});
+  const center=svgElement("foreignObject",{x:-100,y:-100,width:200,height:200});
   const medallion=document.createElementNS(htmlNS,"div");
   medallion.className="wheel-medallion";
   const portrait=profile?.medallion||profile?.image;
@@ -57,9 +62,12 @@ function drawSkillWheel(host,wheel,profile,options){
     Object.assign(art,{src:options.image(portrait),alt:""});
     medallion.append(art);
   }
+  // Złota ramka medalionu (assets/ui/medallion_frame.png) przez options.image, aby działała w grze i w Studio.
+  const frame=document.createElementNS(htmlNS,"img");
+  Object.assign(frame,{src:options.image("ui/medallion_frame.png"),alt:"",className:"wheel-medallion-frame",draggable:false});
   const caption=document.createElementNS(htmlNS,"strong");
   caption.textContent=profile?.name??wheel.name;
-  medallion.append(caption);
+  medallion.append(frame,caption);
   center.append(medallion);
   svg.append(center);
   for(const node of wheel.nodes){

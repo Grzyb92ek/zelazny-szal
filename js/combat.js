@@ -1,13 +1,74 @@
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const browserBattleView={
+  log:(...args)=>addLog(...args), float:(...args)=>damageFloat(...args),
+  refresh:r=>{bars();report(r)}, animate:()=>animatePlayerStrike(),
+  callout:(...args)=>{if(typeof battleCallout==="function")battleCallout(...args)},
+  sprite:(...args)=>{if(typeof battleSprite==="function")battleSprite(...args)},
+  stun:(side,stunned)=>$(side==="player"?"playerArt":"enemyArt").classList.toggle("is-stunned",stunned),
+  turn:turn=>{$("outcome").textContent="WALKA TRWA · TURA "+turn}
+};
+const battleView=()=>battleEffects?.runtime?.view??browserBattleView;
+const battleObserver=()=>battleEffects?.runtime?.observe;
+function observeIntrinsic(side,id,name,action,trigger,changes){
+  battleObserver()?.("effect",{side,id,name,action,trigger,changes,
+    source:side==="player"?"passive:"+id:"enemy:"+state.enemy.id,
+    origin:side==="player"?"Pasywka: "+name:"Przeciwnik: "+state.enemy.name});
+}
+
 function animatePlayerStrike(){
   const avatar=$("playerArt");
   avatar.classList.remove("is-attacking");
   void avatar.offsetWidth;
   avatar.classList.add("is-attacking");
 }
-function attackDamage(raw,armor,penetration,targetHp,hitMultiplier=1,reduction=0){
+// Blok działa po uniku, krytyku, pancerzu i przebiciu, a przed redukcją otrzymywanych obrażeń (%).
+function attackDamage(raw,armor,penetration,targetHp,hitMultiplier=1,reduction=0,blockPower=0){
   const effectiveArmor=Math.max(0,(armor??0)-(penetration??0));
-  return limitedDamage(Math.max(1,raw-effectiveArmor)*hitMultiplier,targetHp,reduction);
+  const afterArmor=Math.max(1,raw-effectiveArmor)*hitMultiplier;
+  const afterBlock=blockPower>0?Math.min(afterArmor,Math.max(1,afterArmor*(1-blockPower/100))):afterArmor;
+  return limitedDamage(afterBlock,targetHp,reduction);
+}
+function rollBlock(side,attack,unblocked,args,critical,random){
+  const defender=oppositeEffectSide(side);
+  const chance=battleBlockChance(defender);
+  if(chance<=0)return unblocked;
+  let damage=unblocked;
+  if(random()*100<chance){
+    const power=battleBlockPower(defender);
+    // Zablokowane trafienie zadaje co najmniej 1 obrażenie (o ile trafienie bez bloku zadałoby tyle).
+    damage=num(Math.min(unblocked,Math.max(Math.min(1,unblocked),attackDamage(...args,power))));
+    attack.block={power,prevented:num(unblocked-damage)};
+  }
+  battleObserver()?.("block",{side:defender,attacker:side,blocked:Boolean(attack.block),chance,critical,
+    power:attack.block?.power??null,prevented:attack.block?.prevented??0});
+  return damage;
+}
+function resolveBattleDamage(side,raw,armor,penetration,hp,attack,reduction,critical,random=Math.random){
+  const args=[raw,armor,penetration,hp,attack.hitMultiplier,reduction];
+  const unblocked=attackDamage(...args);
+  attack.block=null;
+  const damage=rollBlock(side,attack,unblocked,args,critical,random);
+  const observe=battleObserver();
+  if(observe){
+    if(!Number.isFinite(raw))observe("invalidStat",{side,stat:"rawDamage",value:raw});
+    const withoutArmor=attackDamage(raw,0,0,hp,attack.hitMultiplier,reduction);
+    const withoutPenetration=attackDamage(raw,armor,0,hp,attack.hitMultiplier,reduction);
+    observe("hit",{side,damage,critical,raw,armor,penetration,ignoredArmor:attack.ignoreArmor,blocked:Boolean(attack.block),
+      effectiveArmor:Math.max(0,armor-penetration), prevented:num(withoutArmor-unblocked),
+      recovered:num(unblocked-withoutPenetration)});
+  }
+  return damage;
+}
+function blockLog(block){
+  return block?" · BLOK −"+block.prevented+" (siła "+block.power+"%)":"";
+}
+// Zablokowany atak nadal jest trafieniem: po zdarzeniach bloku rozliczane są trafienie, obrażenia, leczenie i odbicie.
+function settleBlock(defender,attacker,damage,block,critical){
+  if(!block)return;
+  const view=battleView();
+  view.callout?.(defender,"BLOK","block");
+  emitBattleEffect(defender,"onBlock",{damage,critical,prevented:block.prevented});
+  emitBattleEffect(attacker,"onBlocked",{damage,critical,prevented:block.prevented});
 }
 function penetrationLog(value){
   return value>0?" · przebicie "+value:"";
@@ -23,10 +84,17 @@ function settleHitEffects(r,playerAttacks,critical=false){
     function heal(amount,label,logZero=false){
       const healed=num(Math.min(amount,effectMaxHp(attacker)-current));
       current=num(current+healed);
-      if(healed>0||logZero)addLog(label+": +"+healed+" HP",true);
+      if(healed>0||logZero)battleView().log?.(label+": +"+healed+" HP",true);
+      return healed;
     }
-    if(playerAttacks&&critical&&state.passive?.id==="bloodlust")heal(3,"Żądza krwi",true);
-    if(!playerAttacks&&enemy.skill==="lifesteal"&&r.enemyHits%enemy.interval===0)heal(enemy.power,"Wampiryzm",true);
+    if(playerAttacks&&critical&&state.passive?.id==="bloodlust"){
+      const healed=heal(3,"Żądza krwi",true);
+      observeIntrinsic(attacker,"bloodlust","Żądza krwi","heal","onCrit",{hp:healed});
+    }
+    if(!playerAttacks&&enemy.skill==="lifesteal"&&r.enemyHits%enemy.interval===0){
+      const healed=heal(enemy.power,"Wampiryzm",true);
+      observeIntrinsic(attacker,"lifesteal","Wampiryzm","heal","onHit",{hp:healed});
+    }
     let healed=num(current-hp);
     setEffectHp(attacker,current);
     const healing={amount:battleStat(attacker,"healOnHit")};
@@ -38,7 +106,8 @@ function settleHitEffects(r,playerAttacks,critical=false){
     healed=num(healed+current-beforeHitHeal);
     if(healed>0&&current>0){
       setEffectHp(attacker,current);
-      damageFloat(art,healed,false,true);
+      battleObserver()?.("heal",{side:attacker,amount:healed,kind:"hit"});
+      battleView().float?.(art,healed,false,true);
       emitBattleEffect(attacker,"onHeal",{healed});
     }
     const overflow=num(Math.max(0,healing.amount-available));
@@ -54,8 +123,9 @@ function settleHitEffects(r,playerAttacks,critical=false){
     const reportKey=playerAttacks?"received":"dealt";
     r[reportKey]=num(r[reportKey]+reflected);
     const reflector=playerAttacks?" — "+enemy.name:"";
-    addLog("Odbicie obrażeń"+reflector+": "+reflected+" obrażeń",true);
-    damageFloat(art,reflected,false);
+    battleObserver()?.("reflect",{side:defender,amount:reflected});
+    battleView().log?.("Odbicie obrażeń"+reflector+": "+reflected+" obrażeń",true);
+    battleView().float?.(art,reflected,false);
     notifyEffectDamage(attacker,defender,reflected);
   }
 }
@@ -68,8 +138,9 @@ function effectAttack(side){
 }
 
 function missedAttack(side){
-  if(typeof battleSprite==="function")battleSprite(side,"dodge");
-  addLog(effectOwnerName(side)+": unik!",true);
+  battleObserver()?.("dodge",{side});
+  battleView().sprite?.(side,"dodge");
+  battleView().log?.(effectOwnerName(side)+": unik!",true);
   emitBattleEffect(side,"onDodge");
 }
 
@@ -80,194 +151,248 @@ function resolveAttackCritical(side,dodged,random){
   return critical;
 }
 
-function playerStrike(r,random=Math.random){
+function playerStrike(r,random=battleEffects?.runtime?.random??Math.random){
+  const view=battleView();
   if(effectAttackSkipped("player"))return;
-  if(typeof battleSprite==="function")battleSprite("player","attack");
-  animatePlayerStrike();
+  view.sprite?.("player","attack");
+  view.animate?.();
   const attack=effectAttack("player");
-  if(state.hp<=0||state.enemyHp<=0){bars();report(r);return}
+  if(state.hp<=0||state.enemyHp<=0){view.refresh?.(r);return}
   const enemy=state.enemy;
-  const dodged=attack.dodged||(enemy.skill==="dodge"&&random()<enemy.power/100);
+  const naturalDodge=!attack.dodged&&enemy.skill==="dodge"&&random()<enemy.power/100;
+  const dodged=attack.dodged||naturalDodge;
   const crit=resolveAttackCritical("player",dodged,random);
   if(dodged){
+    if(naturalDodge)observeIntrinsic("enemy","dodge","Unik","dodge","beforeIncomingAttack");
     missedAttack("enemy");
-    bars();report(r);
+    view.refresh?.(r);
     return;
   }
-  if(state.hp<=0||state.enemyHp<=0){bars();report(r);return}
-  if(crit&&typeof battleSprite==="function")battleSprite("player","critical");
+  if(state.hp<=0||state.enemyHp<=0){view.refresh?.(r);return}
+  if(crit)view.sprite?.("player","critical");
   emitBattleEffect("player","beforeAttackDamage",{attack,critical:crit});
-  if(state.hp<=0||state.enemyHp<=0){bars();report(r);return}
+  if(state.hp<=0||state.enemyHp<=0){view.refresh?.(r);return}
   let damage=battleStat("player","dmg");
   const passive=state.passive?.id;
-  if(passive==="berserk"&&state.hp<state.max*.5){damage*=1.2;addLog("Berserk: +20% DMG",true)}
-  if(passive==="executioner"&&state.enemyHp<enemy.hp*.25){damage*=1.25;addLog("Egzekutor: +25% DMG",true)}
+  if(passive==="berserk"&&state.hp<state.max*.5){
+    damage*=1.2;view.log?.("Berserk: +20% DMG",true);
+    observeIntrinsic("player","berserk","Berserk","scaleAttack","beforeAttackDamage",{attackMultiplier:.2});
+  }
+  if(passive==="executioner"&&state.enemyHp<enemy.hp*.25){
+    damage*=1.25;view.log?.("Egzekutor: +25% DMG",true);
+    observeIntrinsic("player","executioner","Egzekutor","scaleAttack","beforeAttackDamage",{attackMultiplier:.25});
+  }
   damage*=attack.multiplier*(1+battleStat("player","attackDamageBonus")/100);
   if(crit){damage=Math.floor(damage*battleStat("player","critD")/100);r.crits++}
   const armor=attack.ignoreArmor?0:battleStat("enemy","armor"), penetration=battleStat("player","armorPenetration");
-  const actual=attackDamage(damage,armor,penetration,state.enemyHp,attack.hitMultiplier,battleStat("enemy","damageReduction"));
+  const actual=resolveBattleDamage("player",damage,armor,penetration,state.enemyHp,attack,battleStat("enemy","damageReduction"),crit,random);
   state.enemyHp=num(state.enemyHp-actual);
   r.dealt=num(r.dealt+actual);
   r.hits++;
-  addLog(selectedClass().name+": "+actual+" obrażeń"+(crit?" (KRYTYK)":"")+(armor?" · pancerz "+armor:"")+penetrationLog(penetration));
-  damageFloat("enemyArt",actual,crit);
+  view.log?.(selectedClass().name+": "+actual+" obrażeń"+(crit?" (KRYTYK)":"")+(armor?" · pancerz "+armor:"")+penetrationLog(penetration)+blockLog(attack.block));
+  view.float?.("enemyArt",actual,crit);
+  settleBlock("enemy","player",actual,attack.block,crit);
   notifyEffectDamage("enemy","player",actual,crit,false,true);
   emitBattleEffect("player","onHit",{damage:actual,critical:crit});
   if(crit)emitBattleEffect("player","onCrit",{damage:actual,critical:true});
   settleHitEffects(r,true,crit);
   checkEffectKill("enemy","player");
-  bars();report(r);
+  view.refresh?.(r);
 }
 
-function applyEnemyHit(r,damage,critical=false,landed=damage>0){
+function applyEnemyHit(r,damage,critical=false,landed=damage>0,block=null){
   if(!landed)return;
+  const view=battleView();
   const enemy=state.enemy;
   state.hp=num(state.hp-damage);
   r.received=num(r.received+damage);
   r.enemyHits++;
-  addLog(enemy.name+": "+damage+" obrażeń"+(critical?" (KRYTYK)":"")+penetrationLog(battleStat("enemy","armorPenetration")));
-  damageFloat("playerArt",damage,critical);
+  // The browser's combat log reads this stat. Keep the read in both modes for conditional modifiers.
+  const penetration=battleStat("enemy","armorPenetration");
+  view.log?.(enemy.name+": "+damage+" obrażeń"+(critical?" (KRYTYK)":"")+penetrationLog(penetration)+blockLog(block));
+  view.float?.("playerArt",damage,critical);
+  settleBlock("player","enemy",damage,block,critical);
   notifyEffectDamage("player","enemy",damage,critical,false,true);
   emitBattleEffect("enemy","onHit",{damage,critical});
   if(critical)emitBattleEffect("enemy","onCrit",{damage,critical:true});
   settleHitEffects(r,false,critical);
   checkEffectKill("player","enemy");
-  bars();report(r);
+  view.refresh?.(r);
 }
 
-function enemyStrike(r,random=Math.random){
+function enemyStrike(r,random=battleEffects?.runtime?.random??Math.random){
+  const view=battleView();
   if(effectAttackSkipped("enemy"))return;
-  if(typeof battleSprite==="function")battleSprite("enemy","attack");
+  view.sprite?.("enemy","attack");
   const attack=effectAttack("enemy");
-  if(state.hp<=0||state.enemyHp<=0){bars();report(r);return}
+  if(state.hp<=0||state.enemyHp<=0){view.refresh?.(r);return}
   r.enemyAttempts=(r.enemyAttempts??0)+1;
   const crit=resolveAttackCritical("enemy",attack.dodged,random);
-  if(attack.dodged){missedAttack("player");bars();report(r);return}
-  if(state.hp<=0||state.enemyHp<=0){bars();report(r);return}
+  if(attack.dodged){missedAttack("player");view.refresh?.(r);return}
+  if(state.hp<=0||state.enemyHp<=0){view.refresh?.(r);return}
   const enemy=state.enemy;
-  if(crit&&typeof battleSprite==="function")battleSprite("enemy","critical");
+  if(crit)view.sprite?.("enemy","critical");
   emitBattleEffect("enemy","beforeAttackDamage",{attack,critical:crit});
-  if(state.hp<=0||state.enemyHp<=0){bars();report(r);return}
+  if(state.hp<=0||state.enemyHp<=0){view.refresh?.(r);return}
+  // Kradzież działa przy każdym ataku przeciwnika, który nie został uniknięty. Skradzione złoto przepada.
+  if(enemy.skill==="stealGold"&&random()*100<enemy.stealChance){
+    const amount=Math.max(0,Math.min(enemy.stealGold,state.gold));
+    state.gold=Math.max(0,state.gold-amount);
+    r.stolen=num(r.stolen+amount);
+    if(amount>0)view.log?.(enemy.name+": kradnie "+amount+" złota!",true);
+  }
   let raw=battleStat("enemy","dmg");
   if(enemy.skill==="charge"&&r.enemyAttempts===1){
     raw*=enemy.power;
-    addLog(enemy.name+": SZARŻA ×"+enemy.power+"!",true);
+    observeIntrinsic("enemy","charge","Szarża","scaleAttack","beforeAttackDamage",{attackMultiplier:enemy.power-1});
+    view.log?.(enemy.name+": SZARŻA ×"+enemy.power+"!",true);
   }
   raw*=attack.multiplier*(1+battleStat("enemy","attackDamageBonus")/100);
   if(crit)raw=Math.floor(raw*battleStat("enemy","critD")/100);
-  applyEnemyHit(r,attackDamage(raw,attack.ignoreArmor?0:battleStat("player","armor"),
-    battleStat("enemy","armorPenetration"),state.hp,attack.hitMultiplier,battleStat("player","damageReduction")),crit,true);
+  applyEnemyHit(r,resolveBattleDamage("enemy",raw,attack.ignoreArmor?0:battleStat("player","armor"),
+    battleStat("enemy","armorPenetration"),state.hp,attack,battleStat("player","damageReduction"),crit,random),crit,true,attack.block);
 }
-function bonusAttack(e,random=Math.random){return e.skill==="extra"&&random()<e.power/100}
-function battleReport(){return {dealt:0,received:0,crits:0,hits:0,enemyHits:0,reward:0,purse:0,healed:0,exp:0}}
+function bonusAttack(e,random=battleEffects?.runtime?.random??Math.random){return e.skill==="extra"&&random()<e.power/100}
+function battleReport(){return {dealt:0,received:0,crits:0,hits:0,enemyHits:0,reward:0,purse:0,healed:0,exp:0,stolen:0}}
 function attackBudget(carry,speed){const total=carry+Math.round(speed*100);return {attacks:Math.floor(total/100),carry:total%100}}
-async function fight(){
+function battleStrike(side,r,kind="regular",source){
+  battleEffects?.runtime?.checkpoint?.("strike");
+  battleObserver()?.("strike",{side,kind,source});
+  if(side==="player")playerStrike(r);
+  else enemyStrike(r);
+}
+
+// The browser waits at each yield. Local runners advance the same mechanics synchronously.
+function* battleSteps(r,active,runtime={}){
+  const view=runtime.view??browserBattleView;
+  const alive=()=>state.enemyHp>0&&state.hp>0;
+  const enemy=state.enemy;
+  let turn=0,attackCarry=0,enemyCarry=0;
+  beginBattleEffects(r,runtime);
+  view.refresh?.(r);
+  yield 300;
+  yield* effectAttackSteps(r,active);
+  while(active()&&alive()){
+    runtime.checkpoint?.("turn");
+    turn++;
+    runtime.observe?.("turn",{turn});
+    view.turn?.(turn);
+    view.log?.("Tura "+turn,true);
+    startEffectTurn("player");
+    yield* effectAttackSteps(r,active);
+    if(!active())return;
+    const budget=attackBudget(attackCarry,Math.max(.25,battleStat("player","speed")));
+    attackCarry=budget.carry;
+    if(budget.attacks===0&&alive())view.log?.(selectedClass().name+": przygotowuje kolejny atak ("+attackCarry+"/100)");
+    for(let a=0;a<budget.attacks&&alive();a++){
+      if(!active())return;
+      battleStrike("player",r);
+      yield 300;
+      if(!active())return;
+      yield* effectAttackSteps(r,active);
+    }
+    if(!active())return;
+    endEffectTurn("player");
+    yield* effectAttackSteps(r,active);
+    if(!active())return;
+    if(alive()){
+      startEffectTurn("enemy");
+      yield* effectAttackSteps(r,active);
+      if(!active())return;
+      const budget=attackBudget(enemyCarry,Math.max(.25,battleStat("enemy","speed")));
+      enemyCarry=budget.carry;
+      for(let a=0;a<budget.attacks&&alive();a++){
+        battleStrike("enemy",r);
+        yield 300;
+        if(!active())return;
+        yield* effectAttackSteps(r,active);
+        if(!active())return;
+        if(a===0&&alive()&&bonusAttack(enemy)){
+          observeIntrinsic("enemy","extra","Dodatkowy atak","extraAttack","legacyBonus");
+          view.log?.(enemy.name+": dodatkowy atak!",true);
+          secondaryEffectAttack(()=>battleStrike("enemy",r,"bonus"));
+          yield 300;
+          if(!active())return;
+          yield* effectAttackSteps(r,active);
+        }
+      }
+      if(!active())return;
+      endEffectTurn("enemy");
+      yield* effectAttackSteps(r,active);
+    }
+    view.refresh?.(r);
+  }
+  if(!active())return;
+  yield 350;
+  if(!active())return;
+  state.dead=state.hp<=0;
+  const outcome=state.dead?(state.enemyHp<=0?"doubleDeath":"loss"):"win";
+  view.sprite?.("player",state.dead?"death":"victory");
+  view.sprite?.("enemy",state.enemyHp<=0?"death":"victory");
+  battleVictoryEffects(!state.dead);
+  if(!state.dead){
+    state.wins++;
+    r.purse=purseReward();
+    if(r.purse)view.log?.("Sakiewka: +"+r.purse+" złota",true);
+    r.healed=num(Math.min(battleStat("player","regen"),state.max-state.hp));
+    state.hp=num(state.hp+r.healed);
+    view.log?.("Regeneracja: +"+r.healed+" HP",true);
+    if(r.healed>0){
+      runtime.observe?.("heal",{side:"player",amount:r.healed,kind:"regeneration"});
+      view.float?.("playerArt",r.healed,false,true);
+      emitBattleEffect("player","onHeal",{healed:r.healed});
+    }
+    r.exp=xpReward()+(enemy.xpBonus??0);
+    state.exp+=r.exp;
+  }
+  const effectGold=battleEndEffects();
+  const reward=state.dead?effectGold:Math.floor(num((enemy.gold+r.purse+effectGold)*battleEffects.rewardScale));
+  state.gold+=reward-effectGold;
+  r.reward=reward;
+  if(runtime.observe)removeBattleLayers(()=>true,"battleEnded");
+  battleEffects=null;
+  const leveledUp=!state.dead&&awardSkillLevels(view.log??null);
+  // Po rozliczeniu doświadczenia: rotacja kategorii i jedno losowanie dodatkowego starcia po kategorii 3.
+  if(!state.dead)advanceEnemyRotation(enemy);
+  state.phase=state.dead?"dead":"result";
+  runtime.observe?.("finish",{outcome,turns:turn,hp:state.hp,enemyHp:state.enemyHp,...r});
+  return {outcome,turns:turn,leveledUp};
+}
+
+async function playBattleSteps(steps){
+  let step=steps.next();
+  while(!step.done){
+    await wait(step.value);
+    step=steps.next();
+  }
+  return step.value;
+}
+
+async function fight({random,observe}={}){
   if(state.location!=="arena"||state.phase!=="main"||pending!==null||!state.enemy)return;
   state.phase="combat";
   renderLocationLinks();
   const token=++battleToken;
   const active=()=>token===battleToken&&state.phase==="combat";
-  const alive=()=>state.enemyHp>0&&state.hp>0;
   $("main").classList.add("hidden");
   syncSkillControls();
   hideEquipmentTooltip();
-  cancelInventoryPress();
   $("combat").classList.remove("hidden");
   $("continue").classList.add("hidden");
   $("battleText").replaceChildren();
   $("outcome").textContent="WALKA TRWA";
   const enemy=state.enemy,r=battleReport();
-  let turn=0,attackCarry=0,enemyCarry=0;
-  $("battleTitle").textContent="Runda "+state.round+" – "+enemy.name+" · Kategoria "+enemy.category;
+  $("battleTitle").textContent="Runda "+state.round+" – "+enemy.name;
   $("playerArt").classList.remove("is-attacking","hit");
   renderEnemySprite(enemy.art,enemy.image);
   if(typeof battleSprite==="function")for(const side of ["player","enemy"])battleSprite(side,"idle");
   $("enemyName").textContent=enemy.name;
-  $("enemyAbility").textContent=[enemy.ability,sourceEffectDescription("enemy",enemy.id)].filter(Boolean).join(" ");
+  $("enemyAbility").textContent=enemyAbilities(enemy).map(ability=>ability.name+": "+ability.description).join(" ");
   $("battleSubclass").textContent=selectedSubclass()?.name??"";
   window.scrollTo(0,0);
   try{
-    beginBattleEffects(r);
-    bars();report(r);
-    await wait(300);
-    await runEffectAttacks(r,active);
-    while(active()&&alive()){
-      turn++;
-      $("outcome").textContent="WALKA TRWA · TURA "+turn;
-      addLog("Tura "+turn,true);
-      startEffectTurn("player");
-      await runEffectAttacks(r,active);
-      if(!active())return;
-      const budget=attackBudget(attackCarry,Math.max(.25,battleStat("player","speed")));
-      attackCarry=budget.carry;
-      if(budget.attacks===0&&alive())addLog(selectedClass().name+": przygotowuje kolejny atak ("+attackCarry+"/100)");
-      for(let a=0;a<budget.attacks&&alive();a++){
-        if(!active())return;
-        playerStrike(r);
-        await wait(300);
-        if(!active())return;
-        await runEffectAttacks(r,active);
-      }
-      if(!active())return;
-      endEffectTurn("player");
-      await runEffectAttacks(r,active);
-      if(!active())return;
-      if(alive()){
-        startEffectTurn("enemy");
-        await runEffectAttacks(r,active);
-        if(!active())return;
-        const enemyBudget=attackBudget(enemyCarry,Math.max(.25,battleStat("enemy","speed")));
-        enemyCarry=enemyBudget.carry;
-        for(let a=0;a<enemyBudget.attacks&&alive();a++){
-          enemyStrike(r);
-          await wait(300);
-          if(!active())return;
-          await runEffectAttacks(r,active);
-          if(!active())return;
-          if(a===0&&alive()&&bonusAttack(enemy)){
-            addLog(enemy.name+": dodatkowy atak!",true);
-            secondaryEffectAttack(()=>enemyStrike(r));
-            await wait(300);
-            if(!active())return;
-            await runEffectAttacks(r,active);
-          }
-        }
-        if(!active())return;
-        endEffectTurn("enemy");
-        await runEffectAttacks(r,active);
-      }
-      bars();report(r);
-    }
-    if(!active())return;
-    await wait(350);
-    if(!active())return;
-    state.dead=state.hp<=0;
-    if(typeof battleSprite==="function"){
-      battleSprite("player",state.dead?"death":"victory");
-      battleSprite("enemy",state.enemyHp<=0?"death":"victory");
-    }
-    battleVictoryEffects(!state.dead);
-    if(!state.dead){
-      state.wins++;
-      r.purse=purseReward();
-      if(r.purse)addLog("Sakiewka: +"+r.purse+" złota",true);
-      r.healed=num(Math.min(battleStat("player","regen"),state.max-state.hp));
-      state.hp=num(state.hp+r.healed);
-      addLog("Regeneracja: +"+r.healed+" HP",true);
-      if(r.healed>0){
-        damageFloat("playerArt",r.healed,false,true);
-        emitBattleEffect("player","onHeal",{healed:r.healed});
-      }
-      r.exp=xpReward()+(enemy.xpBonus??0);
-      state.exp+=r.exp;
-    }
-    const effectGold=battleEndEffects();
-    const reward=state.dead?effectGold:Math.floor(num((enemy.gold+r.purse+effectGold)*battleEffects.rewardScale));
-    state.gold+=reward-effectGold;
-    r.reward=reward;
-    battleEffects=null;
-    const leveledUp=!state.dead&&awardSkillLevels();
-    state.phase=state.dead?"dead":"result";
+    const result=await playBattleSteps(battleSteps(r,active,{random,observe,trace:Boolean(observe)}));
+    if(!result)return;
     renderLocationLinks();
     renderCharacter();
     bars();report(r);
@@ -275,8 +400,9 @@ async function fight(){
     addLog(state.dead?selectedClass().name+" poległ.":"Zwycięstwo! +"+r.reward+" złota, +"+r.exp+" EXP",true);
     $("continue").classList.toggle("hidden",state.dead);
     if(state.dead)finishScore();
-    else if(leveledUp)showLevelUp();
+    else if(result.leveledUp)showLevelUp();
+    return result;
   }finally{
-    if(token===battleToken)battleEffects=null;
+    if(token===battleToken){battleEffects=null;syncStunVisual()}
   }
 }

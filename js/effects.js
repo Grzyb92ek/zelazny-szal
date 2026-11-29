@@ -21,7 +21,7 @@ function configuredSourceEffects(kind,sourceId,rarity){
 
 function effectInstances(effects,kind,sourceId,sourceKey,origin){
   return effects.map(effect=>({
-    effect,key:sourceKey+":"+effect.id,origin,
+    effect,key:sourceKey+":"+effect.id,origin,source:kind+":"+sourceId,
     stackKey:kind+":"+sourceId+":"+(sourceKey.startsWith("gear:")?sourceKey+":":"")+effect.id
   }));
 }
@@ -47,24 +47,26 @@ function playerEquipmentEffects(){
   ];
 }
 
-function beginBattleEffects(report){
+function beginBattleEffects(report,runtime){
   const player = [
     ...playerEquipmentEffects(),
-    ...state.preparedEffects.flatMap(({id},index)=>sourceEffectInstances("item",id,"cons","use:"+index)
+    ...state.preparedEffects.flatMap(({id},index)=>sourceEffectInstances("item",id,"cons","use:"+index,"Przedmiot: "+id)
       .filter(instance=>instance.effect.trigger!=="onUse"))
   ];
   state.preparedEffects=[];
-  const enemy=sourceEffectInstances("enemy",state.enemy.id,undefined,"enemy");
-  battleEffects=createEffectContext({player,enemy},report);
+  const enemy=sourceEffectInstances("enemy",state.enemy.id,undefined,"enemy","Przeciwnik: "+state.enemy.name);
+  battleEffects=createEffectContext({player,enemy},report,"battle",runtime);
+  syncStunVisual();
   for(const side of effectSides)emitBattleEffect(side,"onBattleStart");
 }
 
-function createEffectContext(instances,report,mode="battle"){
+function createEffectContext(instances,report,mode="battle",runtime){
   return {
-    instances,report,mode,counters:new Map(),layers:[],queue:[],path:[],processing:false,
+    instances,report,mode,runtime,counters:new Map(),layers:[],queue:[],path:[],processing:false,
     turns:{player:0,enemy:0},side:null,endingTurn:false,ended:false,
-    skips:{player:0,enemy:0},extra:[],extraCount:{player:0,enemy:0},secondaryAttack:false,
-    kills:new Set(),extraGold:0,rewardScale:1,playerWon:false,enemyHpGains:new Map(),conditionalActive:new Set()
+    skips:{player:0,enemy:0},extra:[],extraSources:runtime?.observe?[]:null,extraCount:{player:0,enemy:0},secondaryAttack:false,
+    kills:new Set(),extraGold:0,rewardScale:1,playerWon:false,enemyHpGains:new Map(),conditionalActive:new Set(),
+    conditionalObserved:runtime?.observe?new Set():null
   };
 }
 
@@ -72,7 +74,7 @@ function useConsumableEffects(item){
   const instances=sourceEffectInstances("item",item.id,"cons","use");
   if(!instances.length)return;
   if(instances.some(instance=>instance.effect.trigger!=="onUse"))state.preparedEffects.push({id:item.id});
-  battleEffects=createEffectContext({player:instances,enemy:[]},null,"use");
+  battleEffects=createEffectContext({player:instances,enemy:[]},null,"use",actionView.effectRuntime??(runRandom?{random:runRandom}:undefined));
   try{emitBattleEffect("player","onUse")}
   finally{battleEffects=null}
 }
@@ -90,26 +92,70 @@ function activeEffectLayers(side){
 }
 
 const effectRunKey=(side,instance)=>side+":"+instance.stackKey;
+// Statystyki zależne od innych statystyk są liczone na bieżąco. Zestaw chroni przed cyklem źródeł.
+const derivedStatGuard=new Set();
 const effectRunUses=(side,instance)=>state.effectRunUses.get(effectRunKey(side,instance))??0;
 
-function battleStat(side,key){
+function battleStat(side,key,mechanical=true){
   const entity=side==="player"?state:state.enemy;
   const base=side==="enemy"&&key==="armorPenetration"?enemyArmorPenetration(entity):
     (side==="enemy"&&key==="dmg"?entity.damage:entity[key])??(key==="critD"?150:key==="speed"?1:0);
   let modifier=activeEffectLayers(side).reduce((sum,layer)=>sum+(layer.stat===key?layer.value:0),0);
   const context=battleEffects;
   if(context?.mode==="battle"&&!context.ended){
-    for(const {effect,key:instanceKey} of context.instances[side]){
-      if(effect.action!=="conditionalStat"||effect.stat!==key)continue;
+    for(const instance of context.instances[side]){
+      const {effect,key:instanceKey}=instance;
+      if(!["conditionalStat","statFromStat"].includes(effect.action)||effect.stat!==key)continue;
       const id=side+":"+instanceKey;
       if(effectHp(side)>0&&effectConditionPasses(effect,side)){
+        if(effect.action==="statFromStat"){
+          const bonus=derivedStatBonus(effect,side,mechanical);
+          if(bonus<=0){
+            if(mechanical&&context.conditionalObserved?.delete(id))context.runtime.observe("conditionEnded",battleEffectIdentity(instance,side));
+            continue;
+          }
+          modifier+=bonus;
+          if(mechanical&&context.conditionalObserved&&!context.conditionalObserved.has(id)){
+            context.conditionalObserved.add(id);
+            context.runtime.observe("effect",{...battleEffectIdentity(instance,side),active:true,stat:key,value:bonus});
+          }
+          continue;
+        }
         modifier+=effect.value;
-        if(!context.conditionalActive.has(id))addLog(effectOwnerName(side)+" · "+effect.name,true);
+        if(!context.conditionalActive.has(id))battleView().log?.(effectOwnerName(side)+" · "+effect.name,true);
         context.conditionalActive.add(id);
-      }else context.conditionalActive.delete(id);
+        if(mechanical&&context.conditionalObserved&&!context.conditionalObserved.has(id)){
+          context.conditionalObserved.add(id);
+          context.runtime.observe("effect",{...battleEffectIdentity(instance,side),active:true,stat:key,value:effect.value});
+        }
+      }else{
+        context.conditionalActive.delete(id);
+        if(mechanical&&context.conditionalObserved?.delete(id))context.runtime.observe("conditionEnded",battleEffectIdentity(instance,side));
+      }
     }
   }
-  return modifier?Math.max(0,num(base+modifier)):base;
+  const value=modifier?Math.max(0,num(base+modifier)):base;
+  if(mechanical&&!Number.isFinite(value))context?.runtime?.observe?.("invalidStat",{side,stat:key,value});
+  return value;
+}
+
+function derivedStatBonus(effect,side,mechanical){
+  const guard=side+":"+effect.sourceStat;
+  if(derivedStatGuard.has(guard))return 0;
+  derivedStatGuard.add(guard);
+  try{
+    const raw=battleStat(side,effect.sourceStat,mechanical)*effect.value/100;
+    return num(Math.max(0,effect.totalCap?Math.min(effect.totalCap,raw):raw));
+  }finally{derivedStatGuard.delete(guard)}
+}
+
+// Blok: szansa i siła po limitach z katalogu efektów. Siła bloku to wartość bazowa plus premie.
+function battleBlockChance(side){
+  return Math.min(blockRules(effectCatalog).blockChanceMax,Math.max(0,battleStat(side,"blockChance")));
+}
+function battleBlockPower(side){
+  const rules=blockRules(effectCatalog);
+  return Math.min(rules.blockPowerMax,Math.max(0,rules.blockPowerBase+battleStat(side,"blockPower")));
 }
 
 function battleCriticalChance(side){
@@ -133,7 +179,8 @@ function effectConditionPasses(effect,owner,details={}){
 
 function queueEffectEvent(side,trigger,details){
   const context=battleEffects;
-  if(!context||context.queue.length>=maxEffectEvents)return;
+  if(!context)return;
+  if(context.queue.length>=maxEffectEvents){context.runtime?.observe?.("guard",{kind:"queue"});return}
   context.queue.push({side,trigger,details,path:context.path});
 }
 
@@ -149,6 +196,8 @@ function drainBattleEffects(){
   try{
     for(let count=0;context.queue.length&&count<maxEffectEvents;count++){
       const {side,trigger,details,path}=context.queue.shift();
+      context.runtime?.checkpoint?.("event");
+      if(context.runtime?.trace)context.runtime.observe?.("event",{side,trigger,...details});
       context.path=path;
       if(trigger==="checkKill"){
         if(effectHp(side)<=0&&!context.kills.has(side)){
@@ -158,7 +207,8 @@ function drainBattleEffects(){
         continue;
       }
       if(effectClearEvents.includes(trigger)){
-        context.layers=context.layers.filter(layer=>layer.side!==side||layer.clearOn!==trigger);
+        const consumed=removeBattleLayers(layer=>layer.side===side&&layer.clearOn===trigger,trigger);
+        if(trigger==="onHit")for(const layer of consumed)announceConsumedLayer(layer);
       }
       for(const instance of context.instances[side]){
         const {effect,key}=instance;
@@ -179,21 +229,76 @@ function drainBattleEffects(){
         if((context.ended||context.mode==="use")&&combatOnlyAction(effect))continue;
         if(effectHp(side)<=0&&!["survive","gold","reflectFromArmor","scaleReflect"].includes(effect.action))continue;
         const chance=effect.chance??100;
-        if(chance<=0||(chance<100&&Math.random()*100>=chance))continue;
+        if(chance<=0||(chance<100&&(context.runtime?.random??Math.random)()*100>=chance))continue;
         context.path=[...path,instanceId];
-        if(applyBattleEffect(instance,side,details)){
+        if(resolveBattleEffect(instance,side,details)){
           counters.uses++;
           if(effect.runLimit)state.effectRunUses.set(effectRunKey(side,instance),effectRunUses(side,instance)+1);
-          if(context.mode==="battle")addLog(effectOwnerName(side)+" · "+effect.name,true);
+          if(context.mode==="battle")battleView().log?.(effectOwnerName(side)+" · "+effect.name+
+            (effect.action==="stat"&&effect.clearOn==="onHit"?": przygotowano premię na następne trafienie ("+layerBonusText(effect.stat,effect.value)+")":""),true);
         }
         context.path=path;
       }
     }
+    if(context.queue.length)context.runtime?.observe?.("guard",{kind:"dispatch"});
   }finally{
     context.queue.length=0;
     context.path=[];
     context.processing=false;
   }
+}
+
+function battleEffectIdentity({effect,source,origin},side){
+  return {id:effect.id,name:effect.name,action:effect.action,trigger:effect.trigger,side,source,origin};
+}
+
+function resolveBattleEffect(instance,side,details){
+  const observe=battleObserver();
+  if(!observe)return applyBattleEffect(instance,side,details);
+  const {effect}=instance;
+  const target=effect.target==="self"?side:oppositeEffectSide(side);
+  const hp=effectHp(target),max=effectMaxHp(target),gold=target==="player"?state.gold:state.enemy.gold;
+  const attack=details.attack,healing=details.healing,reflection=details.reflection;
+  const before=[attack?.multiplier,attack?.hitMultiplier,healing?.amount,reflection?.amount,
+    reflection?.multiplier,battleEffects.rewardScale];
+  if(!applyBattleEffect(instance,side,details))return false;
+  const after=[attack?.multiplier,attack?.hitMultiplier,healing?.amount,reflection?.amount,
+    reflection?.multiplier,battleEffects.rewardScale];
+  const changes={hp:num(effectHp(target)-hp),maxHp:num(effectMaxHp(target)-max),
+    gold:num((target==="player"?state.gold:state.enemy.gold)-gold)};
+  ["attackMultiplier","hitMultiplier","hitHeal","reflectAmount","reflectMultiplier","rewardMultiplier"].forEach((key,index)=>{
+    if(before[index]!==after[index])changes[key]=num(after[index]-before[index]);
+  });
+  observe("effect",{...battleEffectIdentity(instance,side),target,changes});
+  return true;
+}
+
+function observeBattleLayer(layer,reason){
+  battleObserver()?.("layer",{side:layer.owner,target:layer.side,source:layer.source,origin:layer.origin,id:layer.effect?.id,
+    stat:layer.stat,value:layer.value,permanent:layer.permanent,count:layer.count??1,reason});
+}
+
+function removeBattleLayers(remove,reason){
+  const removed=[];
+  battleEffects.layers=battleEffects.layers.filter(layer=>{
+    if(!remove(layer))return true;
+    observeBattleLayer(layer,reason);
+    removed.push(layer);
+    return false;
+  });
+  return removed;
+}
+
+// Premia „do następnego trafienia” (np. Riposta) pokazuje nazwę nad portretem atakującego w chwili wykorzystania.
+function announceConsumedLayer(layer){
+  if(battleEffects?.mode!=="battle")return;
+  battleObserver()?.("consumed",{side:layer.side,id:layer.effect?.id,name:layer.name,source:layer.source,origin:layer.origin,
+    stat:layer.stat,value:layer.value});
+  battleView().callout?.(layer.side,layer.name.toLocaleUpperCase("pl"),"riposte");
+  battleView().log?.(effectOwnerName(layer.side)+" · "+layer.name+": wykorzystano premię ("+layerBonusText(layer.stat,layer.value)+")",true);
+}
+function layerBonusText(stat,value){
+  return stat==="dmg"?(value>0?"+":"")+value+" obrażeń bazowych":describeStatChange(stat,value).replace(/\.$/,"");
 }
 
 function notifyEffectDamage(target,source,damage,critical=false,checkKill=true,hit=false){
@@ -215,7 +320,7 @@ function dealEffectDamage(target,owner,amount){
   setEffectHp(target,num(hp-damage));
   const report=battleEffects.report,key=target==="player"?"received":"dealt";
   report[key]=num(report[key]+damage);
-  damageFloat(target==="player"?"playerArt":"enemyArt",damage,false);
+  battleView().float?.(target==="player"?"playerArt":"enemyArt",damage,false);
   notifyEffectDamage(target,owner,damage);
   return true;
 }
@@ -226,7 +331,8 @@ function healEffectTarget(target,amount){
   const healed=num(Math.min(amount,effectMaxHp(target)-hp));
   if(healed<=0)return false;
   setEffectHp(target,num(hp+healed));
-  if(battleEffects.mode==="battle")damageFloat(target==="player"?"playerArt":"enemyArt",healed,false,true);
+  battleObserver()?.("heal",{side:target,amount:healed,kind:"effect"});
+  if(battleEffects.mode==="battle")battleView().float?.(target==="player"?"playerArt":"enemyArt",healed,false,true);
   emitBattleEffect(target,"onHeal",{healed});
   return true;
 }
@@ -258,16 +364,24 @@ function applyBattleEffect(instance,owner,details={}){
         if(!value)return false;
       }
       const capacity=effect.stack?effect.maxStacks:1;
-      if(capacity&&matches.length>=capacity)layers.splice(layers.indexOf(matches[0]),1);
+      if(capacity&&matches.length>=capacity){
+        layers.splice(layers.indexOf(matches[0]),1);
+        observeBattleLayer(matches[0],"replaced");
+      }
       if(!capacity&&effect.duration!=="turns"&&matches.length){
         matches[0].value=num(matches[0].value+value);
         matches[0].count=(matches[0].count??1)+1;
+        observeBattleLayer({...matches[0],value},"stacked");
         return true;
       }
       const until=effect.duration==="turns"?context.turns[target]+effect.turns-
         (context.side===target&&!context.endingTurn?1:0):Infinity;
-      layers.push({side:target,key,stat,value,until,name:effect.name,permanent,clearOn:effect.clearOn,
-        origin:instance.origin,effect});
+      const layer={side:target,owner,key,stat,value,until,name:effect.name,permanent,clearOn:effect.clearOn,
+        source:instance.source,origin:instance.origin,effect};
+      layers.push(layer);
+      observeBattleLayer(layer,"added");
+      // Napis informacji pojawia się wyłącznie po faktycznym nałożeniu warstwy.
+      if(effect.feedbackText&&target==="player")battleView().callout?.("player",effect.feedbackText,"feedback");
       if(effect.healPercent>0)healEffectTarget(target,effectMaxHp(target)*effect.healPercent/100);
       return true;
     }
@@ -275,10 +389,12 @@ function applyBattleEffect(instance,owner,details={}){
       if(effectHp(owner)<=0||effectHp(oppositeEffectSide(owner))<=0||context.extraCount[owner]>=maxEffectAttacks)return false;
       context.extraCount[owner]++;
       context.extra.push(owner);
+      context.extraSources?.push(battleEffectIdentity(instance,owner));
       return true;
     case "skipAttack":
       if(hp<=0||context.skips[target]>=maxEffectAttacks)return false;
       context.skips[target]++;
+      syncStunVisual();
       return true;
     case "gold":
       if(target==="player"){state.gold+=effect.value;context.extraGold+=effect.value}
@@ -341,10 +457,22 @@ function applyBattleEffect(instance,owner,details={}){
   }
 }
 
+// Wirujące gwiazdki nad ogłuszoną postacią, dopóki czeka ją pominięty atak (gracz i przeciwnik).
+function syncStunVisual(){
+  const stun=battleView().stun;
+  if(!stun)return;
+  for(const side of effectSides){
+    const stunned=Boolean(battleEffects?.mode==="battle"&&!battleEffects.ended&&battleEffects.skips[side]>0);
+    stun(side,stunned);
+  }
+}
+
 function effectAttackSkipped(side){
   if(!battleEffects?.skips[side])return false;
   battleEffects.skips[side]--;
-  addLog(effectOwnerName(side)+" pomija atak.",true);
+  battleObserver()?.("skip",{side});
+  battleView().log?.(effectOwnerName(side)+" pomija atak.",true);
+  syncStunVisual();
   return true;
 }
 
@@ -361,24 +489,24 @@ function endEffectTurn(side){
   battleEffects.endingTurn=true;
   emitBattleEffect(side,"onTurnEnd");
   const turn=battleEffects.turns[side];
-  battleEffects.layers=battleEffects.layers.filter(layer=>layer.side!==side||layer.until>turn);
+  removeBattleLayers(layer=>layer.side===side&&!(layer.until>turn),"expired");
   battleEffects.side=null;
 }
 
-async function runEffectAttacks(report,active){
+function* effectAttackSteps(report,active){
   const context=battleEffects;
   if(!context)return;
   while(context.extra.length&&active()&&state.hp>0&&state.enemyHp>0){
     const side=context.extra.shift();
+    const source=context.extraSources?.shift();
     context.extraCount[side]--;
-    addLog(effectOwnerName(side)+": dodatkowy atak z efektu.",true);
-    secondaryEffectAttack(()=>{
-      if(side==="player")playerStrike(report);
-      else enemyStrike(report);
-    });
-    await wait(300);
+    battleView().log?.(effectOwnerName(side)+": dodatkowy atak z efektu.",true);
+    secondaryEffectAttack(()=>battleStrike(side,report,source?.trigger==="onDamaged"?"counter":"extra",source));
+    yield 300;
   }
 }
+
+function runEffectAttacks(report,active){return playBattleSteps(effectAttackSteps(report,active))}
 
 function secondaryEffectAttack(strike){
   const context=battleEffects;
@@ -392,6 +520,7 @@ function battleVictoryEffects(won){
   if(!battleEffects)return;
   battleEffects.ended=true;
   battleEffects.playerWon=won;
+  syncStunVisual();
   if(won)emitBattleEffect("player","onVictory");
   else if(state.enemyHp>0)emitBattleEffect("enemy","onVictory");
 }

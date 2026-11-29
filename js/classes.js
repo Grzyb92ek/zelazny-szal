@@ -33,9 +33,11 @@ function initClasses() {
 }
 
 function startGame() {
+  selectRunClass(classById($("classChoice").value));
+}
+
+function selectRunClass(profile) {
   if (state.phase !== "select") return;
-  const profile = classById($("classChoice").value);
   Object.assign(state, classBase(profile), {classId:profile.id, max:profile.hp, gold:profile.gold, phase:"subclass"});
-  $("classSelect").classList.add("hidden");
-  showSubclasses(profile);
+  actionView.classChosen?.(profile);
 }

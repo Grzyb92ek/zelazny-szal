@@ -1,0 +1,24 @@
+{
+  "config": {
+    "profile": "balanced",
+    "seed": 98765,
+    "maxRounds": 40,
+    "minGroup": 6,
+    "strategies": [
+      "balanced",
+      "berserker",
+      "vampire"
+    ]
+  },
+  "evolution": {
+    "population": 12,
+    "generations": 5,
+    "runs": 60,
+    "holdout": 180,
+    "finalists": 4,
+    "mutationChance": 0.25,
+    "mutationPower": 0.25,
+    "elites": 2,
+    "freshRate": 0.2
+  }
+}

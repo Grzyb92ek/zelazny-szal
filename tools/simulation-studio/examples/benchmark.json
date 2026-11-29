@@ -1,0 +1,995 @@
+{
+  "kind": "benchmark",
+  "status": "completed",
+  "meta": {
+    "version": "1.7.1",
+    "commit": "ee0176e446c9c1929b33fcc42331ad90f2ae417e",
+    "codeHash": "434467b0dfbd5b602e9713d7436d8caf17a6351a6edc34d79792cf7331cffa54",
+    "catalogHash": "2991b9a274a78f6ea3aecde271cd1115c17ceb6fa1d62d03da3fb0ac1a35f1c0",
+    "date": "2026-11-29T16:45:11.317Z",
+    "hardware": {
+      "cpu": "13th Gen Intel(R) Core(TM) i9-13900K",
+      "threads": 32,
+      "ramBytes": 68466745344,
+      "platform": "win32",
+      "node": "v20.11.1"
+    },
+    "config": {
+      "classId": "barbarian",
+      "subclassId": "berserk",
+      "enemyId": "crocodile",
+      "gear": {
+        "left": {
+          "id": "dagger",
+          "rarity": "rare"
+        },
+        "right": {
+          "id": "shield",
+          "rarity": "rare"
+        },
+        "armor": {
+          "id": "chainmail",
+          "rarity": "rare"
+        },
+        "helmet": {
+          "id": "bone-helmet",
+          "rarity": "rare"
+        },
+        "amulet": {
+          "id": "blood-amulet",
+          "rarity": "rare"
+        },
+        "trinket": {
+          "id": "coin-purse",
+          "rarity": "rare"
+        }
+      },
+      "skills": [
+        "zadza-krwi",
+        "krwawy-trans",
+        "brutalna-sila",
+        "pogarda-dla-bolu"
+      ],
+      "level": 4,
+      "exp": 230,
+      "hp": 55,
+      "passiveId": null,
+      "round": 20,
+      "count": 10000,
+      "seed": 12345,
+      "profile": "balanced",
+      "workers": 16,
+      "maxTurns": 2000,
+      "maxEvents": 50000,
+      "logIndex": null
+    },
+    "build": {
+      "className": "Barbarzyńca",
+      "subclassName": "Berserk",
+      "stats": {
+        "hp": 138,
+        "dmg": 19,
+        "armor": 13.5,
+        "healOnHit": 3.5,
+        "damageReflect": 0,
+        "armorPenetration": 2,
+        "speed": 1.75,
+        "crit": 6.5,
+        "critD": 150,
+        "regen": 6,
+        "goldBonus": 4.5,
+        "damageReduction": 0,
+        "critFloor": 0,
+        "attackDamageBonus": 0
+      },
+      "initialHp": 55,
+      "skillPoints": 0,
+      "equipment": [
+        {
+          "slot": "Lewa ręka",
+          "id": "dagger",
+          "name": "Berserkerski sztylet",
+          "rarity": "Rzadki"
+        },
+        {
+          "slot": "Prawa ręka",
+          "id": "shield",
+          "name": "Tarcza",
+          "rarity": "Rzadki"
+        },
+        {
+          "slot": "Zbroja",
+          "id": "chainmail",
+          "name": "Kolczuga",
+          "rarity": "Rzadki"
+        },
+        {
+          "slot": "Hełm",
+          "id": "bone-helmet",
+          "name": "Bone Helmet",
+          "rarity": "Rzadki"
+        },
+        {
+          "slot": "Amulet",
+          "id": "blood-amulet",
+          "name": "Amulet krwi",
+          "rarity": "Rzadki"
+        },
+        {
+          "slot": "Talizman",
+          "id": "coin-purse",
+          "name": "Sakiewka",
+          "rarity": "Rzadki"
+        }
+      ],
+      "skills": [
+        {
+          "id": "zadza-krwi",
+          "name": "Żądza krwi"
+        },
+        {
+          "id": "krwawy-trans",
+          "name": "Krwawy trans"
+        },
+        {
+          "id": "brutalna-sila",
+          "name": "Brutalna siła"
+        },
+        {
+          "id": "pogarda-dla-bolu",
+          "name": "Pogarda dla bólu"
+        }
+      ],
+      "enemy": {
+        "id": "crocodile",
+        "name": "Krokodyl",
+        "icon": "🐊",
+        "art": "boar",
+        "image": "enemies/crocodile.png",
+        "category": 3,
+        "hp": 310,
+        "damage": 27,
+        "armor": 0,
+        "gold": 19,
+        "xpBonus": 0,
+        "skill": "none",
+        "locationId": "arena",
+        "ability": ""
+      }
+    }
+  },
+  "protocol": {
+    "count": 30000,
+    "repeats": 3,
+    "warmup": 128
+  },
+  "candidates": [
+    1,
+    4,
+    8,
+    16,
+    20,
+    24,
+    28,
+    32
+  ],
+  "rows": [
+    {
+      "workers": 1,
+      "valid": true,
+      "seconds": 16.1071393,
+      "fightsPerSecond": 1862.528127511755,
+      "attacksPerSecond": 33875.22699328738,
+      "speedup": 1,
+      "peakRssBytes": 145784832,
+      "errors": 0,
+      "mismatches": 0,
+      "interrupted": 0,
+      "measurements": [
+        {
+          "seconds": 16.1007977,
+          "startRssBytes": 70602752,
+          "peakRssBytes": 145784832,
+          "fightsPerSecond": 1863.2617190140832,
+          "attacksPerSecond": 33888.56938436037,
+          "outcomes": {
+            "win": 18420,
+            "loss": 11580,
+            "doubleDeath": 0,
+            "turnLimit": 0,
+            "eventLimit": 0,
+            "engineError": 0,
+            "invalidStat": 0,
+            "stopped": 0
+          },
+          "processed": 30000,
+          "attacks": 545633,
+          "unstarted": 0,
+          "stopped": false,
+          "fingerprint": "c32f01c8b16a98def59b9f8dd76f65f1c7d650918f11636bedc81c4bc69ef03b"
+        },
+        {
+          "seconds": 16.1071393,
+          "startRssBytes": 103264256,
+          "peakRssBytes": 142086144,
+          "fightsPerSecond": 1862.528127511755,
+          "attacksPerSecond": 33875.22699328738,
+          "outcomes": {
+            "win": 18420,
+            "loss": 11580,
+            "doubleDeath": 0,
+            "turnLimit": 0,
+            "eventLimit": 0,
+            "engineError": 0,
+            "invalidStat": 0,
+            "stopped": 0
+          },
+          "processed": 30000,
+          "attacks": 545633,
+          "unstarted": 0,
+          "stopped": false,
+          "fingerprint": "c32f01c8b16a98def59b9f8dd76f65f1c7d650918f11636bedc81c4bc69ef03b"
+        },
+        {
+          "seconds": 16.412947199999998,
+          "startRssBytes": 104435712,
+          "peakRssBytes": 138489856,
+          "fightsPerSecond": 1827.8252914869552,
+          "attacksPerSecond": 33244.05990899673,
+          "outcomes": {
+            "win": 18420,
+            "loss": 11580,
+            "doubleDeath": 0,
+            "turnLimit": 0,
+            "eventLimit": 0,
+            "engineError": 0,
+            "invalidStat": 0,
+            "stopped": 0
+          },
+          "processed": 30000,
+          "attacks": 545633,
+          "unstarted": 0,
+          "stopped": false,
+          "fingerprint": "c32f01c8b16a98def59b9f8dd76f65f1c7d650918f11636bedc81c4bc69ef03b"
+        }
+      ]
+    },
+    {
+      "workers": 4,
+      "valid": true,
+      "seconds": 4.270294299999994,
+      "fightsPerSecond": 7025.276922951198,
+      "attacksPerSecond": 127774.09744335436,
+      "speedup": 3.7719038006350103,
+      "peakRssBytes": 382668800,
+      "errors": 0,
+      "mismatches": 0,
+      "interrupted": 0,
+      "measurements": [
+        {
+          "seconds": 4.318213900000003,
+          "startRssBytes": 170475520,
+          "peakRssBytes": 382668800,
+          "fightsPerSecond": 6947.316806145241,
+          "attacksPerSecond": 126356.17702958152,
+          "outcomes": {
+            "win": 18420,
+            "loss": 11580,
+            "doubleDeath": 0,
+            "turnLimit": 0,
+            "eventLimit": 0,
+            "engineError": 0,
+            "invalidStat": 0,
+            "stopped": 0
+          },
+          "processed": 30000,
+          "attacks": 545633,
+          "unstarted": 0,
+          "stopped": false,
+          "fingerprint": "c32f01c8b16a98def59b9f8dd76f65f1c7d650918f11636bedc81c4bc69ef03b"
+        },
+        {
+          "seconds": 4.2615240999999955,
+          "startRssBytes": 296607744,
+          "peakRssBytes": 373248000,
+          "fightsPerSecond": 7039.734915496555,
+          "attacksPerSecond": 128037.05603823773,
+          "outcomes": {
+            "win": 18420,
+            "loss": 11580,
+            "doubleDeath": 0,
+            "turnLimit": 0,
+            "eventLimit": 0,
+            "engineError": 0,
+            "invalidStat": 0,
+            "stopped": 0
+          },
+          "processed": 30000,
+          "attacks": 545633,
+          "unstarted": 0,
+          "stopped": false,
+          "fingerprint": "c32f01c8b16a98def59b9f8dd76f65f1c7d650918f11636bedc81c4bc69ef03b"
+        },
+        {
+          "seconds": 4.270294299999994,
+          "startRssBytes": 299233280,
+          "peakRssBytes": 377434112,
+          "fightsPerSecond": 7025.276922951198,
+          "attacksPerSecond": 127774.09744335436,
+          "outcomes": {
+            "win": 18420,
+            "loss": 11580,
+            "doubleDeath": 0,
+            "turnLimit": 0,
+            "eventLimit": 0,
+            "engineError": 0,
+            "invalidStat": 0,
+            "stopped": 0
+          },
+          "processed": 30000,
+          "attacks": 545633,
+          "unstarted": 0,
+          "stopped": false,
+          "fingerprint": "c32f01c8b16a98def59b9f8dd76f65f1c7d650918f11636bedc81c4bc69ef03b"
+        }
+      ]
+    },
+    {
+      "workers": 8,
+      "valid": true,
+      "seconds": 2.2878658999999897,
+      "fightsPerSecond": 13112.656646528161,
+      "attacksPerSecond": 238489.93946717,
+      "speedup": 7.040246239956666,
+      "peakRssBytes": 722014208,
+      "errors": 0,
+      "mismatches": 0,
+      "interrupted": 0,
+      "measurements": [
+        {
+          "seconds": 2.3621299999999974,
+          "startRssBytes": 311459840,
+          "peakRssBytes": 722014208,
+          "fightsPerSecond": 12700.40175604223,
+          "attacksPerSecond": 230991.94371181968,
+          "outcomes": {
+            "win": 18420,
+            "loss": 11580,
+            "doubleDeath": 0,
+            "turnLimit": 0,
+            "eventLimit": 0,
+            "engineError": 0,
+            "invalidStat": 0,
+            "stopped": 0
+          },
+          "processed": 30000,
+          "attacks": 545633,
+          "unstarted": 0,
+          "stopped": false,
+          "fingerprint": "c32f01c8b16a98def59b9f8dd76f65f1c7d650918f11636bedc81c4bc69ef03b"
+        },
+        {
+          "seconds": 2.246989999999998,
+          "startRssBytes": 622358528,
+          "peakRssBytes": 646291456,
+          "fightsPerSecond": 13351.194264326956,
+          "attacksPerSecond": 242828.406000917,
+          "outcomes": {
+            "win": 18420,
+            "loss": 11580,
+            "doubleDeath": 0,
+            "turnLimit": 0,
+            "eventLimit": 0,
+            "engineError": 0,
+            "invalidStat": 0,
+            "stopped": 0
+          },
+          "processed": 30000,
+          "attacks": 545633,
+          "unstarted": 0,
+          "stopped": false,
+          "fingerprint": "c32f01c8b16a98def59b9f8dd76f65f1c7d650918f11636bedc81c4bc69ef03b"
+        },
+        {
+          "seconds": 2.2878658999999897,
+          "startRssBytes": 567451648,
+          "peakRssBytes": 614694912,
+          "fightsPerSecond": 13112.656646528161,
+          "attacksPerSecond": 238489.93946717,
+          "outcomes": {
+            "win": 18420,
+            "loss": 11580,
+            "doubleDeath": 0,
+            "turnLimit": 0,
+            "eventLimit": 0,
+            "engineError": 0,
+            "invalidStat": 0,
+            "stopped": 0
+          },
+          "processed": 30000,
+          "attacks": 545633,
+          "unstarted": 0,
+          "stopped": false,
+          "fingerprint": "c32f01c8b16a98def59b9f8dd76f65f1c7d650918f11636bedc81c4bc69ef03b"
+        }
+      ]
+    },
+    {
+      "workers": 16,
+      "valid": true,
+      "seconds": 1.6321986999999936,
+      "fightsPerSecond": 18380.115117111734,
+      "attacksPerSecond": 334293.2450565009,
+      "speedup": 9.868369151378483,
+      "peakRssBytes": 1249570816,
+      "errors": 0,
+      "mismatches": 0,
+      "interrupted": 0,
+      "measurements": [
+        {
+          "seconds": 1.882314599999998,
+          "startRssBytes": 564748288,
+          "peakRssBytes": 1249570816,
+          "fightsPerSecond": 15937.824633565522,
+          "attacksPerSecond": 289873.4356095419,
+          "outcomes": {
+            "win": 18420,
+            "loss": 11580,
+            "doubleDeath": 0,
+            "turnLimit": 0,
+            "eventLimit": 0,
+            "engineError": 0,
+            "invalidStat": 0,
+            "stopped": 0
+          },
+          "processed": 30000,
+          "attacks": 545633,
+          "unstarted": 0,
+          "stopped": false,
+          "fingerprint": "c32f01c8b16a98def59b9f8dd76f65f1c7d650918f11636bedc81c4bc69ef03b"
+        },
+        {
+          "seconds": 1.6302514999999984,
+          "startRssBytes": 1095024640,
+          "peakRssBytes": 1176645632,
+          "fightsPerSecond": 18402.06863787583,
+          "attacksPerSecond": 334692.5305696701,
+          "outcomes": {
+            "win": 18420,
+            "loss": 11580,
+            "doubleDeath": 0,
+            "turnLimit": 0,
+            "eventLimit": 0,
+            "engineError": 0,
+            "invalidStat": 0,
+            "stopped": 0
+          },
+          "processed": 30000,
+          "attacks": 545633,
+          "unstarted": 0,
+          "stopped": false,
+          "fingerprint": "c32f01c8b16a98def59b9f8dd76f65f1c7d650918f11636bedc81c4bc69ef03b"
+        },
+        {
+          "seconds": 1.6321986999999936,
+          "startRssBytes": 1087029248,
+          "peakRssBytes": 1131601920,
+          "fightsPerSecond": 18380.115117111734,
+          "attacksPerSecond": 334293.2450565009,
+          "outcomes": {
+            "win": 18420,
+            "loss": 11580,
+            "doubleDeath": 0,
+            "turnLimit": 0,
+            "eventLimit": 0,
+            "engineError": 0,
+            "invalidStat": 0,
+            "stopped": 0
+          },
+          "processed": 30000,
+          "attacks": 545633,
+          "unstarted": 0,
+          "stopped": false,
+          "fingerprint": "c32f01c8b16a98def59b9f8dd76f65f1c7d650918f11636bedc81c4bc69ef03b"
+        }
+      ]
+    },
+    {
+      "workers": 20,
+      "valid": true,
+      "seconds": 1.5897328999999882,
+      "fightsPerSecond": 18871.09463482842,
+      "attacksPerSecond": 343223.06596284447,
+      "speedup": 10.131978334222133,
+      "peakRssBytes": 1564549120,
+      "errors": 0,
+      "mismatches": 0,
+      "interrupted": 0,
+      "measurements": [
+        {
+          "seconds": 1.9127017999999953,
+          "startRssBytes": 702312448,
+          "peakRssBytes": 1564549120,
+          "fightsPerSecond": 15684.619526159317,
+          "attacksPerSecond": 285268.20019722957,
+          "outcomes": {
+            "win": 18420,
+            "loss": 11580,
+            "doubleDeath": 0,
+            "turnLimit": 0,
+            "eventLimit": 0,
+            "engineError": 0,
+            "invalidStat": 0,
+            "stopped": 0
+          },
+          "processed": 30000,
+          "attacks": 545633,
+          "unstarted": 0,
+          "stopped": false,
+          "fingerprint": "c32f01c8b16a98def59b9f8dd76f65f1c7d650918f11636bedc81c4bc69ef03b"
+        },
+        {
+          "seconds": 1.5897328999999882,
+          "startRssBytes": 1414447104,
+          "peakRssBytes": 1453428736,
+          "fightsPerSecond": 18871.09463482842,
+          "attacksPerSecond": 343223.06596284447,
+          "outcomes": {
+            "win": 18420,
+            "loss": 11580,
+            "doubleDeath": 0,
+            "turnLimit": 0,
+            "eventLimit": 0,
+            "engineError": 0,
+            "invalidStat": 0,
+            "stopped": 0
+          },
+          "processed": 30000,
+          "attacks": 545633,
+          "unstarted": 0,
+          "stopped": false,
+          "fingerprint": "c32f01c8b16a98def59b9f8dd76f65f1c7d650918f11636bedc81c4bc69ef03b"
+        },
+        {
+          "seconds": 1.562413499999995,
+          "startRssBytes": 1321566208,
+          "peakRssBytes": 1350606848,
+          "fightsPerSecond": 19201.062970846127,
+          "attacksPerSecond": 349224.45306572283,
+          "outcomes": {
+            "win": 18420,
+            "loss": 11580,
+            "doubleDeath": 0,
+            "turnLimit": 0,
+            "eventLimit": 0,
+            "engineError": 0,
+            "invalidStat": 0,
+            "stopped": 0
+          },
+          "processed": 30000,
+          "attacks": 545633,
+          "unstarted": 0,
+          "stopped": false,
+          "fingerprint": "c32f01c8b16a98def59b9f8dd76f65f1c7d650918f11636bedc81c4bc69ef03b"
+        }
+      ]
+    },
+    {
+      "workers": 24,
+      "valid": true,
+      "seconds": 1.5685243999999947,
+      "fightsPerSecond": 19126.256499420793,
+      "attacksPerSecond": 347863.8904182822,
+      "speedup": 10.26897592412337,
+      "peakRssBytes": 1879654400,
+      "errors": 0,
+      "mismatches": 0,
+      "interrupted": 0,
+      "measurements": [
+        {
+          "seconds": 1.9504852000000101,
+          "startRssBytes": 828870656,
+          "peakRssBytes": 1856409600,
+          "fightsPerSecond": 15380.788328975705,
+          "attacksPerSecond": 279742.1892768,
+          "outcomes": {
+            "win": 18420,
+            "loss": 11580,
+            "doubleDeath": 0,
+            "turnLimit": 0,
+            "eventLimit": 0,
+            "engineError": 0,
+            "invalidStat": 0,
+            "stopped": 0
+          },
+          "processed": 30000,
+          "attacks": 545633,
+          "unstarted": 0,
+          "stopped": false,
+          "fingerprint": "c32f01c8b16a98def59b9f8dd76f65f1c7d650918f11636bedc81c4bc69ef03b"
+        },
+        {
+          "seconds": 1.5685243999999947,
+          "startRssBytes": 1822101504,
+          "peakRssBytes": 1879654400,
+          "fightsPerSecond": 19126.256499420793,
+          "attacksPerSecond": 347863.8904182822,
+          "outcomes": {
+            "win": 18420,
+            "loss": 11580,
+            "doubleDeath": 0,
+            "turnLimit": 0,
+            "eventLimit": 0,
+            "engineError": 0,
+            "invalidStat": 0,
+            "stopped": 0
+          },
+          "processed": 30000,
+          "attacks": 545633,
+          "unstarted": 0,
+          "stopped": false,
+          "fingerprint": "c32f01c8b16a98def59b9f8dd76f65f1c7d650918f11636bedc81c4bc69ef03b"
+        },
+        {
+          "seconds": 1.4168819999999978,
+          "startRssBytes": 1648037888,
+          "peakRssBytes": 1732378624,
+          "fightsPerSecond": 21173.252253892737,
+          "attacksPerSecond": 385094.1715682752,
+          "outcomes": {
+            "win": 18420,
+            "loss": 11580,
+            "doubleDeath": 0,
+            "turnLimit": 0,
+            "eventLimit": 0,
+            "engineError": 0,
+            "invalidStat": 0,
+            "stopped": 0
+          },
+          "processed": 30000,
+          "attacks": 545633,
+          "unstarted": 0,
+          "stopped": false,
+          "fingerprint": "c32f01c8b16a98def59b9f8dd76f65f1c7d650918f11636bedc81c4bc69ef03b"
+        }
+      ]
+    },
+    {
+      "workers": 28,
+      "valid": true,
+      "seconds": 1.6962060000000057,
+      "fightsPerSecond": 17686.53099918282,
+      "attacksPerSecond": 321678.49895590404,
+      "speedup": 9.495980617920198,
+      "peakRssBytes": 2257678336,
+      "errors": 0,
+      "mismatches": 0,
+      "interrupted": 0,
+      "measurements": [
+        {
+          "seconds": 1.8974777999999932,
+          "startRssBytes": 966799360,
+          "peakRssBytes": 1986957312,
+          "fightsPerSecond": 15810.461655994135,
+          "attacksPerSecond": 287556.9874915016,
+          "outcomes": {
+            "win": 18420,
+            "loss": 11580,
+            "doubleDeath": 0,
+            "turnLimit": 0,
+            "eventLimit": 0,
+            "engineError": 0,
+            "invalidStat": 0,
+            "stopped": 0
+          },
+          "processed": 30000,
+          "attacks": 545633,
+          "unstarted": 0,
+          "stopped": false,
+          "fingerprint": "c32f01c8b16a98def59b9f8dd76f65f1c7d650918f11636bedc81c4bc69ef03b"
+        },
+        {
+          "seconds": 1.6962060000000057,
+          "startRssBytes": 1956069376,
+          "peakRssBytes": 2257678336,
+          "fightsPerSecond": 17686.53099918282,
+          "attacksPerSecond": 321678.49895590404,
+          "outcomes": {
+            "win": 18420,
+            "loss": 11580,
+            "doubleDeath": 0,
+            "turnLimit": 0,
+            "eventLimit": 0,
+            "engineError": 0,
+            "invalidStat": 0,
+            "stopped": 0
+          },
+          "processed": 30000,
+          "attacks": 545633,
+          "unstarted": 0,
+          "stopped": false,
+          "fingerprint": "c32f01c8b16a98def59b9f8dd76f65f1c7d650918f11636bedc81c4bc69ef03b"
+        },
+        {
+          "seconds": 1.4912514000000083,
+          "startRssBytes": 1955102720,
+          "peakRssBytes": 1988087808,
+          "fightsPerSecond": 20117.33232907599,
+          "attacksPerSecond": 365889.346357024,
+          "outcomes": {
+            "win": 18420,
+            "loss": 11580,
+            "doubleDeath": 0,
+            "turnLimit": 0,
+            "eventLimit": 0,
+            "engineError": 0,
+            "invalidStat": 0,
+            "stopped": 0
+          },
+          "processed": 30000,
+          "attacks": 545633,
+          "unstarted": 0,
+          "stopped": false,
+          "fingerprint": "c32f01c8b16a98def59b9f8dd76f65f1c7d650918f11636bedc81c4bc69ef03b"
+        }
+      ]
+    },
+    {
+      "workers": 32,
+      "valid": true,
+      "seconds": 1.7080141000000004,
+      "fightsPerSecond": 17564.257812625783,
+      "attacksPerSecond": 319454.62276921474,
+      "speedup": 9.430331576302558,
+      "peakRssBytes": 2631430144,
+      "errors": 0,
+      "mismatches": 0,
+      "interrupted": 0,
+      "measurements": [
+        {
+          "seconds": 1.948622399999993,
+          "startRssBytes": 1082200064,
+          "peakRssBytes": 2126106624,
+          "fightsPerSecond": 15395.491707372403,
+          "attacksPerSecond": 280009.6108922909,
+          "outcomes": {
+            "win": 18420,
+            "loss": 11580,
+            "doubleDeath": 0,
+            "turnLimit": 0,
+            "eventLimit": 0,
+            "engineError": 0,
+            "invalidStat": 0,
+            "stopped": 0
+          },
+          "processed": 30000,
+          "attacks": 545633,
+          "unstarted": 0,
+          "stopped": false,
+          "fingerprint": "c32f01c8b16a98def59b9f8dd76f65f1c7d650918f11636bedc81c4bc69ef03b"
+        },
+        {
+          "seconds": 1.7080141000000004,
+          "startRssBytes": 2116288512,
+          "peakRssBytes": 2520428544,
+          "fightsPerSecond": 17564.257812625783,
+          "attacksPerSecond": 319454.62276921474,
+          "outcomes": {
+            "win": 18420,
+            "loss": 11580,
+            "doubleDeath": 0,
+            "turnLimit": 0,
+            "eventLimit": 0,
+            "engineError": 0,
+            "invalidStat": 0,
+            "stopped": 0
+          },
+          "processed": 30000,
+          "attacks": 545633,
+          "unstarted": 0,
+          "stopped": false,
+          "fingerprint": "c32f01c8b16a98def59b9f8dd76f65f1c7d650918f11636bedc81c4bc69ef03b"
+        },
+        {
+          "seconds": 1.5635826000000088,
+          "startRssBytes": 2410307584,
+          "peakRssBytes": 2631430144,
+          "fightsPerSecond": 19186.706221980105,
+          "attacksPerSecond": 348963.3358672557,
+          "outcomes": {
+            "win": 18420,
+            "loss": 11580,
+            "doubleDeath": 0,
+            "turnLimit": 0,
+            "eventLimit": 0,
+            "engineError": 0,
+            "invalidStat": 0,
+            "stopped": 0
+          },
+          "processed": 30000,
+          "attacks": 545633,
+          "unstarted": 0,
+          "stopped": false,
+          "fingerprint": "c32f01c8b16a98def59b9f8dd76f65f1c7d650918f11636bedc81c4bc69ef03b"
+        }
+      ]
+    }
+  ],
+  "best": 24,
+  "parity": {
+    "catalogHash": "2991b9a274a78f6ea3aecde271cd1115c17ceb6fa1d62d03da3fb0ac1a35f1c0",
+    "codeHash": "434467b0dfbd5b602e9713d7436d8caf17a6351a6edc34d79792cf7331cffa54",
+    "date": "2026-11-29T16:44:12.836Z",
+    "comparisons": 372,
+    "coverage": {
+      "outcomes": [
+        "doubleDeath",
+        "loss",
+        "win"
+      ],
+      "types": [
+        "conditionEnded",
+        "dodge",
+        "effect",
+        "event",
+        "finish",
+        "heal",
+        "hit",
+        "layer",
+        "reflect",
+        "skip",
+        "strike",
+        "turn"
+      ],
+      "actions": [
+        "conditionalStat",
+        "damage",
+        "damageFromStat",
+        "dodge",
+        "extraAttack",
+        "gold",
+        "heal",
+        "healPercent",
+        "ignoreArmor",
+        "maxHpGain",
+        "overflowDamage",
+        "reduceArmor",
+        "reflectFromArmor",
+        "scaleAttack",
+        "scaleHitDamage",
+        "scaleHitHeal",
+        "scaleReflect",
+        "scaleReward",
+        "skipAttack",
+        "stat",
+        "survive"
+      ],
+      "triggers": [
+        "afterAttackRoll",
+        "beforeAttackDamage",
+        "beforeHitHeal",
+        "beforeIncomingAttack",
+        "beforeReflect",
+        "checkKill",
+        "onAttack",
+        "onBattleEnd",
+        "onBattleStart",
+        "onCrit",
+        "onDamaged",
+        "onDodge",
+        "onHeal",
+        "onHit",
+        "onHitHealOverflow",
+        "onKill",
+        "onTurnEnd",
+        "onTurnStart",
+        "onVictory"
+      ],
+      "layers": [
+        "added",
+        "battleEnded",
+        "expired",
+        "onCrit",
+        "replaced",
+        "stacked"
+      ],
+      "strikes": [
+        "bonus",
+        "counter",
+        "extra",
+        "regular"
+      ],
+      "critical": [
+        "enemy",
+        "player"
+      ],
+      "armor": [
+        "prevented",
+        "recovered"
+      ]
+    },
+    "mismatches": []
+  },
+  "slownik": {
+    "statuses": {
+      "completed": "Zakończona",
+      "stopped": "Zatrzymana",
+      "error": "Błąd"
+    },
+    "outcomes": {
+      "win": "Zwycięstwa",
+      "loss": "Porażki",
+      "doubleDeath": "Jednoczesna śmierć",
+      "turnLimit": "Przekroczony limit tur",
+      "eventLimit": "Przekroczony limit zdarzeń",
+      "engineError": "Błędy silnika",
+      "invalidStat": "Nieprawidłowe statystyki",
+      "stopped": "Walki przerwane w trakcie"
+    },
+    "metrics": {
+      "attempts": "Próby ataku",
+      "skipped": "Pominięte ataki",
+      "hits": "Trafienia",
+      "crits": "Trafienia krytyczne",
+      "dodges": "Własne uniki",
+      "bonus": "Dodatkowe ataki wbudowane",
+      "extra": "Dodatkowe ataki z efektów",
+      "counters": "Kontrataki po otrzymaniu obrażeń",
+      "stuns": "Otrzymane ogłuszenia",
+      "armorIgnored": "Ataki ignorujące pancerz",
+      "damage": "Obrażenia zadane",
+      "prevented": "Obrażenia zatrzymane przez pancerz celu",
+      "recovered": "Obrażenia odzyskane dzięki przebiciu",
+      "effectiveArmor": "Suma efektywnego pancerza celu na trafienie",
+      "penetration": "Suma punktów przebicia na trafienie",
+      "healing": "Przywrócone HP",
+      "reflected": "Odbite obrażenia"
+    },
+    "rewards": {
+      "reward": "Złoto",
+      "purse": "Złoto z sakiewki (przed mnożnikiem)",
+      "exp": "EXP",
+      "maxHpGain": "Trwały przyrost maks. HP",
+      "levelGain": "Zdobyte poziomy",
+      "skillPoints": "Zdobyte punkty umiejętności",
+      "permanentLayers": "Trwałe warstwy statystyk"
+    },
+    "stats": {
+      "hp": "HP",
+      "dmg": "Obrażenia",
+      "armor": "Pancerz",
+      "speed": "Szybkość",
+      "crit": "Szansa krytyka",
+      "critD": "Obrażenia krytyczne",
+      "regen": "Regeneracja",
+      "goldBonus": "Bonus złota",
+      "armorPenetration": "Przebicie",
+      "healOnHit": "Leczenie przy trafieniu",
+      "damageReflect": "Odbicie",
+      "critFloor": "Minimum krytyka",
+      "damageReduction": "Redukcja obrażeń",
+      "attackDamageBonus": "Premia obrażeń"
+    },
+    "changeNames": {
+      "hp": "Δ HP",
+      "maxHp": "Δ maks. HP",
+      "gold": "Δ złoto",
+      "attackMultiplier": "Δ mnożnik ataku",
+      "hitMultiplier": "Δ mnożnik trafienia",
+      "hitHeal": "Δ leczenie na trafienie",
+      "reflectAmount": "Δ wartość odbicia",
+      "reflectMultiplier": "Δ mnożnik odbicia",
+      "rewardMultiplier": "Δ mnożnik nagrody"
+    },
+    "layerNames": {
+      "added": "dodano",
+      "stacked": "skumulowano",
+      "expired": "wygasło",
+      "replaced": "zastąpiono",
+      "onCrit": "usunięto po krytyku",
+      "afterAttackRoll": "usunięto po rzucie",
+      "conditionEnded": "koniec warunku",
+      "battleEnded": "koniec walki"
+    }
+  }
+}

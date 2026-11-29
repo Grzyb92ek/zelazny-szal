@@ -23,19 +23,29 @@ function questStatus(quest) {
   return questState(quest) === "claimed" ? "Nagroda odebrana" : questComplete(quest) ? "Quest ukończony" : "W trakcie";
 }
 
+// Powiadomienie w dzienniku otwiera tablicę ogłoszeń bezpośrednio, nad bieżącym ekranem (poza walką).
+let questBoardFromNotice = false;
+
+function openQuestBoardFromNotice() {
+  if (actionView.questOpen() || !canChangeLocation() || !worldCatalog.quests.some(questPosted)) return;
+  questBoardFromNotice = true;
+  actionView.openQuest();
+}
+
 function acceptQuest(quest) {
-  const board = $("questBoard");
-  if (!quest || state.location !== "town" || !board.open || !questPosted(quest)) return;
+  if (!quest || (state.location !== "town" && !questBoardFromNotice) || !actionView.questOpen() || !questPosted(quest)) return;
   state.questStates[quest.id] = "accepted";
-  board.close();
-  renderQuests();
+  questBoardFromNotice = false;
+  actionView.closeQuest();
+  return true;
 }
 
 function claimQuest(quest) {
   if (!quest || (state.location !== "menu" && state.location !== "arena") || !canChangeLocation() || !questComplete(quest)) return;
   state.questStates[quest.id] = "claimed";
   state.gold += quest.gold;
-  render();
+  actionView.render();
+  return true;
 }
 
 function renderExtraQuests(quests, board) {
@@ -57,8 +67,8 @@ function renderExtraQuests(quests, board) {
     add("div", questReward(quest));
     if (!board) add("div", questStatus(quest));
     if (board || questComplete(quest)) {
-      const button = add("button", board ? "Przyjmij zadanie" : "Odbierz nagrody");
-      button.className = "btn";
+      const button = add("button", board ? "Przyjmij zadanie" : "Odbierz nagrodę");
+      button.className = board ? "btn" : "btn btn-main claim-alert";
       button.disabled = !board && !canChangeLocation();
       button.onclick = () => board ? acceptQuest(quest) : claimQuest(quest);
     }
@@ -71,6 +81,8 @@ function renderQuests() {
   const [first, ...others] = quests;
   $("postedQuest").hidden = !first || !questPosted(first);
   $("emptyQuestBoard").hidden = quests.some(questPosted);
+  // Pulsujące powiadomienie znika, gdy na tablicy nie ma zadań do przyjęcia.
+  $("questNotice").hidden = !quests.some(questPosted);
   $("questEntry").hidden = !first || questState(first) === "available";
   $("emptyQuestLog").hidden = quests.some(quest => questState(quest) !== "available");
   $("claimQuestReward").hidden = !first || !questComplete(first);
@@ -91,5 +103,10 @@ function initQuests() {
     if (state.location === "town" && !board.open) board.showModal();
   };
   $("acceptQuest").onclick = () => acceptQuest(first);
+  $("questNotice").onclick = openQuestBoardFromNotice;
+  board.onclose = () => {
+    questBoardFromNotice = false;
+    renderLocationLinks();
+  };
   $("claimQuestReward").onclick = () => claimQuest(first);
 }

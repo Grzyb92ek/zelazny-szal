@@ -7,6 +7,7 @@ const effectTriggers = {
   beforeIncomingAttack:"Przy nadchodzącym ataku",beforeAttackDamage:"Przed obliczeniem obrażeń ataku",
   beforeHitHeal:"Przed leczeniem przy trafieniu",onHitHealOverflow:"Po przekroczeniu limitu leczenia przy trafieniu",
   beforeReflect:"Przed odbiciem obrażeń",afterAttackRoll:"Po rozstrzygnięciu uniku i krytyka",
+  onBlock:"Po zablokowaniu ataku przeciwnika",onBlocked:"Po zablokowaniu własnego ataku przez przeciwnika",
   whileCondition:"Dopóki spełniony jest warunek"
 };
 const effectActions = {
@@ -18,51 +19,65 @@ const effectActions = {
   reflectFromArmor:"Odbicie z aktualnego pancerza (%)",dodge:"Unik nadchodzącego ataku",
   maxHpGain:"Permanentny wzrost maks. HP",scaleReward:"Mnożnik całej nagrody w złocie",
   scaleReflect:"Mnożnik odbicia obrażeń",scaleHitDamage:"Mnożnik obrażeń trafienia po pancerzu",
-  damageFromStat:"Dodatkowe obrażenia z aktualnej statystyki",conditionalStat:"Warunkowa zmiana statystyki"
+  damageFromStat:"Dodatkowe obrażenia z aktualnej statystyki",conditionalStat:"Warunkowa zmiana statystyki",
+  statFromStat:"Statystyka zależna od innej statystyki"
 };
 const effectActionTriggers = {
   scaleAttack:["onAttack","beforeAttackDamage"],ignoreArmor:["beforeAttackDamage"],
   scaleHitHeal:["beforeHitHeal"],overflowDamage:["onHitHealOverflow"],reflectFromArmor:["beforeReflect"],
   dodge:["beforeIncomingAttack"],scaleReward:["onVictory","onBattleEnd"],
-  scaleReflect:["beforeReflect"],scaleHitDamage:["beforeAttackDamage"],conditionalStat:["whileCondition"]
+  scaleReflect:["beforeReflect"],scaleHitDamage:["beforeAttackDamage"],conditionalStat:["whileCondition"],
+  statFromStat:["whileCondition"]
 };
-const ownEffectAction = action => ["survive","extraAttack","scaleAttack","ignoreArmor","scaleHitHeal","reflectFromArmor","dodge","scaleReflect","scaleHitDamage","conditionalStat"].includes(action);
+const ownEffectAction = action => ["survive","extraAttack","scaleAttack","ignoreArmor","scaleHitHeal","reflectFromArmor","dodge","scaleReflect","scaleHitDamage","conditionalStat","statFromStat"].includes(action);
 const effectStats = {
   dmg:"DMG",armor:"Pancerz",healOnHit:"Przywracanie zdrowia",
   damageReflect:"Odbicie obrażeń",armorPenetration:"Przebicie pancerza",
   speed:"Szybkość ataku",crit:"Szansa na krytyk",critD:"Obrażenia krytyczne",
   regen:"Regeneracja",goldBonus:"Złoto po zwycięstwie",
   damageReduction:"Redukcja otrzymywanych obrażeń (%)",critFloor:"Minimalna szansa na krytyk (%)",
-  attackDamageBonus:"Premia do obrażeń ataku (%)"
+  attackDamageBonus:"Premia do obrażeń ataku (%)",blockChance:"Szansa na blok (%)",blockPower:"Siła bloku (p.p.)"
 };
+// Zasady bloku. Wartości edytuje Game Designer Studio w katalogu efektów (data/effects.js, pole rules).
+const defaultBlockRules = {blockChanceMax:75,blockPowerBase:50,blockPowerMax:80};
+const blockRules = catalog => ({...defaultBlockRules,...(catalog?.rules??{})});
 const playerOnlyEffectStats = ["regen","goldBonus"];
-const effectClearEvents = ["onCrit","afterAttackRoll"];
-const effectCriticalEvents = ["onHit","onDamaged","beforeAttackDamage"];
-const effectUsesStat = action => ["stat","damageFromStat","conditionalStat"].includes(action);
-const effectChangesStat = action => ["stat","conditionalStat"].includes(action);
+const effectClearEvents = ["onCrit","afterAttackRoll","onHit"];
+const effectCriticalEvents = ["onHit","onDamaged","beforeAttackDamage","onBlock","onBlocked"];
+const effectUsesStat = action => ["stat","damageFromStat","conditionalStat","statFromStat"].includes(action);
+const effectChangesStat = action => ["stat","conditionalStat","statFromStat"].includes(action);
+const effectHasCap = effect => effect.action==="statFromStat"||
+  (effect.action==="stat"&&effect.stack&&effect.maxStacks===0&&effect.duration!=="turns");
 const effectCanHeal = effect => effect.action==="survive"||(effect.action==="stat"&&effect.trigger==="onDamaged"&&effect.target==="self");
 const effectDurations = {turns:"Przez określoną liczbę tur",battle:"Do końca walki",permanent:"Permanentnie"};
 const timedEffect = action => action==="stat"||action==="reduceArmor";
 const effectHasValue = action => !["extraAttack","skipAttack","survive","ignoreArmor","dodge"].includes(action);
 const multiplierEffect = action => ["scaleAttack","scaleHitHeal","overflowDamage","scaleReward","scaleReflect","scaleHitDamage"].includes(action);
-const percentEffect = action => ["healPercent","reflectFromArmor","damageFromStat"].includes(action);
+const percentEffect = action => ["healPercent","reflectFromArmor","damageFromStat","statFromStat"].includes(action);
 const combatOnlyAction = effect => ["damage","extraAttack","skipAttack","survive","scaleAttack","ignoreArmor","scaleHitHeal","overflowDamage","reflectFromArmor","dodge","scaleReflect","scaleHitDamage","damageFromStat"].includes(effect.action) ||
   (timedEffect(effect.action)&&effect.duration!=="permanent");
 
 function effectCombinationIssue(effect){
-  if(effect.trigger==="whileCondition"&&effect.action!=="conditionalStat")return "Stały warunek wymaga warunkowej zmiany statystyki.";
-  if(effect.action==="conditionalStat"&&effect.target!=="self")return "Warunkowa premia dotyczy właściciela.";
+  if(effect.trigger==="whileCondition"&&!["conditionalStat","statFromStat"].includes(effect.action))
+    return "Stały warunek wymaga warunkowej zmiany statystyki lub statystyki zależnej od innej statystyki.";
+  if(["conditionalStat","statFromStat"].includes(effect.action)&&effect.target!=="self")return "Warunkowa premia dotyczy właściciela.";
+  if(effect.action==="statFromStat"&&(!effect.sourceStat||effect.sourceStat===effect.stat))
+    return "Statystyka źródłowa musi różnić się od zmienianej.";
   if(effect.action==="survive"&&(effect.trigger!=="onDamaged"||effect.target!=="self"))
     return "Ochrona przed śmiercią wymaga zdarzenia otrzymania obrażeń i celu Właściciel.";
   if(effect.action==="survive"&&effect.nonLethalOnly)return "Ochrona przed śmiercią wymaga śmiertelnych obrażeń.";
   if(effect.action==="extraAttack"&&effect.target!=="self")return "Dodatkowy atak wykonuje właściciel.";
+  // Ogłuszenie (pominięcie ataku) ma dwa tryby: co N skutecznych trafień albo X% szansy przy trafieniu.
+  if(effect.action==="skipAttack"&&(effect.every??1)>1&&(effect.chance??100)<100)
+    return "Ogłuszenie działa co N trafień albo z szansą przy trafieniu. Wybierz jeden tryb.";
+  if(effect.action==="skipAttack"&&effect.chance===0)return "Szansa ogłuszenia musi być większa od 0%.";
   if(ownEffectAction(effect.action)&&effect.target!=="self")return "Ta akcja dotyczy właściciela efektu.";
   if(effect.action==="overflowDamage"&&effect.target!=="opponent")return "Nadmiar leczenia zadaje obrażenia przeciwnikowi.";
   if(effect.criticalOnly&&effect.nonCriticalOnly)return "Wybierz trafienia krytyczne lub zwykłe.";
   if(effect.clearOn&&(!effectClearEvents.includes(effect.clearOn)||effect.action!=="stat"||effect.duration==="permanent"))
     return "Zdarzenie resetuje wyłącznie tymczasową zmianę statystyki.";
-  if(effect.totalCap!==undefined&&(effect.action!=="stat"||!effect.stack||effect.maxStacks!==0||effect.duration==="turns"))
-    return "Limit wartości wymaga kumulowanej zmiany statystyki bez limitu warstw.";
+  if(effect.totalCap!==undefined&&!effectHasCap(effect))
+    return "Limit wartości wymaga kumulowanej zmiany statystyki bez limitu warstw albo statystyki zależnej od innej statystyki.";
   if(effectActionTriggers[effect.action]&&!effectActionTriggers[effect.action].includes(effect.trigger))return "Akcja wymaga innego zdarzenia.";
   if(effect.conditionCrossing&&(effect.trigger!=="onDamaged"||effect.conditionTarget!=="self"||effect.conditionAbove))
     return "Przekroczenie progu w dół wymaga zdarzenia otrzymania obrażeń i warunku HP właściciela.";
@@ -90,11 +105,12 @@ const skillAmount=value=>skillNumber.format(value);
 const skillStatNames={dmg:"obrażenia",healOnHit:"przywracanie zdrowia po trafieniu",
   crit:"szansa na trafienie krytyczne",critD:"obrażenia krytyczne",
   hp:"maksymalne HP",attackDamageBonus:"obrażenia zadawane podczas ataku",regen:"leczenie po zwycięstwie",
-  goldBonus:"złoto po zwycięstwie",damageReflect:"odbicie obrażeń"};
+  goldBonus:"złoto po zwycięstwie",damageReflect:"odbicie obrażeń",blockChance:"szansa na blok",blockPower:"siła bloku"};
 const skillStatName=key=>skillStatNames[key]??effectStats[key]?.replace(/ \(%\)$/,"").toLocaleLowerCase("pl")??"statystyka";
 const skillUnit=key=>["hp","healOnHit","regen"].includes(key)?" HP":
-  ["crit","critD","damageReduction","critFloor","attackDamageBonus"].includes(key)?"%":"";
-const skillSentence=text=>text.charAt(0).toLocaleUpperCase("pl")+text.slice(1)+".";
+  ["crit","critD","damageReduction","critFloor","attackDamageBonus","blockChance"].includes(key)?"%":
+  key==="blockPower"?" p.p.":"";
+const skillSentence=text=>text.charAt(0).toLocaleUpperCase("pl")+text.slice(1)+(text.endsWith(".")?"":".");
 
 function describeStatChange(key,value){
   if(key==="regen")return "Regeneracja "+skillAmount(value);
@@ -112,15 +128,23 @@ const effectPlayerTriggers={
   onTurnStart:"na początku własnej tury",onTurnEnd:"na końcu własnej tury",
   onBattleEnd:"po walce",onUse:"po użyciu przedmiotu",beforeIncomingAttack:"gdy przeciwnik atakuje",
   beforeAttackDamage:"przy trafieniu",beforeHitHeal:"po trafieniu",onHitHealOverflow:"",
-  beforeReflect:"",afterAttackRoll:"po próbie ataku",whileCondition:""
+  beforeReflect:"",afterAttackRoll:"po próbie ataku",onBlock:"po udanym bloku",
+  onBlocked:"gdy przeciwnik zablokuje twój atak",whileCondition:""
 };
 const effectStatObject={
   dmg:"obrażenia",armor:"pancerz",speed:"szybkość ataku",crit:"szansę na trafienie krytyczne",
   critD:"obrażenia krytyczne",critFloor:"minimalną szansę na trafienie krytyczne",
   damageReflect:"odbicie obrażeń",damageReduction:"redukcję otrzymywanych obrażeń",goldBonus:"złoto po zwycięstwie",
   healOnHit:"leczenie po trafieniu",regen:"leczenie po zwycięstwie",armorPenetration:"przebicie pancerza",
-  attackDamageBonus:"obrażenia zadawane podczas ataku"
+  attackDamageBonus:"obrażenia zadawane podczas ataku",blockChance:"szansę na blok",blockPower:"siłę bloku"
 };
+const effectStatGenitive={
+  dmg:"obrażeń",armor:"pancerza",speed:"szybkości ataku",crit:"szansy na trafienie krytyczne",critD:"obrażeń krytycznych",
+  critFloor:"minimalnej szansy na trafienie krytyczne",damageReflect:"odbicia obrażeń",damageReduction:"redukcji otrzymywanych obrażeń",
+  goldBonus:"złota po zwycięstwie",healOnHit:"leczenia po trafieniu",regen:"leczenia po zwycięstwie",armorPenetration:"przebicia pancerza",
+  attackDamageBonus:"premii do obrażeń ataku",blockChance:"szansy na blok",blockPower:"siły bloku"
+};
+const percentPointStats=["crit","critD","critFloor","damageReduction","attackDamageBonus","blockChance","blockPower"];
 const effectNoun=(value,one,few,many)=>value===1?one:Number.isInteger(value)&&value%10>=2&&value%10<=4&&
   (value%100<12||value%100>14)?few:many;
 
@@ -158,6 +182,19 @@ function generateEffectDescription(effect){
     return "Raz na walkę, po spadku poniżej "+threshold+", odzyskujesz "+skillAmount(effect.healPercent)+
       "% maksymalnego HP i zadajesz "+value+"% więcej obrażeń"+duration+". Nie zapobiega śmierci.";
   }
+  if(effect.action==="statFromStat"){
+    const ratio=effect.value/100;
+    const points=amount=>percentPointStats.includes(effect.stat)?
+      " "+effectNoun(amount,"punkt procentowy","punkty procentowe","punktów procentowych"):skillUnit(effect.stat);
+    const source=effectStatGenitive[effect.sourceStat]??"wybranej statystyki";
+    return [skillSentence((condition?condition+" ":"")+"każdy punkt "+(effect.sourceStat==="armor"?"aktualnego ":"")+source+
+      " zwiększa "+(effectStatObject[effect.stat]??"statystykę")+" o "+skillAmount(ratio)+points(ratio)),
+      effect.totalCap?"Maksymalnie +"+skillAmount(effect.totalCap)+points(effect.totalCap)+".":null,
+      "Premia zmienia się razem z wartością "+source+"."].filter(Boolean).join(" ");
+  }
+  if(effect.action==="stat"&&effect.trigger==="onBlock"&&effect.target==="self"&&effect.stat==="dmg"&&effect.clearOn==="onHit"&&
+      !effect.stack&&effect.value>0&&!condition&&!effect.every&&!effect.limit&&!effect.runLimit&&(effect.chance??100)===100)
+    return "Po udanym bloku następne skuteczne trafienie zadaje +"+value+" obrażeń bazowych. Premia nie kumuluje się i znika po trafieniu lub na końcu walki.";
   const repeated=effect.every>1;
   const ordinal=["","","drugie","trzecie","czwarte","piąte","szóste","siódme","ósme","dziewiąte","dziesiąte"][effect.every]??
     (skillAmount(effect.every)+".");
@@ -175,6 +212,9 @@ function generateEffectDescription(effect){
   }
   if(simple&&effect.action==="skipAttack"&&effect.trigger==="onHit"&&effect.target==="opponent")
     return skillSentence(perHit+" ogłusza przeciwnika, powodując pominięcie jego następnego ataku");
+  if(effect.action==="skipAttack"&&effect.trigger==="onHit"&&effect.target==="opponent"&&!repeated&&effect.chance<100&&
+      !effect.conditionTarget&&!effect.limit&&!effect.runLimit&&!effect.criticalOnly&&!effect.nonCriticalOnly)
+    return chance+"% szansy, że trafienie ogłuszy przeciwnika, powodując pominięcie jego następnego ataku.";
   if(simple&&effect.action==="reduceArmor"&&effect.trigger==="onHit"&&effect.target==="opponent"&&
       effect.stack&&!effect.maxStacks)
     return skillSentence(perHit+" zmniejsza pancerz przeciwnika o "+value+duration);
@@ -224,7 +264,7 @@ function generateEffectDescription(effect){
     maxHpGain:"zwiększasz maksymalne HP o "+value+" do końca rozgrywki",
     scaleReward:"mnożysz nagrodę w złocie przez "+value
   };
-  const unit=value=>["crit","critD","critFloor","damageReduction","attackDamageBonus"].includes(effect.stat)?
+  const unit=value=>percentPointStats.includes(effect.stat)?
     " "+effectNoun(value,"punkt procentowy","punkty procentowe","punktów procentowych"):skillUnit(effect.stat);
   const statChange=(effect.value<0?"zmniejsza":"zwiększa")+" "+(effectStatObject[effect.stat]??"statystykę")+
     (effect.target==="opponent"?" przeciwnika":"")+" o "+skillAmount(Math.abs(effect.value))+unit(Math.abs(effect.value));
@@ -291,5 +331,6 @@ function attachedEffects(catalog,kind,sourceId,rarity){
 if(typeof module!=="undefined" && module.exports)module.exports={
   effectTriggers,effectActions,effectStats,effectDurations,timedEffect,effectHasValue,
   combatOnlyAction,effectCombinationIssue,effectSourceIssue,generateEffectDescription,attachedEffects,
-  ownEffectAction,multiplierEffect,percentEffect,effectUsesStat,effectCanHeal,effectClearEvents,effectCriticalEvents
+  ownEffectAction,multiplierEffect,percentEffect,effectUsesStat,effectCanHeal,effectClearEvents,effectCriticalEvents,
+  effectHasCap,effectChangesStat,defaultBlockRules,blockRules
 };

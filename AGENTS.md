@@ -39,6 +39,7 @@ Ten plik jest głównym źródłem zasad dla obu agentów. [CLAUDE.md](CLAUDE.md
 
 - Każda nowa uniwersalna statystyka bojowa powinna być domyślnie dostępna dla przedmiotów, klas postaci i przeciwników oraz obsługiwana przez Game Designer Studio.
 - Wszystkie przyszłe efekty specjalne podłączaj do wspólnego systemu zdarzeń i udostępniaj w Game Designer Studio dla wszystkich kompatybilnych elementów gry.
+- Gra i [Simulation Studio](tools/simulation-studio/README.md) współdzielą sekwencję walki i rozliczenie efektów. Po zmianie mechaniki uruchom istniejące testy gry oraz `node tools/simulation-studio/test.cjs`. Ranking i renderowanie obsługuje interfejs gry.
 - Efekty i modyfikatory zaawansowane współdzielą mechaniki, schemat walidacji i formularz Studio. Definicje modyfikatorów zapisuj niezależnie w `data/modifiers.js`, z własnymi parametrami, licznikami i powiązaniem z elementem gry.
 - Definicje podklas, kół i punktów umiejętności zapisuj w `data/skills.js`. Gra i Studio współdzielą reguły i renderer z `js/skill-rules.js` oraz `js/skill-wheel.js`. Moduły podklas i odblokowywania umiejętności to `js/subclasses.js` i `js/skills.js`.
 - Połączenia koła definiują wymagania węzłów. Nowe statystyki, efekty podklas i umiejętności podłączaj do wspólnych rejestrów, walidacji Studio i panelu efektów postaci.
@@ -47,6 +48,8 @@ Ten plik jest głównym źródłem zasad dla obu agentów. [CLAUDE.md](CLAUDE.md
 - Wersja bazowa do migracji: PlayDrop 1.0.16. Nie nazywaj migracji ukończoną, dopóki pełny kod gry nie trafi do repozytorium i nie zostanie sprawdzony.
 
 ## Dokumentacja
+
+- Zmiany handlu, ekwipunku, rozwoju lub przejścia między rundami sprawdzaj także poleceniem `node tools/simulation-studio/test-campaign.cjs`. Autonomiczny gracz wykonuje akcje przez wspólne funkcje gry.
 
 - Po każdej istotnej zmianie mechaniki zaktualizuj w tym samym zadaniu [GAME_DESIGN.md](GAME_DESIGN.md) i wpis w [CHANGELOG.md](CHANGELOG.md). W regułach podawaj aktualne wartości i wskazuj plik, w którym są konfigurowane.
 - Aktualizuj [ROADMAP.md](ROADMAP.md), gdy zmieni się status planu lub funkcja wejdzie do gry. [ART_STYLE.md](ART_STYLE.md) i [LORE.md](LORE.md) aktualizuj przy zmianach grafiki i ustalonych elementów świata.

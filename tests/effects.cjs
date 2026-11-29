@@ -8,7 +8,7 @@ const nodes=new Map();
 function element(){
   return {
     value:"",textContent:"",innerHTML:"",style:{setProperty(){}},dataset:{},classList:{add(){},remove(){},toggle(){}},
-    setAttribute(){},appendChild(child){this.textContent+=child.textContent},replaceChildren(){this.textContent=""},focus(){},remove(){}
+    setAttribute(){},appendChild(child){this.textContent+=child.textContent},prepend(){},replaceChildren(){this.textContent=""},focus(){},remove(){}
   };
 }
 const doc={
@@ -76,8 +76,8 @@ const hit=(r,times=1)=>{for(let i=0;i<times;i++)playerStrike(r,()=>0)};
 async function checkRareEffects(){
   const rng=Math.random;
   try{
-    assert.equal(effectCatalog.effects.length,38);
-    assert.equal(effectCatalog.assignments.length,33);
+    assert.equal(effectCatalog.effects.length,41);
+    assert.equal(effectCatalog.assignments.length,34);
     const itemAssignments=effectCatalog.assignments.filter(row=>row.kind==="item");
     assert.deepEqual(new Set(itemAssignments.map(row=>row.sourceId)),new Set(baseItems.map(item=>item.id)));
     assert.equal(attachedEffects(effectCatalog,"enemy","crocodile",undefined)[0].id,"ogluszenie","crocodile stuns through the enemy effect system");
@@ -111,6 +111,22 @@ async function checkRareEffects(){
     assert.equal(battleEffects.skips.enemy,0);
     hit(r);enemyStrike(r);enemyStrike(r);
     assert.equal(r.enemyHits,1,"only one attack is stunned and a miss does not count");
+    // Ogłuszenie w trybie szansy przy skutecznym trafieniu oraz walidacja trybów.
+    const chanceStun={id:"stun-chance",name:"Ogłuszenie",trigger:"onHit",action:"skipAttack",target:"opponent",chance:50};
+    assert.equal(generateEffectDescription(chanceStun),"50% szansy, że trafienie ogłuszy przeciwnika, powodując pominięcie jego następnego ataku.");
+    assert.equal(effectCombinationIssue(chanceStun),"");
+    assert.match(effectCombinationIssue({...chanceStun,every:3}),/jeden tryb/);
+    assert.match(effectCombinationIssue({...chanceStun,chance:0}),/większa od 0/);
+    r=reset([chanceStun]);
+    Object.assign(state,{dmg:5,crit:0,max:50});
+    Math.random=()=>.6;hit(r);
+    assert.equal(battleEffects.skips.enemy,0,"failed stun roll");
+    Math.random=()=>.4;hit(r);
+    assert.equal(battleEffects.skips.enemy,1,"successful stun roll");
+    enemyStrike(r);
+    assert.equal(battleEffects.skips.enemy,0,"stun consumes the next attack");
+    assert.equal(r.enemyHits,0,"stunned enemy skips its attack");
+    Math.random=rng;
     // Podwójne cięcie, Krwawa uczta, Kontratak.
     Math.random=()=>.2;
     r=rareBattle({left:"katana",right:"katana"},{crit:100,healOnHit:2,hp:40});
@@ -127,10 +143,15 @@ async function checkRareEffects(){
     assert.equal(r.hits,1);
     dealEffectDamage("player","enemy",2);assert.equal(battleEffects.extra.length,0);
     secondaryEffectAttack(()=>enemyStrike(r));assert.equal(battleEffects.extra.length,0);
-    // Żelazne ciernie, Instynkt przetrwania, Żywe korzenie.
-    r=rareBattle({armor:"chainmail"},{armor:5,damageReflect:1});
-    enemyStrike(r);assert.equal(state.enemyHp,96.5);
-    state.armor=2;enemyStrike(r);assert.equal(state.enemyHp,94.5);
+    // Żelazna garda: aktualny pancerz zwiększa szansę na blok (1 p.p. za punkt, najwyżej +20), bez trwałego kumulowania.
+    r=rareBattle({armor:"chainmail"},{armor:5,blockChance:7.5});
+    assert.equal(battleBlockChance("player"),12.5);
+    state.armor=40;assert.equal(battleBlockChance("player"),27.5,"bonus capped at +20");
+    state.armor=2;assert.equal(battleBlockChance("player"),9.5,"bonus follows current armor");
+    enemyStrike(r,()=>.09);assert.equal(state.hp,96,"blocked hit: (10 - 2 armor) x 50%");
+    enemyStrike(r,()=>.1);assert.equal(state.hp,88,"unblocked hit");
+    battleEffects=null;assert.equal(battleBlockChance("player"),7.5,"no bonus outside battle");
+    // Instynkt przetrwania, Żywe korzenie.
     Math.random=()=>.1;
     r=rareBattle({armor:"leather-armor"});enemyStrike(r);assert.equal(state.hp,90);
     Math.random=()=>.09;
@@ -243,10 +264,13 @@ function checkAdditionalRareEffects(){
   }finally{effectCatalog.effects.pop();effectCatalog.assignments.pop()}
   r=rareBattle(gear(["armor","bone_armor"]),{},{armor:50});
   incoming(r,1);assert.equal(r.dealt,0);
-  // Korona cierpienia doubles all reflection, including Żelazne ciernie.
-  r=rareBattle({...gear(["helmet","crown"]),armor:"chainmail"},{hp:51,armor:4,damageReflect:3},{damage:5});
-  incoming(r,1);assert.equal(state.hp,50);assert.equal(r.dealt,5);
-  incoming(r,1);assert.equal(r.dealt,15);
+  // Korona cierpienia doubles all reflection, including Żelazne ciernie (global definition, attached here for the test).
+  effectCatalog.assignments.push({kind:"item",sourceId:itemId("crown"),rarity:"rare",effectId:"zelazne-ciernie"});
+  try{
+    r=rareBattle(gear(["helmet","crown"]),{hp:51,armor:4,damageReflect:3},{damage:5});
+    incoming(r,1);assert.equal(state.hp,50);assert.equal(r.dealt,5);
+    incoming(r,1);assert.equal(r.dealt,15);
+  }finally{effectCatalog.assignments.pop()}
   // Zwierzęca wytrzymałość mitigates hits after armor and direct damage.
   r=rareBattle(gear(["armor","fur_cloak"]),{armor:2},{damage:12});
   for(let turn=0;turn<3;turn++){
@@ -279,9 +303,9 @@ function checkAdditionalRareEffects(){
   hit(r,8);assert.equal(battleStat("enemy","dmg"),5);
   beginBattleEffects(battleReport());assert.equal(battleStat("enemy","dmg"),10);
   r=rareBattle(gear(["armor","plate_armor"]),{damageReflect:2},{hp:1000,damage:1});
-  incoming(r,1);assert.equal(r.dealt,3);
-  dealEffectDamage("player","enemy",1);assert.equal(battleStat("player","damageReflect"),3);
-  incoming(r,12);assert.equal(battleStat("player","damageReflect"),12);
+  incoming(r,1);assert.equal(r.dealt,4,"+2 reflection applies to the same hit");
+  dealEffectDamage("player","enemy",1);assert.equal(battleStat("player","damageReflect"),4,"direct damage is not a hit");
+  incoming(r,12);assert.equal(battleStat("player","damageReflect"),12,"bonus capped at +10");
   beginBattleEffects(battleReport());assert.equal(battleStat("player","damageReflect"),2);
   // Precyzyjny ostrzał resets its own bonus on a critical. Hood can guarantee it.
   r=rareBattle(gear(["left","bow"],["right","bow"],["helmet","hood"]),{crit:10});
@@ -290,13 +314,19 @@ function checkAdditionalRareEffects(){
   emitBattleEffect("player","onDodge");
   playerStrike(r,()=>.99);assert.equal(r.crits,1);
   assert.equal(battleCriticalChance("player"),10);
-  // Mistrz ostrza counts hits despite intervening misses and applies after armor.
-  r=rareBattle(gear(["left","sword"]),{},{armor:4});
-  hit(r,2);state.enemy.skill="dodge";state.enemy.power=100;
-  hit(r);assert.equal(r.dealt,12);
-  state.enemy.skill="none";hit(r);assert.equal(r.dealt,21);
-  hit(r);assert.equal(r.dealt,27);
-  beginBattleEffects(r=battleReport());hit(r);assert.equal(r.dealt,6);
+  // Riposta: after a block the next successful hit gets +5 base damage once; a dodge keeps it, the battle end clears it.
+  r=rareBattle(gear(["left","sword"]),{blockChance:50},{armor:4});
+  hit(r);assert.equal(r.dealt,6);
+  enemyStrike(r,()=>0);assert.equal(state.hp,95,"blocked: 10 x 50%");
+  enemyStrike(r,()=>0);assert.equal(state.hp,90);
+  assert.match(effectLayerSummary("player"),/^Riposta$/,"bonus does not stack");
+  state.enemy.skill="dodge";state.enemy.power=100;
+  hit(r);assert.equal(r.dealt,6,"a dodge does not spend the bonus");
+  state.enemy.skill="none";logs.length=0;
+  hit(r);assert.equal(r.dealt,17,"10 + 5 - 4 armor");
+  assert.ok(logs.some(line=>/Riposta: wykorzystano premię/.test(line)),"log notes the bonus use");
+  hit(r);assert.equal(r.dealt,23,"bonus spent");
+  enemyStrike(r,()=>0);beginBattleEffects(r=battleReport());hit(r);assert.equal(r.dealt,6,"bonus ends with the battle");
   // Stalowa determinacja requires crossing the threshold without a lethal hit.
   r=rareBattle(gear(["helmet","helmet"]),{hp:60});
   incoming(r,1);assert.equal(battleStat("player","armor"),0);
@@ -455,6 +485,102 @@ function checkAdvancedModifiers(){
   console.log("PASS: independent advanced modifiers, equipped rarity, named coexistence, skills, enemies and activation limits");
 }
 checkAdvancedModifiers();
+function checkBlockMechanics(){
+  const shield=baseItems.find(item=>item.id==="shield");
+  const steel=baseItems.find(item=>item.name==="Steel Helmet");
+  // Item bonuses use the shared ×1.5 rarity multiplier and keep other stats and prices.
+  assert.equal(shield.blockChance,15);assert.equal(promote(shield).blockChance,22.5);
+  assert.equal(rareFromUncommon(promote(shield)).blockChance,22.5);assert.equal(promote(shield).armor,4.5);
+  assert.equal(steel.blockPower,10);assert.equal(promote(steel).blockPower,15);assert.equal(steel.cost,15);
+  for(const [name,chance] of [["Kolczuga",5],["Kolczasta Zbroja",5],["Miecz",5]]){
+    const item=baseItems.find(row=>row.name===name);
+    assert.equal(item.blockChance,chance,name);assert.equal(promote(item).blockChance,7.5,name);
+  }
+  assert.ok(describeItemStats(shield).includes("Szansa na blok +15%."));
+  assert.equal(describeItemStats(steel),"Pancerz +4. Siła bloku +10 p.p.");
+  assert.equal(generateEffectDescription(effectCatalog.effects.find(effect=>effect.id==="zelazna-garda")),
+    "Każdy punkt aktualnego pancerza zwiększa szansę na blok o 1 punkt procentowy. Maksymalnie +20 punktów procentowych. Premia zmienia się razem z wartością pancerza.");
+  assert.equal(generateEffectDescription(effectCatalog.effects.find(effect=>effect.id==="riposta")),
+    "Po udanym bloku następne skuteczne trafienie zadaje +5 obrażeń bazowych. Premia nie kumuluje się i znika po trafieniu lub na końcu walki.");
+  assert.equal(effectTriggers.onBlock&&effectTriggers.onBlocked&&"ok","ok");
+  // Defaults and limits from the effect catalog rules.
+  let r=reset();
+  Object.assign(state,{hp:100,max:100,armor:0,dmg:10,crit:0,blockChance:0,blockPower:0});
+  assert.equal(battleBlockChance("player"),0);assert.equal(battleBlockPower("player"),50);
+  state.blockChance=90;state.blockPower=45;
+  assert.equal(battleBlockChance("player"),75,"chance capped at 75%");assert.equal(battleBlockPower("player"),80,"power capped at 80%");
+  state.blockChance=12.5;state.blockPower=10;
+  assert.equal(battleBlockChance("player"),12.5);assert.equal(battleBlockPower("player"),60,"bonuses add to the base power");
+  // Zero chance draws no random number, so seeds without block keep their sequence.
+  let draws=0;
+  state.blockChance=0;state.enemy.damage=10;state.enemy.armor=0;
+  enemyStrike(r,()=>{draws++;return 0});assert.equal(draws,0);assert.equal(state.hp,90);
+  state.blockChance=10;enemyStrike(r,()=>{draws++;return .5});assert.equal(draws,1);assert.equal(state.hp,80);
+  // Order: armor and penetration first, block next, damage reduction last.
+  r=reset();
+  Object.assign(state,{hp:100,max:100,armor:6,blockChance:50,blockPower:0,damageReduction:50});
+  Object.assign(state.enemy,{damage:20,armorPenetration:2});
+  enemyStrike(r,()=>0);assert.equal(state.hp,96,"(20 - (6 - 2)) x 50% block x 50% reduction");
+  assert.ok(logs.some(line=>/BLOK −4/.test(line)),"log shows the damage removed by the block");
+  // A blocked hit deals at least 1 damage, also after damage reduction.
+  r=reset();
+  Object.assign(state,{hp:100,max:100,armor:0,blockChance:75,blockPower:40});
+  Object.assign(state.enemy,{damage:1});
+  enemyStrike(r,()=>0);assert.equal(state.hp,99);
+  state.damageReduction=90;state.enemy.damage=10;
+  enemyStrike(r,()=>0);assert.equal(state.hp,98,"minimum 1 HP after the reduction");
+  // Crits are blockable; a dodge excludes the block roll.
+  r=reset();
+  Object.assign(state,{hp:100,max:100,armor:0,blockChance:50,blockPower:0});
+  Object.assign(state.enemy,{damage:10,crit:100,critD:200});
+  enemyStrike(r,()=>0);assert.equal(state.hp,90,"crit 20 blocked to 10");
+  const evade=configured("test-evade","beforeIncomingAttack","dodge");
+  r=reset([evade]);
+  Object.assign(state,{hp:100,max:100,blockChance:50});
+  const events=[];
+  battleEffects.runtime={observe:(type,data)=>events.push([type,data])};
+  enemyStrike(r,()=>0);assert.equal(state.hp,100);
+  assert.ok(!events.some(([type])=>type==="block"),"dodge excludes block");
+  // Events, telemetry and hit consequences of a blocked attack.
+  const onBlock=configured("test-on-block","onBlock","gold",{value:3});
+  const onBlocked=configured("test-on-blocked","onBlocked","gold",{value:4});
+  const thorns=configured("test-hit-heal","onHit","heal",{value:2});
+  const damaged=configured("test-damaged","onDamaged","gold",{value:1,hitOnly:true});
+  r=reset([onBlock,damaged],[onBlocked,thorns]);
+  Object.assign(state,{hp:100,max:100,gold:0,armor:0,blockChance:50,blockPower:0,damageReflect:3});
+  Object.assign(state.enemy,{damage:10,gold:0});
+  state.enemyHp=50;
+  events.length=0;battleEffects.runtime={observe:(type,data)=>events.push([type,data])};
+  enemyStrike(r,()=>0);
+  assert.equal(state.hp,95);assert.equal(state.gold,4,"onBlock 3 + onDamaged 1");assert.equal(state.enemy.gold,4,"onBlocked");
+  assert.equal(state.enemyHp,49,"enemy heals 2 on hit and takes 3 reflected");
+  const block=events.find(([type])=>type==="block")[1];
+  assert.deepEqual({side:block.side,blocked:block.blocked,prevented:block.prevented,chance:block.chance},{side:"player",blocked:true,prevented:5,chance:50});
+  enemyStrike(r,()=>.99);
+  assert.equal(events.filter(([type])=>type==="block").length,2,"attempts counted for failed rolls too");
+  // Player attacks, extra attacks and counterattacks can be blocked; reflection and direct damage cannot.
+  r=reset();
+  Object.assign(state,{hp:100,max:100,dmg:10,crit:0,damageReflect:0});
+  Object.assign(state.enemy,{armor:0,blockChance:75,blockPower:0});
+  state.enemyHp=100;
+  playerStrike(r,()=>0);assert.equal(state.enemyHp,95);
+  secondaryEffectAttack(()=>playerStrike(r,()=>0));assert.equal(state.enemyHp,90);
+  dealEffectDamage("enemy","player",10);assert.equal(state.enemyHp,80,"direct effect damage ignores block");
+  state.damageReflect=6;state.enemy.damage=1;
+  enemyStrike(r,()=>0);assert.equal(state.enemyHp,74,"reflection ignores block");
+  // Derived stats never recurse, even with a cyclic definition.
+  const loopA=configured("test-loop-a","whileCondition","statFromStat",{stat:"blockChance",sourceStat:"armor",value:100});
+  const loopB=configured("test-loop-b","whileCondition","statFromStat",{stat:"armor",sourceStat:"blockChance",value:100});
+  r=reset([loopA,loopB]);
+  Object.assign(state,{armor:3,blockChance:2});
+  assert.ok(Number.isFinite(battleBlockChance("player")));
+  assert.equal(effectCombinationIssue({...loopA,sourceStat:"blockChance"}),"Statystyka źródłowa musi różnić się od zmienianej.");
+  assert.equal(effectCombinationIssue({...loopA,totalCap:20}),"");
+  assert.match(effectCombinationIssue({...loopA,trigger:"onHit"}),/innego zdarzenia/);
+  battleEffects=null;
+  console.log("PASS: block chance, power, limits, order, minimum damage, events, telemetry, Żelazna garda, Riposta and item bonuses");
+}
+checkBlockMechanics();
 for(const trigger of Object.keys(effectTriggers).filter(trigger=>trigger!=="onUse")){
   reset([gold(trigger,"p")],[gold(trigger,"e")]);
   const balance=state.gold;

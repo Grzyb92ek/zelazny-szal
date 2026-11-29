@@ -35,27 +35,23 @@
 .character-hp,.experience {display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-top:12px}
 .character-panel #stats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px}
 .game-layout .stat {min-width:0}
-#nextEnemyStats {margin-top:8px}
+
 .shop-heading {justify-content:space-between}
 .shop-heading .btn {margin:0}
 .game-layout .shop {grid-template-columns:repeat(6,minmax(0,1fr))}
 .game-layout .shop > .tile {grid-column:span 2}
 .game-layout .shop > .tile:nth-child(4):nth-last-child(2) {grid-column:2/span 2}
 .game-layout .tile {overflow-wrap:anywhere}
-.game-layout .gear .tile {min-height:74px;padding:8px;gap:3px}
 .game-layout .log {max-height:clamp(88px,17vh,180px)}
 .game-layout .summary {grid-template-columns:repeat(3,minmax(0,1fr))}
 .inventory-controls {min-inline-size:0;margin:0;padding:0;border:0}
-.backpack .tile {min-height:72px;align-items:center;justify-content:center;text-align:center}
-.backpack-item {width:100%;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-touch-callout:none;user-select:none}
-.backpack-item:disabled,.gear-remove:disabled {cursor:default;opacity:.6}
-.backpack-empty {border-style:dashed;background:transparent}
-.backpack-notice {margin:6px 0 0;color:#ffa99b}
-.backpack-notice:empty {display:none}
-.gear-remove {font-size:12px;margin:0;padding:4px 6px}
+
+.tooltip-section {margin-top:6px}
+.tooltip-section > b {display:block;color:#e3b36b;font-size:12px}
 .inventory-menu {position:fixed;z-index:25;background:#241d18;border:1px solid #6b523d;border-radius:8px;padding:6px;box-shadow:0 4px 14px #0009;max-width:calc(100vw - 8px);max-height:calc(100vh - 8px);overflow:auto}
 .inventory-menu .btn {display:block;width:100%;margin:0;text-align:left}
 .inventory-menu .btn + .btn {margin-top:5px}
+.inventory-menu .btn[hidden] {display:none}
 .inventory-menu-item {display:grid;gap:2px;margin:2px 4px 6px;max-width:230px;overflow-wrap:anywhere}
 .rarity-label--common {color:#fff}
 .rarity-label--uncommon {color:#7ee69a}
@@ -91,7 +87,7 @@
   z-index:20;
   width:min(260px,calc(100vw - 16px));
   max-height:calc(100vh - 16px);
-  overflow:hidden;
+  overflow:auto;
   pointer-events:none;
   padding:10px;
   border:1px solid #6b523d;
@@ -143,37 +139,7 @@ main[hidden] {display:none}
 #questBoard::backdrop {background:rgba(10,8,7,.8)}
 #postedQuest {margin-top:12px}
 .notice-board-button {display:grid;justify-items:center;gap:8px}
-.notice-board-art {
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  align-items:start;
-  gap:8px;
-  width:150px;
-  padding:12px 8px;
-  border:5px solid #51301c;
-  border-radius:4px;
-  background:repeating-linear-gradient(0deg,#765035 0 18px,#613d28 18px 20px);
-  box-shadow:inset 0 0 8px #2c1b12;
-}
-.notice-board-art span {
-  position:relative;
-  height:38px;
-  background:repeating-linear-gradient(#efd6a4 0 5px,#9b7552 5px 6px);
-  border:5px solid #efd6a4;
-  box-shadow:1px 2px 3px #392316;
-}
-.notice-board-art span::before {
-  content:"";
-  position:absolute;
-  width:5px;
-  height:5px;
-  border-radius:50%;
-  background:#a24f2e;
-  top:-5px;
-  left:calc(50% - 2px);
-}
-.notice-board-art span:first-child {transform:rotate(-7deg)}
-.notice-board-art span:last-child {transform:rotate(8deg);height:31px}
+.notice-board-art {display:block;width:min(100%,460px);height:auto;aspect-ratio:16/9;object-fit:cover;image-rendering:pixelated;border:3px solid #6b4a2c;box-shadow:0 0 0 1px #000,0 6px 14px #000a}
 
 .barbarian-portrait,.barbarian-sprite::before {
   background-image:url("assets/barbarian.webp");
@@ -251,7 +217,7 @@ main[hidden] {display:none}
 /* Ekran startowy: warstwy tła (obraz, mgła, żar, winieta) i menu */
 .start-screen {position:fixed;inset:0;z-index:28;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#0d0b0a;--px:0;--py:0}
 .start-bg,.start-layer {position:absolute;inset:0;pointer-events:none}
-.start-image {inset:-4%;background:#1a1512 url("assets/backgrounds/start_bg_battlefield.jpg") center 60%/cover no-repeat;image-rendering:pixelated;
+.start-image {inset:-4%;background:#1a1512 var(--scene-bg) center/cover no-repeat;
   transform:translate(calc(var(--px) * -14px),calc(var(--py) * -10px)) scale(1.04);transition:transform .6s ease-out;animation:startBreath 18s ease-in-out infinite alternate}
 .start-fog {inset:auto -50% 0 -50%;height:62%;opacity:.55;
   background:radial-gradient(ellipse 22% 38% at 20% 70%,#6d6a6655,transparent 70%),radial-gradient(ellipse 26% 30% at 55% 80%,#5b585555,transparent 70%),radial-gradient(ellipse 20% 34% at 85% 65%,#6d6a6644,transparent 70%);
@@ -300,4 +266,325 @@ main[hidden] {display:none}
   .start-image,.start-fog,.start-vignette,.start-embers span,#gameOver {animation:none}
   .start-image {transition:none}
   .start-embers {display:none}
+}
+
+/* ==========================================================================
+   Wspólny system graficzny (wzorzec: docs/art/ui-reference.webp, zasady: ART_STYLE.md)
+   Ramki, nagłówki i przyciski to grafiki z assets/ui/ skalowane przez border-image (9-slice).
+   Nowe lokacje i tryby dostają wygląd automatycznie przez <section>, .btn, .btn-main, .panel-banner i .ui-alert.
+   ========================================================================== */
+:root {
+  --ui-gold:#efc777; --ui-gold-hi:#ffd864; --ui-gold-dim:#a8854f; --ui-red:#c42a1d; --ui-text:#f1e6d2; --ui-muted:#bfae93;
+  --ui-title:Georgia,"Palatino Linotype","Book Antiqua",serif;
+  --ui-panel-texture:url("assets/ui/panel_texture.webp");
+  --scene-bg:url("assets/backgrounds/game_bg_battlefield.webp");
+  --frame-w:56px; --frame-b:26px;
+}
+[hidden] {display:none!important}
+body {background:#0b0606;color:var(--ui-text);padding:0 18px 18px}
+body::before {content:"";position:fixed;inset:0;z-index:-1;background:#0b0606 var(--scene-bg) center/cover no-repeat}
+h1,h2,h3 {font-family:var(--ui-title);color:var(--ui-gold);text-shadow:0 2px 0 #000,0 0 8px #0009}
+.small {color:var(--ui-muted)}
+.gold {color:var(--ui-gold-hi)}
+
+/* Panele: ramka panel_frame.png (narożniki z rubinami) + ciemna tekstura */
+section,.equipment-panel,.overlay-box,.skill-window,.start-menu,.ui-panel {
+  position:relative;isolation:isolate;border-radius:0;
+  border:var(--frame-b) solid transparent;border-image:url("assets/ui/panel_frame.png") 110 / var(--frame-w) / 0 stretch;
+  background:var(--ui-panel-texture) center/256px repeat,#150d0b;background-clip:padding-box;
+  box-shadow:none;padding:8px 10px;
+}
+.overlay-box,.skill-window,.start-menu {box-shadow:0 18px 50px #000d}
+
+/* Nagłówek sekcji: header_banner.png, końce zachowują proporcje, środek się rozciąga */
+.panel-banner {
+  position:relative;z-index:2;display:flex;align-items:center;justify-content:center;
+  width:min(100%,430px);height:54px;margin:0 auto 10px;padding:0 6px;
+  border-style:solid;border-color:transparent;border-width:0 42px;
+  border-image:url("assets/ui/header_banner.png") 8 104 12 fill / 0 42px / 0 stretch;background:none;
+}
+.panel-banner h3 {margin:0;display:flex;align-items:center;gap:8px;white-space:nowrap;color:var(--ui-gold);font:700 clamp(18px,1.7vw,26px)/1 var(--ui-title);text-shadow:0 2px 0 #000,0 0 6px #000}
+.panel-banner h3 img {width:30px;height:30px;object-fit:contain;image-rendering:auto}
+.next-banner,.equipment-banner {margin-top:calc(-1 * var(--frame-b) - 26px)}
+.banner-crest {position:absolute;left:50%;bottom:72%;width:150px;height:50px;transform:translateX(-50%);pointer-events:none;background:url("assets/ui/skull_crest.png") center/contain no-repeat}
+
+/* Przyciski: .btn = pomocniczy (button_dark.png), .btn-main = główny czerwono-złoty (button_red.png) */
+.btn {
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;margin-top:8px;padding:4px 6px;
+  border-style:solid;border-color:transparent;border-width:0 26px;border-radius:0;
+  border-image:url("assets/ui/button_dark.png") 48 56 50 fill / 0 26px / 0 stretch;background:none;
+  color:var(--ui-gold);font:700 15px/1.15 var(--ui-title);letter-spacing:.3px;text-shadow:0 1px 0 #000,0 0 4px #000;cursor:pointer;
+}
+.btn:hover:enabled,.btn:focus-visible {filter:brightness(1.2)}
+.btn:focus-visible {outline:2px solid var(--ui-gold-hi);outline-offset:2px}
+.btn:disabled {opacity:.5;filter:grayscale(.5)}
+.btn-main,.start-btn {
+  min-height:48px;border-width:0 38px;border-image:url("assets/ui/button_red.png") 60 104 66 fill / 0 38px / 0 stretch;
+  color:#ffe9b8;font-size:18px;
+}
+.start-btn--secondary {border-width:0 26px;border-image:url("assets/ui/button_dark.png") 48 56 50 fill / 0 26px / 0 stretch;color:var(--ui-gold)}
+.btn-fight {min-height:66px;margin-top:2px;border-width:0 52px;border-image-width:0 52px;font-size:clamp(24px,2.4vw,34px);letter-spacing:1px}
+.btn-fight-icon {width:52px;height:52px;object-fit:contain;filter:drop-shadow(0 2px 2px #000)}
+.btn-back {justify-self:start;min-height:38px;font-size:15px}
+.btn-back::before {content:"↩";font-size:20px;color:var(--ui-gold-hi)}
+.btn-buy {min-height:30px;margin:0;padding:2px 4px;border-width:0 18px;border-image-slice:48 56 50;border-image-width:0 18px;
+  background:linear-gradient(#c0682c,#7c3415) padding-box;box-shadow:inset 0 1px 0 #ffcf8a66,inset 0 -1px 0 #3b1206;color:#fff1d6;font-size:14px;flex:1 1 auto;max-width:150px}
+
+/* Plakietki: hud_box.png (HUD, statystyki, karty sklepu, wiersze) */
+.ui-plaque,.game-hud div,.stat,.next-row,.next-ability,.shop .tile,.location-cards .location-card,.fighter,.summary div,.quest-log .item,#questBoard .item,.class-card,.upgrade,.game-over-stats div,.game-over-rank {
+  border:8px solid transparent;border-radius:0;border-image:url("assets/ui/hud_box.png") 40 fill / 14px / 0 stretch;background:none;
+}
+
+/* Powiadomienia: notice_frame.png + wspólna animacja pulsu i błysku (CSS, wyłączana przy ograniczeniu ruchu) */
+.ui-alert {
+  position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;margin:8px 0 0;padding:4px 4px;
+  border-style:solid;border-color:transparent;border-width:0 20px;border-image:url("assets/ui/notice_frame.png") 9 42 11 fill / 0 20px / 0 stretch;
+  background:none;color:#fff3c4;font:700 15px/1.25 var(--ui-title);text-align:center;text-shadow:0 1px 0 #000,0 0 6px #ff9a2a;
+  animation:uiAlertPulse 1.6s ease-in-out infinite;
+}
+.ui-alert[hidden] {display:none}
+.ui-alert-action {width:100%;cursor:pointer;transition:transform .15s ease-out}
+.ui-alert-action:hover,.ui-alert-action:focus-visible {transform:scale(1.03);color:#fff;outline:none}
+.ui-alert-action:focus-visible {box-shadow:0 0 0 2px var(--ui-gold-hi)}
+.ui-alert::after {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,transparent 35%,#fff2b866 50%,transparent 65%);transform:translateX(-120%);animation:uiAlertSweep 2.2s ease-in-out infinite;pointer-events:none}
+.claim-alert {animation:uiAlertPulse 1.6s ease-in-out infinite}
+@keyframes uiAlertPulse {0%,100% {filter:drop-shadow(0 0 3px #ff9d2e) drop-shadow(0 0 6px #ff7a1a88)} 50% {filter:drop-shadow(0 0 8px #ffc861) drop-shadow(0 0 16px #ff8a2acc) brightness(1.12)}}
+@keyframes uiAlertSweep {0% {transform:translateX(-120%)} 60%,100% {transform:translateX(120%)}}
+
+/* Górny pasek gry */
+.game-header {
+  position:relative;z-index:3;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px 18px;
+  margin:0 -18px 22px;padding:8px 24px 18px;border:0;
+  background:url("assets/ui/topbar.webp") left bottom/auto 100% repeat-x,#120b0a;box-shadow:0 6px 18px #000c;
+}
+.game-brand {justify-self:start;gap:6px 18px}
+.game-brand h1 {display:flex;align-items:center;gap:10px;margin:0;font:700 clamp(22px,2.6vw,38px)/1 var(--ui-title);letter-spacing:2px;color:var(--ui-gold-hi);
+  text-shadow:0 2px 0 #4a1a08,0 3px 0 #000,0 0 14px #b3261e88}
+.game-brand h1 .assigned-asset-icon {width:1.45em;height:1.45em;margin:0;filter:drop-shadow(0 2px 2px #000)}
+.game-version {color:var(--ui-muted);font-size:13px;font-family:var(--ui-title)}
+.game-crest {grid-column:2;width:150px;height:50px;margin-bottom:-22px;background:url("assets/ui/skull_crest.png") center/contain no-repeat;filter:drop-shadow(0 3px 4px #000)}
+.game-hud {grid-column:3;justify-self:end;display:grid;grid-template-columns:repeat(4,auto);gap:8px;margin:0}
+.game-hud div {display:flex;align-items:center;gap:14px;min-width:104px;padding:2px 6px;justify-content:space-between}
+.game-hud dt {color:var(--ui-text);font:15px var(--ui-title)}
+.game-hud dd {margin:0;color:var(--ui-gold-hi);font:700 18px var(--ui-title)}
+
+/* Układ trzech kolumn jak we wzorcu */
+.game-layout {max-width:1680px;margin:0 auto;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr) minmax(0,1fr);gap:18px;align-items:start}
+.center-panel,#main,#combat,#arenaPanel {display:grid;gap:20px;align-content:start}
+#arenaPanel[hidden],#combat.hidden {display:none}
+.game-layout section {margin:0}
+
+/* Panel postaci */
+.character-heading {gap:14px}
+.character-heading .pixel-portrait {width:104px;height:104px;border:3px solid var(--ui-gold-dim);border-radius:0;box-shadow:0 0 0 1px #000,inset 0 0 10px #000}
+#characterTitle {margin:0;font-size:clamp(20px,1.8vw,28px)}
+#playerName {font-style:italic;font-family:var(--ui-title);font-size:14px}
+.character-hp,.experience {font-family:var(--ui-title);font-size:16px}
+.character-hp .hp {color:#8dff6a;font-weight:700}
+.bar {height:14px;border:2px solid var(--ui-gold-dim);border-radius:2px;background:#0d0807;box-shadow:inset 0 1px 3px #000}
+.fill {background:linear-gradient(#8dff5a,#3c9a25)}
+.xpfill {background:linear-gradient(#ffd770,#a8741f)}
+.enemy .fill {background:linear-gradient(#ff6a4a,#8f1d12)}
+.character-panel #stats {gap:4px}
+.stat {padding:2px 4px;font-family:var(--ui-title);font-size:14px;line-height:1.25}
+.stat b {font-weight:700;color:var(--ui-text)}
+.skill-controls {display:grid;justify-items:center;gap:2px;margin-top:10px}
+.skill-controls .btn-main {min-width:min(100%,230px)}
+.skill-controls .ui-alert {width:100%;max-width:300px}
+.active-effects summary {text-align:center;cursor:pointer;color:var(--ui-gold);font:15px var(--ui-title);margin-top:8px}
+
+/* Następny przeciwnik */
+.next-enemy {display:grid;gap:10px;z-index:5}
+.next-enemy-head {display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:16px;align-items:start}
+.next-portrait {position:relative;aspect-ratio:1;border:22px solid transparent;border-image:url("assets/ui/portrait_frame.png") 80 / 42px / 0 stretch;
+  background:radial-gradient(ellipse at 50% 40%,#3d2016 0,#1a1211 65%,#0b0908 100%) padding-box}
+.next-portrait-art {position:absolute;inset:0;background-repeat:no-repeat;background-position:center;image-rendering:pixelated}
+.next-name {display:flex;align-items:center;gap:12px;margin:0 0 8px;color:var(--ui-gold-hi);font:700 clamp(22px,2vw,32px)/1.1 var(--ui-title);text-shadow:0 2px 0 #000;overflow-wrap:anywhere}
+.next-rows {display:grid;gap:4px}
+.next-row {display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 6px;font:16px var(--ui-title)}
+.next-row b {color:var(--ui-text);font-size:17px}
+.next-abilities {display:grid;gap:6px}
+.next-ability {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 8px;align-items:center;width:100%;margin:0;padding:0 6px;color:var(--ui-text);font:15px var(--ui-title);text-align:left;cursor:pointer}
+.next-ability.is-empty {cursor:default}
+.next-ability-label {color:var(--ui-gold);font-weight:700}
+.next-ability-arrow {color:var(--ui-gold-hi);transition:transform .15s}
+.next-ability[aria-expanded="true"] .next-ability-arrow {transform:rotate(180deg)}
+.next-ability-desc {display:none;grid-column:1/-1;padding:2px 0 4px;color:var(--ui-text);font-size:14px}
+.next-ability:hover .next-ability-desc,.next-ability:focus-visible .next-ability-desc,.next-ability[aria-expanded="true"] .next-ability-desc {display:block}
+.next-ability:hover {filter:brightness(1.15)}
+.next-extra {position:relative}
+.next-extra-toggle {display:flex;align-items:center;gap:10px;width:100%;margin:0;min-height:42px;padding:2px 6px;
+  border-style:solid;border-color:transparent;border-width:0 20px;border-image:url("assets/ui/notice_frame.png") 9 42 11 fill / 0 20px / 0 stretch;
+  background:none;color:var(--ui-gold);font:700 16px var(--ui-title);text-align:left;cursor:pointer}
+.next-extra-toggle:disabled {cursor:default;opacity:1;filter:none}
+.next-extra-count {margin-left:auto;color:var(--ui-text);font-weight:400}
+.next-extra-arrow {color:var(--ui-gold-hi);font-size:20px;line-height:1;transition:transform .15s}
+.next-extra-toggle[aria-expanded="true"] .next-extra-arrow {transform:rotate(180deg)}
+.next-extra-frame {position:absolute;z-index:8;left:0;right:0;top:100%;margin-top:8px;padding:6px 8px;border:16px solid transparent;
+  border-image:url("assets/ui/panel_frame.png") 110 / 34px / 0 stretch;background:#140e0c padding-box;box-shadow:0 8px 22px #000}
+.next-extra-frame[hidden] {display:none}
+.next-extra-title {color:var(--ui-gold);font:700 17px var(--ui-title);margin-bottom:4px}
+.next-extra-row {display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 8px;margin-top:5px;background:#241a16;border:1px solid #6b5443;font-size:13px}
+.next-extra-row b {color:#7dff7d;white-space:nowrap}
+.next-extra-empty {padding:8px;text-align:center}
+
+/* Sklep i przelosowanie */
+.shop-heading {display:flex;justify-content:space-between;align-items:flex-start;gap:10px 16px;flex-wrap:wrap;margin-bottom:12px}
+.shop-title-block {display:grid;gap:2px}
+.shop-banner {width:200px;height:50px;margin:calc(-1 * var(--frame-b) - 22px) 0 0 -4px}
+.shop-gold {font:16px var(--ui-title)}
+.reroll-group {position:relative;display:flex;flex-direction:column;align-items:center;margin-top:calc(-1 * var(--frame-b) - 14px)}
+.reroll-btn {position:relative;z-index:2;margin:0;min-width:210px;min-height:50px;font-size:19px}
+.reroll-btn::before {content:"⟳";font-size:24px;line-height:1;color:var(--ui-gold-hi)}
+.reroll-cost {position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:172px;height:54px;margin-top:-14px;padding:8px 34px 0;white-space:nowrap;
+  background:url("assets/ui/cost_plaque.png") center/100% 100% no-repeat;color:var(--ui-text);font:700 16px var(--ui-title);text-shadow:0 1px 0 #000;pointer-events:none}
+.reroll-cost b {color:var(--ui-gold-hi);margin-left:.3em}
+.game-layout .shop {gap:10px;margin-top:0}
+.shop .tile {min-height:150px;padding:2px 4px;gap:4px;font-size:12px}
+.shop .tile strong {display:flex;align-items:center;gap:6px;font:700 15px var(--ui-title);color:var(--ui-text);overflow-wrap:break-word;hyphens:auto}
+@media(max-width:560px) {.shop .tile strong {font-size:13px}.shop .tile .item-icon {width:28px;height:28px}}
+.shop .tile.uncommon strong {color:#7ee69a}
+.shop .tile.rare strong {color:#81b9ff}
+.shop .tile .item-icon {width:36px;height:36px}
+.tile-foot {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}
+.tile-foot .price {margin:0;font:700 15px var(--ui-title)}
+.shop .uncommon,.shop .rare {border-color:transparent!important}
+
+/* Quest log */
+.quest-log {display:grid;gap:6px}
+.quest-log-title {display:flex;align-items:center;gap:8px;margin:0;font-size:22px}
+.quest-log-title::before {content:"📜";font-size:22px}
+.quest-log #emptyQuestLog {margin:4px 0;color:var(--ui-muted)}
+.quest-log .item {display:grid;gap:3px;padding:2px 6px}
+.quest-log .item .btn-main {justify-self:end;margin-top:6px}
+
+/* Wyposażenie i plecak: większy panel, sloty z ramką slot_frame.png */
+.equipment-panel {justify-self:stretch;width:100%;max-width:none;margin:0;padding:8px 10px 14px}
+.backpack-title img {width:32px;height:32px}
+#gear.grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 18px}
+#backpack.grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}
+.gear-slot,.backpack-slot {
+  --rarity:#3d3d3d;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;margin:0;padding:6px 4px;
+  border:10px solid transparent;border-radius:0;border-image:url("assets/ui/slot_frame.png") 40 fill / 16px / 0 stretch;background:none;
+  box-shadow:inset 0 0 0 2px var(--rarity);color:var(--ui-text);font:12px/1.15 var(--ui-title);text-align:center;overflow:hidden
+}
+.gear-slot {aspect-ratio:1/1.05}
+.backpack-slot {min-height:clamp(84px,7.4vw,118px)}
+button.gear-slot,button.backpack-slot {cursor:pointer;touch-action:manipulation;-webkit-touch-callout:none;user-select:none}
+.gear-slot strong,.backpack-slot strong {display:block;max-width:100%;font-size:12px;overflow-wrap:anywhere}
+.gear-slot.is-empty strong,.backpack-slot.is-empty span {color:#a99c8a;font-weight:400;text-transform:uppercase;letter-spacing:.5px}
+.gear-slot .item-icon,.backpack-slot .item-icon {width:clamp(36px,3.4vw,54px);height:clamp(36px,3.4vw,54px);image-rendering:pixelated}
+.gear-slot.is-blocked .item-icon {opacity:.4}
+.slot-art {width:clamp(36px,3.4vw,54px);height:clamp(36px,3.4vw,54px);image-rendering:pixelated;filter:grayscale(1) brightness(.85) opacity(.6)}
+.slot-art-mirror {transform:scaleX(-1)}
+.frame-empty {--rarity:#3d3d3d}
+.frame-common {--rarity:#f4f4f4}
+.frame-uncommon {--rarity:#43d17a}
+.frame-rare {--rarity:#3b8cff}
+.backpack-notice {margin:6px 0 0;color:#ffa99b}
+.backpack-notice:empty {display:none}
+
+/* Menu główne, Miasto, walka */
+/* Tytuły lokacji używają tego samego paska co nagłówki paneli */
+#menuTitle,#townTitle {display:flex;align-items:center;justify-content:center;width:fit-content;max-width:100%;min-width:min(100%,300px);height:54px;
+  margin:calc(-1 * var(--frame-b) - 26px) auto 10px;padding:0 10px;border-style:solid;border-color:transparent;border-width:0 42px;
+  border-image:url("assets/ui/header_banner.png") 8 104 12 fill / 0 42px / 0 stretch;font:700 clamp(18px,1.7vw,26px)/1 var(--ui-title);white-space:nowrap}
+.location-cards .location-card {min-height:96px;padding:4px;color:var(--ui-gold);font:700 16px var(--ui-title)}
+.location-cards .location-card:enabled:hover {filter:brightness(1.2)}
+.town-screen {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:18px;max-width:1100px;margin:34px auto 0;align-items:start}
+.town-screen > section {display:grid;gap:12px;justify-items:center;text-align:center;padding-bottom:16px}
+.town-screen .equipment-panel {grid-area:auto}
+.btn.notice-board-button:hover .notice-board-art {filter:brightness(1.15)}
+.btn.notice-board-button {display:grid;min-height:auto;padding:10px 16px;border-width:8px;border-image:url("assets/ui/hud_box.png") 40 fill / 14px / 0 stretch;font-size:18px}
+.fighter {padding:4px;font-family:var(--ui-title)}
+.fighter strong {font-size:18px;color:var(--ui-gold)}
+.avatar {height:clamp(110px,10vw,160px)}
+.avatar > :is(.barbarian-sprite,.enemy-sprite) {scale:1.6}
+/* Ogłuszenie: pierścień złotych gwiazdek (assets/ui/stun_stars.png) krąży nad głową, dopóki trwa stan ogłuszenia */
+.avatar.is-stunned::after {content:"";position:absolute;z-index:4;left:50%;top:-4%;width:76px;height:76px;margin-left:-38px;pointer-events:none;
+  background:url("assets/ui/stun_stars.png") center/contain no-repeat;image-rendering:pixelated;filter:drop-shadow(0 0 4px #ffd864);
+  transform:rotateX(68deg) rotate(0deg);animation:stunOrbit 1.1s linear infinite}
+@keyframes stunOrbit {to {transform:rotateX(68deg) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce) {.avatar.is-stunned::after {animation:none}}
+/* Komunikaty walki BLOK i RIPOSTA nad portretem. Kolejny taki sam komunikat zastępuje poprzedni, więc tekst pozostaje czytelny przy szybkich atakach. */
+.battle-callout {position:absolute;left:50%;top:62%;z-index:6;pointer-events:none;white-space:nowrap;padding:3px 12px 4px;border-radius:6px;
+  font:900 clamp(17px,1.5vw,22px)/1 var(--ui-title);letter-spacing:2px;text-transform:uppercase;
+  animation:calloutPop .85s ease-out forwards}
+.battle-callout--block {color:#e8f1ff;background:linear-gradient(#3b4654,#1d242d);border:2px solid #b9c7d8;
+  text-shadow:0 2px 0 #000,0 0 6px #5d8fd0;box-shadow:0 0 12px #6f9bd5aa}
+.battle-callout--feedback {top:-2%;color:#ffd1ea;background:linear-gradient(#6b2656,#2e0f25);border:2px solid #ff8fcb;font-weight:bold;}
+.battle-callout--riposte {top:-2%;color:#ffe9a8;background:linear-gradient(#7a1d14,#3d0d09);border:2px solid #e0a34c;
+  text-shadow:0 2px 0 #000,0 0 6px #ff9a2a;box-shadow:0 0 14px #ff7a2aaa}
+@keyframes calloutPop {0%{transform:translate(-50%,6px) scale(.6);opacity:0}18%{transform:translate(-50%,0) scale(1.18);opacity:1}
+  32%{transform:translate(-50%,0) scale(1)}78%{opacity:1}100%{transform:translate(-50%,-14px) scale(1);opacity:0}}
+@media(prefers-reduced-motion:reduce) {.battle-callout {animation:calloutFade .85s linear forwards}
+  @keyframes calloutFade {0%,75%{transform:translateX(-50%);opacity:1}100%{transform:translateX(-50%);opacity:0}}}
+#battleTitle,#outcome {margin:0 0 8px;font-size:22px}
+.log {background:#0d0807cc;border:1px solid #5a4330;border-radius:0}
+.summary div {padding:2px 6px}
+.summary b {color:var(--ui-gold-hi)}
+
+/* Okna nakładane */
+#classSelect,#handSelect,#subclassSelect,#nameSelect,#rankingSelect,#gameOver {background:rgba(8,4,3,.72)}
+.overlay-box {padding:10px 12px}
+.overlay-box h1 {font:700 clamp(24px,3vw,34px) var(--ui-title);color:var(--ui-gold-hi)}
+.overlay-box .game-over-title {font-size:clamp(34px,5vw,52px);color:#d9443a;text-shadow:3px 3px 0 #000,0 0 22px #b3261e88}
+.name-input {background:#0d0807;border:2px solid var(--ui-gold-dim);border-radius:0}
+.ranking th {color:var(--ui-gold);font-family:var(--ui-title);border-bottom:2px solid var(--ui-gold-dim)}
+.class-card {padding:4px}
+.inventory-menu,.equipment-tooltip {border:2px solid var(--ui-gold-dim);border-radius:0;background:#160e0cf2;box-shadow:0 0 0 1px #000,0 6px 18px #000c}
+#upgradeNotice {border-radius:0}
+.start-menu {background-color:#150d0bdd;padding:14px 16px}
+.start-image {background-image:var(--scene-bg);background-position:center;image-rendering:auto}
+.skill-window {padding:8px 12px}
+.level-up-box,.game-over-box {background:var(--ui-panel-texture) center/256px repeat,#150d0b;background-clip:padding-box}
+
+.character-heading {overflow-wrap:break-word}
+@media(min-width:1024px) and (max-width:1440px) {
+  :root {--frame-w:46px;--frame-b:21px}
+  .game-layout {gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.85fr) minmax(0,1fr)}
+  .character-heading .pixel-portrait {width:80px;height:80px}
+  #characterTitle {font-size:21px}
+  .stat {font-size:13px}
+  #gear.grid,#backpack.grid {gap:6px}
+  .gear-slot,.backpack-slot {border-width:8px;padding:3px 2px}
+  .gear-slot strong,.gear-slot.is-empty strong {font-size:10px;letter-spacing:0}
+  .panel-banner h3 {font-size:19px}
+  .next-enemy-head {grid-template-columns:minmax(0,200px) minmax(0,1fr)}
+  .skill-controls .btn-main {font-size:16px;white-space:nowrap;border-width:0 30px;border-image-width:0 30px}
+  .skill-controls .ui-alert {font-size:13px}
+}
+@media(max-width:1023px) {
+  :root {--frame-w:44px;--frame-b:20px}
+  body {max-width:720px;padding:0 10px 12px}
+  .game-layout {grid-template-columns:minmax(0,1fr);gap:30px}
+  .game-layout > .equipment-panel,.town-screen > .equipment-panel {margin-top:34px}
+  .game-header {grid-template-columns:minmax(0,1fr) auto;margin:0 -10px 18px;padding:8px 12px 16px}
+  .game-crest {display:none}
+  .game-hud {grid-column:1/-1;justify-self:stretch;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .game-hud div {min-width:0}
+  .town-screen {grid-template-columns:minmax(0,1fr)}
+  .next-enemy-head {grid-template-columns:minmax(0,190px) minmax(0,1fr)}
+  .gear-slot .item-icon,.backpack-slot .item-icon,.slot-art {width:48px;height:48px}
+  .backpack-slot {min-height:96px}
+}
+@media(max-width:560px) {
+  .game-hud div {flex-direction:column;gap:0;padding:0 2px}
+  .game-hud dt {font-size:12px}
+  .game-hud dd {font-size:16px}
+  .next-enemy-head {grid-template-columns:minmax(0,1fr)}
+  .next-portrait {width:min(220px,70%);justify-self:center}
+  .shop-heading {justify-content:center}
+  .shop-title-block {justify-items:center;width:100%}
+  .shop-banner {margin-left:auto;margin-right:auto}
+  .reroll-group {margin-top:0}
+  .btn-fight {min-height:56px;border-width:0 40px;border-image-width:0 40px}
+  .next-extra-toggle {font-size:14px}
+  .gear-slot strong,.backpack-slot strong {font-size:11px}
+}
+@media(max-width:380px) {
+  .next-ability-desc {font-size:13px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .ui-alert,.ui-alert::after,.claim-alert {animation:none}
 }

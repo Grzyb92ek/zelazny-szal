@@ -1,0 +1,3328 @@
+{
+  "kind": "simulation",
+  "status": "completed",
+  "meta": {
+    "version": "1.7.1",
+    "commit": "ee0176e446c9c1929b33fcc42331ad90f2ae417e",
+    "codeHash": "434467b0dfbd5b602e9713d7436d8caf17a6351a6edc34d79792cf7331cffa54",
+    "catalogHash": "2991b9a274a78f6ea3aecde271cd1115c17ceb6fa1d62d03da3fb0ac1a35f1c0",
+    "date": "2026-11-29T16:47:13.300Z",
+    "hardware": {
+      "cpu": "13th Gen Intel(R) Core(TM) i9-13900K",
+      "threads": 32,
+      "ramBytes": 68466745344,
+      "platform": "win32",
+      "node": "v20.11.1"
+    },
+    "config": {
+      "classId": "barbarian",
+      "subclassId": "berserk",
+      "enemyId": "crocodile",
+      "gear": {
+        "left": {
+          "id": "dagger",
+          "rarity": "rare"
+        },
+        "right": {
+          "id": "shield",
+          "rarity": "rare"
+        },
+        "armor": {
+          "id": "chainmail",
+          "rarity": "rare"
+        },
+        "helmet": {
+          "id": "bone-helmet",
+          "rarity": "rare"
+        },
+        "amulet": {
+          "id": "blood-amulet",
+          "rarity": "rare"
+        },
+        "trinket": {
+          "id": "coin-purse",
+          "rarity": "rare"
+        }
+      },
+      "skills": [
+        "zadza-krwi",
+        "krwawy-trans",
+        "brutalna-sila",
+        "pogarda-dla-bolu"
+      ],
+      "level": 4,
+      "exp": 230,
+      "hp": 55,
+      "passiveId": null,
+      "round": 20,
+      "count": 10000,
+      "seed": 12345,
+      "profile": "automatic",
+      "workers": 24,
+      "maxTurns": 2000,
+      "maxEvents": 50000,
+      "logIndex": 17
+    },
+    "build": {
+      "className": "Barbarzyńca",
+      "subclassName": "Berserk",
+      "stats": {
+        "hp": 138,
+        "dmg": 19,
+        "armor": 13.5,
+        "healOnHit": 3.5,
+        "damageReflect": 0,
+        "armorPenetration": 2,
+        "speed": 1.75,
+        "crit": 6.5,
+        "critD": 150,
+        "regen": 6,
+        "goldBonus": 4.5,
+        "damageReduction": 0,
+        "critFloor": 0,
+        "attackDamageBonus": 0
+      },
+      "initialHp": 55,
+      "skillPoints": 0,
+      "equipment": [
+        {
+          "slot": "Lewa ręka",
+          "id": "dagger",
+          "name": "Berserkerski sztylet",
+          "rarity": "Rzadki"
+        },
+        {
+          "slot": "Prawa ręka",
+          "id": "shield",
+          "name": "Tarcza",
+          "rarity": "Rzadki"
+        },
+        {
+          "slot": "Zbroja",
+          "id": "chainmail",
+          "name": "Kolczuga",
+          "rarity": "Rzadki"
+        },
+        {
+          "slot": "Hełm",
+          "id": "bone-helmet",
+          "name": "Bone Helmet",
+          "rarity": "Rzadki"
+        },
+        {
+          "slot": "Amulet",
+          "id": "blood-amulet",
+          "name": "Amulet krwi",
+          "rarity": "Rzadki"
+        },
+        {
+          "slot": "Talizman",
+          "id": "coin-purse",
+          "name": "Sakiewka",
+          "rarity": "Rzadki"
+        }
+      ],
+      "skills": [
+        {
+          "id": "zadza-krwi",
+          "name": "Żądza krwi"
+        },
+        {
+          "id": "krwawy-trans",
+          "name": "Krwawy trans"
+        },
+        {
+          "id": "brutalna-sila",
+          "name": "Brutalna siła"
+        },
+        {
+          "id": "pogarda-dla-bolu",
+          "name": "Pogarda dla bólu"
+        }
+      ],
+      "enemy": {
+        "id": "crocodile",
+        "name": "Krokodyl",
+        "icon": "🐊",
+        "art": "boar",
+        "image": "enemies/crocodile.png",
+        "category": 3,
+        "hp": 310,
+        "damage": 27,
+        "armor": 0,
+        "gold": 19,
+        "xpBonus": 0,
+        "skill": "none",
+        "locationId": "arena",
+        "ability": ""
+      }
+    }
+  },
+  "results": {
+    "outcomes": {
+      "win": 6092,
+      "loss": 3908,
+      "doubleDeath": 0,
+      "turnLimit": 0,
+      "eventLimit": 0,
+      "engineError": 0,
+      "invalidStat": 0,
+      "stopped": 0
+    },
+    "processed": 10000,
+    "resolved": 10000,
+    "unresolved": 0,
+    "unstarted": 0,
+    "winRate": 60.92,
+    "length": {
+      "mean": 7.2798,
+      "median": 7,
+      "p05": 7,
+      "p90": 8,
+      "p95": 8,
+      "p99": 8,
+      "histogram": [
+        [
+          5,
+          3
+        ],
+        [
+          6,
+          366
+        ],
+        [
+          7,
+          6461
+        ],
+        [
+          8,
+          3170
+        ]
+      ]
+    },
+    "hp": {
+      "player": {
+        "mean": 11.29155,
+        "min": 0,
+        "max": 64
+      },
+      "enemy": {
+        "mean": 12.702,
+        "min": 0,
+        "max": 43.75
+      }
+    },
+    "combat": {
+      "player": {
+        "attempts": 133425,
+        "skipped": 19631,
+        "hits": 113794,
+        "crits": 7218,
+        "dodges": 0,
+        "bonus": 0,
+        "extra": 0,
+        "counters": 9408,
+        "stuns": 19777,
+        "armorIgnored": 0,
+        "damage": 2972980,
+        "prevented": 0,
+        "recovered": 0,
+        "effectiveArmor": 0,
+        "penetration": 227588,
+        "healing": 470921,
+        "reflected": 457125
+      },
+      "enemy": {
+        "attempts": 68056,
+        "skipped": 0,
+        "hits": 68056,
+        "crits": 0,
+        "dodges": 0,
+        "bonus": 0,
+        "extra": 0,
+        "counters": 0,
+        "stuns": 0,
+        "armorIgnored": 0,
+        "damage": 908005.5,
+        "prevented": 782935,
+        "recovered": 0,
+        "effectiveArmor": 918756,
+        "penetration": 0,
+        "healing": 0,
+        "reflected": 0
+      }
+    },
+    "effects": [
+      {
+        "id": "ogluszenie",
+        "side": "enemy",
+        "source": "enemy:crocodile",
+        "origin": "Przeciwnik: Krokodyl",
+        "activations": 19777,
+        "executed": 0,
+        "uses": {},
+        "changes": {},
+        "name": "Ogłuszenie",
+        "action": "skipAttack",
+        "trigger": "onHit"
+      },
+      {
+        "id": "moc-umarlych",
+        "side": "player",
+        "source": "item:bone-helmet",
+        "origin": "Przedmiot: Bone Helmet",
+        "activations": 6092,
+        "executed": 0,
+        "uses": {},
+        "changes": {
+          "maxHp": 18276
+        },
+        "name": "Moc umarłych",
+        "action": "maxHpGain",
+        "trigger": "onVictory"
+      },
+      {
+        "id": "zelazne-ciernie",
+        "side": "player",
+        "source": "item:chainmail",
+        "origin": "Przedmiot: Kolczuga",
+        "activations": 68056,
+        "executed": 0,
+        "uses": {},
+        "changes": {
+          "reflectAmount": 459378
+        },
+        "name": "Żelazne ciernie",
+        "action": "reflectFromArmor",
+        "trigger": "beforeReflect"
+      },
+      {
+        "id": "chciwosc",
+        "side": "player",
+        "source": "item:coin-purse",
+        "origin": "Przedmiot: Sakiewka",
+        "activations": 1175,
+        "executed": 0,
+        "uses": {},
+        "changes": {
+          "rewardMultiplier": 1175
+        },
+        "name": "Chciwość",
+        "action": "scaleReward",
+        "trigger": "onVictory"
+      },
+      {
+        "id": "szal-bojowy",
+        "side": "player",
+        "source": "item:dagger",
+        "origin": "Przedmiot: Berserkerski sztylet",
+        "activations": 7218,
+        "executed": 0,
+        "uses": {
+          "added": 5113,
+          "battleEnded": 5113,
+          "stacked": 2105
+        },
+        "changes": {
+          "stat:speed:added": 511.3,
+          "stat:speed:battleEnded": 721.8,
+          "stat:speed:stacked": 210.5
+        },
+        "name": "Szał bojowy",
+        "action": "stat",
+        "trigger": "onCrit"
+      },
+      {
+        "id": "kontratak",
+        "side": "player",
+        "source": "item:shield",
+        "origin": "Przedmiot: Tarcza",
+        "activations": 9553,
+        "executed": 9408,
+        "uses": {},
+        "changes": {},
+        "name": "Kontratak",
+        "action": "extraAttack",
+        "trigger": "onDamaged"
+      },
+      {
+        "id": "krwawy-trans",
+        "side": "player",
+        "source": "skill:berserk/krwawy-trans",
+        "origin": "Umiejętność: Krwawy trans",
+        "activations": 7218,
+        "executed": 0,
+        "uses": {},
+        "changes": {
+          "hp": 36090
+        },
+        "name": "Krwawy trans",
+        "action": "heal",
+        "trigger": "onCrit"
+      },
+      {
+        "id": "pogarda-dla-bolu",
+        "side": "player",
+        "source": "skill:berserk/pogarda-dla-bolu",
+        "origin": "Umiejętność: Pogarda dla bólu",
+        "activations": 64148,
+        "executed": 0,
+        "uses": {
+          "added": 10000,
+          "battleEnded": 10000,
+          "stacked": 54148
+        },
+        "changes": {
+          "stat:dmg:added": 10000,
+          "stat:dmg:battleEnded": 64148,
+          "stat:dmg:stacked": 54148
+        },
+        "name": "Pogarda dla bólu",
+        "action": "stat",
+        "trigger": "onDamaged"
+      }
+    ],
+    "rewards": {
+      "reward": 167141,
+      "purse": 24368,
+      "exp": 304600,
+      "maxHpGain": 18276,
+      "levelGain": 6092,
+      "skillPoints": 6092,
+      "permanentLayers": 0
+    },
+    "events": 2209373,
+    "attacks": 181850,
+    "anomalies": {},
+    "trace": {
+      "index": 17,
+      "seed": 12361,
+      "outcome": "win",
+      "events": [
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onBattleStart"
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onBattleStart"
+        },
+        {
+          "type": "turn",
+          "turn": 1
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onTurnStart"
+        },
+        {
+          "type": "strike",
+          "side": "player",
+          "kind": "regular"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeIncomingAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "afterAttackRoll",
+          "critical": false,
+          "dodged": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeAttackDamage",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          },
+          "critical": false
+        },
+        {
+          "type": "hit",
+          "side": "player",
+          "damage": 19,
+          "critical": false,
+          "raw": 19,
+          "armor": 0,
+          "penetration": 2,
+          "ignoredArmor": false,
+          "effectiveArmor": 0,
+          "prevented": 0,
+          "recovered": 0
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onDamaged",
+          "damage": 19,
+          "critical": false,
+          "hit": true,
+          "lethal": false,
+          "currentHp": 291,
+          "previousHp": 310
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHit",
+          "damage": 19,
+          "critical": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeHitHeal",
+          "healing": {
+            "amount": 3.5
+          }
+        },
+        {
+          "type": "heal",
+          "side": "player",
+          "amount": 3.5,
+          "kind": "hit"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHeal",
+          "healed": 3.5
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeReflect",
+          "reflection": {
+            "amount": 0,
+            "multiplier": 1
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onTurnEnd"
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onTurnStart"
+        },
+        {
+          "type": "strike",
+          "side": "enemy",
+          "kind": "regular"
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeIncomingAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "afterAttackRoll",
+          "critical": false,
+          "dodged": false
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeAttackDamage",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          },
+          "critical": false
+        },
+        {
+          "type": "hit",
+          "side": "enemy",
+          "damage": 13.5,
+          "critical": false,
+          "raw": 27,
+          "armor": 13.5,
+          "penetration": 0,
+          "ignoredArmor": false,
+          "effectiveArmor": 13.5,
+          "prevented": 13.5,
+          "recovered": 0
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onDamaged",
+          "damage": 13.5,
+          "critical": false,
+          "hit": true,
+          "lethal": false,
+          "currentHp": 45,
+          "previousHp": 58.5
+        },
+        {
+          "type": "layer",
+          "side": "player",
+          "target": "player",
+          "source": "skill:berserk/pogarda-dla-bolu",
+          "origin": "Umiejętność: Pogarda dla bólu",
+          "id": "pogarda-dla-bolu",
+          "stat": "dmg",
+          "value": 1,
+          "permanent": false,
+          "count": 1,
+          "reason": "added"
+        },
+        {
+          "type": "effect",
+          "id": "pogarda-dla-bolu",
+          "name": "Pogarda dla bólu",
+          "action": "stat",
+          "trigger": "onDamaged",
+          "side": "player",
+          "source": "skill:berserk/pogarda-dla-bolu",
+          "origin": "Umiejętność: Pogarda dla bólu",
+          "target": "player",
+          "changes": {
+            "hp": 0,
+            "maxHp": 0,
+            "gold": 0
+          }
+        },
+        {
+          "type": "effect",
+          "id": "kontratak",
+          "name": "Kontratak",
+          "action": "extraAttack",
+          "trigger": "onDamaged",
+          "side": "player",
+          "source": "item:shield",
+          "origin": "Przedmiot: Tarcza",
+          "target": "player",
+          "changes": {
+            "hp": 0,
+            "maxHp": 0,
+            "gold": 0
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onHit",
+          "damage": 13.5,
+          "critical": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeReflect",
+          "reflection": {
+            "amount": 0,
+            "multiplier": 1
+          }
+        },
+        {
+          "type": "effect",
+          "id": "zelazne-ciernie",
+          "name": "Żelazne ciernie",
+          "action": "reflectFromArmor",
+          "trigger": "beforeReflect",
+          "side": "player",
+          "source": "item:chainmail",
+          "origin": "Przedmiot: Kolczuga",
+          "target": "player",
+          "changes": {
+            "hp": 0,
+            "maxHp": 0,
+            "gold": 0,
+            "reflectAmount": 6.75
+          }
+        },
+        {
+          "type": "reflect",
+          "side": "player",
+          "amount": 6.75
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onDamaged",
+          "damage": 6.75,
+          "critical": false,
+          "hit": false,
+          "lethal": false,
+          "currentHp": 284.25,
+          "previousHp": 291
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "checkKill",
+          "source": "player"
+        },
+        {
+          "type": "strike",
+          "side": "player",
+          "kind": "counter",
+          "source": {
+            "id": "kontratak",
+            "name": "Kontratak",
+            "action": "extraAttack",
+            "trigger": "onDamaged",
+            "side": "player",
+            "source": "item:shield",
+            "origin": "Przedmiot: Tarcza"
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeIncomingAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "afterAttackRoll",
+          "critical": false,
+          "dodged": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeAttackDamage",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          },
+          "critical": false
+        },
+        {
+          "type": "hit",
+          "side": "player",
+          "damage": 20,
+          "critical": false,
+          "raw": 20,
+          "armor": 0,
+          "penetration": 2,
+          "ignoredArmor": false,
+          "effectiveArmor": 0,
+          "prevented": 0,
+          "recovered": 0
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onDamaged",
+          "damage": 20,
+          "critical": false,
+          "hit": true,
+          "lethal": false,
+          "currentHp": 264.25,
+          "previousHp": 284.25
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHit",
+          "damage": 20,
+          "critical": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeHitHeal",
+          "healing": {
+            "amount": 3.5
+          }
+        },
+        {
+          "type": "heal",
+          "side": "player",
+          "amount": 3.5,
+          "kind": "hit"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHeal",
+          "healed": 3.5
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeReflect",
+          "reflection": {
+            "amount": 0,
+            "multiplier": 1
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onTurnEnd"
+        },
+        {
+          "type": "turn",
+          "turn": 2
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onTurnStart"
+        },
+        {
+          "type": "strike",
+          "side": "player",
+          "kind": "regular"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeIncomingAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "afterAttackRoll",
+          "critical": false,
+          "dodged": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeAttackDamage",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          },
+          "critical": false
+        },
+        {
+          "type": "hit",
+          "side": "player",
+          "damage": 20,
+          "critical": false,
+          "raw": 20,
+          "armor": 0,
+          "penetration": 2,
+          "ignoredArmor": false,
+          "effectiveArmor": 0,
+          "prevented": 0,
+          "recovered": 0
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onDamaged",
+          "damage": 20,
+          "critical": false,
+          "hit": true,
+          "lethal": false,
+          "currentHp": 244.25,
+          "previousHp": 264.25
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHit",
+          "damage": 20,
+          "critical": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeHitHeal",
+          "healing": {
+            "amount": 3.5
+          }
+        },
+        {
+          "type": "heal",
+          "side": "player",
+          "amount": 3.5,
+          "kind": "hit"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHeal",
+          "healed": 3.5
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeReflect",
+          "reflection": {
+            "amount": 0,
+            "multiplier": 1
+          }
+        },
+        {
+          "type": "strike",
+          "side": "player",
+          "kind": "regular"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeIncomingAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "afterAttackRoll",
+          "critical": false,
+          "dodged": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeAttackDamage",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          },
+          "critical": false
+        },
+        {
+          "type": "hit",
+          "side": "player",
+          "damage": 20,
+          "critical": false,
+          "raw": 20,
+          "armor": 0,
+          "penetration": 2,
+          "ignoredArmor": false,
+          "effectiveArmor": 0,
+          "prevented": 0,
+          "recovered": 0
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onDamaged",
+          "damage": 20,
+          "critical": false,
+          "hit": true,
+          "lethal": false,
+          "currentHp": 224.25,
+          "previousHp": 244.25
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHit",
+          "damage": 20,
+          "critical": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeHitHeal",
+          "healing": {
+            "amount": 3.5
+          }
+        },
+        {
+          "type": "heal",
+          "side": "player",
+          "amount": 3.5,
+          "kind": "hit"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHeal",
+          "healed": 3.5
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeReflect",
+          "reflection": {
+            "amount": 0,
+            "multiplier": 1
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onTurnEnd"
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onTurnStart"
+        },
+        {
+          "type": "strike",
+          "side": "enemy",
+          "kind": "regular"
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeIncomingAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "afterAttackRoll",
+          "critical": false,
+          "dodged": false
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeAttackDamage",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          },
+          "critical": false
+        },
+        {
+          "type": "hit",
+          "side": "enemy",
+          "damage": 13.5,
+          "critical": false,
+          "raw": 27,
+          "armor": 13.5,
+          "penetration": 0,
+          "ignoredArmor": false,
+          "effectiveArmor": 13.5,
+          "prevented": 13.5,
+          "recovered": 0
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onDamaged",
+          "damage": 13.5,
+          "critical": false,
+          "hit": true,
+          "lethal": false,
+          "currentHp": 42,
+          "previousHp": 55.5
+        },
+        {
+          "type": "layer",
+          "side": "player",
+          "target": "player",
+          "source": "skill:berserk/pogarda-dla-bolu",
+          "origin": "Umiejętność: Pogarda dla bólu",
+          "id": "pogarda-dla-bolu",
+          "stat": "dmg",
+          "value": 1,
+          "permanent": false,
+          "count": 2,
+          "reason": "stacked"
+        },
+        {
+          "type": "effect",
+          "id": "pogarda-dla-bolu",
+          "name": "Pogarda dla bólu",
+          "action": "stat",
+          "trigger": "onDamaged",
+          "side": "player",
+          "source": "skill:berserk/pogarda-dla-bolu",
+          "origin": "Umiejętność: Pogarda dla bólu",
+          "target": "player",
+          "changes": {
+            "hp": 0,
+            "maxHp": 0,
+            "gold": 0
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onHit",
+          "damage": 13.5,
+          "critical": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeReflect",
+          "reflection": {
+            "amount": 0,
+            "multiplier": 1
+          }
+        },
+        {
+          "type": "effect",
+          "id": "zelazne-ciernie",
+          "name": "Żelazne ciernie",
+          "action": "reflectFromArmor",
+          "trigger": "beforeReflect",
+          "side": "player",
+          "source": "item:chainmail",
+          "origin": "Przedmiot: Kolczuga",
+          "target": "player",
+          "changes": {
+            "hp": 0,
+            "maxHp": 0,
+            "gold": 0,
+            "reflectAmount": 6.75
+          }
+        },
+        {
+          "type": "reflect",
+          "side": "player",
+          "amount": 6.75
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onDamaged",
+          "damage": 6.75,
+          "critical": false,
+          "hit": false,
+          "lethal": false,
+          "currentHp": 217.5,
+          "previousHp": 224.25
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "checkKill",
+          "source": "player"
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onTurnEnd"
+        },
+        {
+          "type": "turn",
+          "turn": 3
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onTurnStart"
+        },
+        {
+          "type": "strike",
+          "side": "player",
+          "kind": "regular"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeIncomingAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "afterAttackRoll",
+          "critical": false,
+          "dodged": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeAttackDamage",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          },
+          "critical": false
+        },
+        {
+          "type": "hit",
+          "side": "player",
+          "damage": 21,
+          "critical": false,
+          "raw": 21,
+          "armor": 0,
+          "penetration": 2,
+          "ignoredArmor": false,
+          "effectiveArmor": 0,
+          "prevented": 0,
+          "recovered": 0
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onDamaged",
+          "damage": 21,
+          "critical": false,
+          "hit": true,
+          "lethal": false,
+          "currentHp": 196.5,
+          "previousHp": 217.5
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHit",
+          "damage": 21,
+          "critical": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeHitHeal",
+          "healing": {
+            "amount": 3.5
+          }
+        },
+        {
+          "type": "heal",
+          "side": "player",
+          "amount": 3.5,
+          "kind": "hit"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHeal",
+          "healed": 3.5
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeReflect",
+          "reflection": {
+            "amount": 0,
+            "multiplier": 1
+          }
+        },
+        {
+          "type": "strike",
+          "side": "player",
+          "kind": "regular"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeIncomingAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "afterAttackRoll",
+          "critical": false,
+          "dodged": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeAttackDamage",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          },
+          "critical": false
+        },
+        {
+          "type": "hit",
+          "side": "player",
+          "damage": 21,
+          "critical": false,
+          "raw": 21,
+          "armor": 0,
+          "penetration": 2,
+          "ignoredArmor": false,
+          "effectiveArmor": 0,
+          "prevented": 0,
+          "recovered": 0
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onDamaged",
+          "damage": 21,
+          "critical": false,
+          "hit": true,
+          "lethal": false,
+          "currentHp": 175.5,
+          "previousHp": 196.5
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHit",
+          "damage": 21,
+          "critical": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeHitHeal",
+          "healing": {
+            "amount": 3.5
+          }
+        },
+        {
+          "type": "heal",
+          "side": "player",
+          "amount": 3.5,
+          "kind": "hit"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHeal",
+          "healed": 3.5
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeReflect",
+          "reflection": {
+            "amount": 0,
+            "multiplier": 1
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onTurnEnd"
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onTurnStart"
+        },
+        {
+          "type": "strike",
+          "side": "enemy",
+          "kind": "regular"
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeIncomingAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "afterAttackRoll",
+          "critical": false,
+          "dodged": false
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeAttackDamage",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          },
+          "critical": false
+        },
+        {
+          "type": "hit",
+          "side": "enemy",
+          "damage": 13.5,
+          "critical": false,
+          "raw": 27,
+          "armor": 13.5,
+          "penetration": 0,
+          "ignoredArmor": false,
+          "effectiveArmor": 13.5,
+          "prevented": 13.5,
+          "recovered": 0
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onDamaged",
+          "damage": 13.5,
+          "critical": false,
+          "hit": true,
+          "lethal": false,
+          "currentHp": 35.5,
+          "previousHp": 49
+        },
+        {
+          "type": "layer",
+          "side": "player",
+          "target": "player",
+          "source": "skill:berserk/pogarda-dla-bolu",
+          "origin": "Umiejętność: Pogarda dla bólu",
+          "id": "pogarda-dla-bolu",
+          "stat": "dmg",
+          "value": 1,
+          "permanent": false,
+          "count": 3,
+          "reason": "stacked"
+        },
+        {
+          "type": "effect",
+          "id": "pogarda-dla-bolu",
+          "name": "Pogarda dla bólu",
+          "action": "stat",
+          "trigger": "onDamaged",
+          "side": "player",
+          "source": "skill:berserk/pogarda-dla-bolu",
+          "origin": "Umiejętność: Pogarda dla bólu",
+          "target": "player",
+          "changes": {
+            "hp": 0,
+            "maxHp": 0,
+            "gold": 0
+          }
+        },
+        {
+          "type": "effect",
+          "id": "kontratak",
+          "name": "Kontratak",
+          "action": "extraAttack",
+          "trigger": "onDamaged",
+          "side": "player",
+          "source": "item:shield",
+          "origin": "Przedmiot: Tarcza",
+          "target": "player",
+          "changes": {
+            "hp": 0,
+            "maxHp": 0,
+            "gold": 0
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onHit",
+          "damage": 13.5,
+          "critical": false
+        },
+        {
+          "type": "effect",
+          "id": "ogluszenie",
+          "name": "Ogłuszenie",
+          "action": "skipAttack",
+          "trigger": "onHit",
+          "side": "enemy",
+          "source": "enemy:crocodile",
+          "origin": "Przeciwnik: Krokodyl",
+          "target": "player",
+          "changes": {
+            "hp": 0,
+            "maxHp": 0,
+            "gold": 0
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeReflect",
+          "reflection": {
+            "amount": 0,
+            "multiplier": 1
+          }
+        },
+        {
+          "type": "effect",
+          "id": "zelazne-ciernie",
+          "name": "Żelazne ciernie",
+          "action": "reflectFromArmor",
+          "trigger": "beforeReflect",
+          "side": "player",
+          "source": "item:chainmail",
+          "origin": "Przedmiot: Kolczuga",
+          "target": "player",
+          "changes": {
+            "hp": 0,
+            "maxHp": 0,
+            "gold": 0,
+            "reflectAmount": 6.75
+          }
+        },
+        {
+          "type": "reflect",
+          "side": "player",
+          "amount": 6.75
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onDamaged",
+          "damage": 6.75,
+          "critical": false,
+          "hit": false,
+          "lethal": false,
+          "currentHp": 168.75,
+          "previousHp": 175.5
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "checkKill",
+          "source": "player"
+        },
+        {
+          "type": "strike",
+          "side": "player",
+          "kind": "counter",
+          "source": {
+            "id": "kontratak",
+            "name": "Kontratak",
+            "action": "extraAttack",
+            "trigger": "onDamaged",
+            "side": "player",
+            "source": "item:shield",
+            "origin": "Przedmiot: Tarcza"
+          }
+        },
+        {
+          "type": "skip",
+          "side": "player"
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onTurnEnd"
+        },
+        {
+          "type": "turn",
+          "turn": 4
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onTurnStart"
+        },
+        {
+          "type": "strike",
+          "side": "player",
+          "kind": "regular"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeIncomingAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "afterAttackRoll",
+          "critical": false,
+          "dodged": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeAttackDamage",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          },
+          "critical": false
+        },
+        {
+          "type": "hit",
+          "side": "player",
+          "damage": 22,
+          "critical": false,
+          "raw": 22,
+          "armor": 0,
+          "penetration": 2,
+          "ignoredArmor": false,
+          "effectiveArmor": 0,
+          "prevented": 0,
+          "recovered": 0
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onDamaged",
+          "damage": 22,
+          "critical": false,
+          "hit": true,
+          "lethal": false,
+          "currentHp": 146.75,
+          "previousHp": 168.75
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHit",
+          "damage": 22,
+          "critical": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeHitHeal",
+          "healing": {
+            "amount": 3.5
+          }
+        },
+        {
+          "type": "heal",
+          "side": "player",
+          "amount": 3.5,
+          "kind": "hit"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHeal",
+          "healed": 3.5
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeReflect",
+          "reflection": {
+            "amount": 0,
+            "multiplier": 1
+          }
+        },
+        {
+          "type": "strike",
+          "side": "player",
+          "kind": "regular"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeIncomingAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "afterAttackRoll",
+          "critical": false,
+          "dodged": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeAttackDamage",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          },
+          "critical": false
+        },
+        {
+          "type": "hit",
+          "side": "player",
+          "damage": 22,
+          "critical": false,
+          "raw": 22,
+          "armor": 0,
+          "penetration": 2,
+          "ignoredArmor": false,
+          "effectiveArmor": 0,
+          "prevented": 0,
+          "recovered": 0
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onDamaged",
+          "damage": 22,
+          "critical": false,
+          "hit": true,
+          "lethal": false,
+          "currentHp": 124.75,
+          "previousHp": 146.75
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHit",
+          "damage": 22,
+          "critical": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeHitHeal",
+          "healing": {
+            "amount": 3.5
+          }
+        },
+        {
+          "type": "heal",
+          "side": "player",
+          "amount": 3.5,
+          "kind": "hit"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHeal",
+          "healed": 3.5
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeReflect",
+          "reflection": {
+            "amount": 0,
+            "multiplier": 1
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onTurnEnd"
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onTurnStart"
+        },
+        {
+          "type": "strike",
+          "side": "enemy",
+          "kind": "regular"
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeIncomingAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "afterAttackRoll",
+          "critical": false,
+          "dodged": false
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeAttackDamage",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          },
+          "critical": false
+        },
+        {
+          "type": "hit",
+          "side": "enemy",
+          "damage": 13.5,
+          "critical": false,
+          "raw": 27,
+          "armor": 13.5,
+          "penetration": 0,
+          "ignoredArmor": false,
+          "effectiveArmor": 13.5,
+          "prevented": 13.5,
+          "recovered": 0
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onDamaged",
+          "damage": 13.5,
+          "critical": false,
+          "hit": true,
+          "lethal": false,
+          "currentHp": 29,
+          "previousHp": 42.5
+        },
+        {
+          "type": "layer",
+          "side": "player",
+          "target": "player",
+          "source": "skill:berserk/pogarda-dla-bolu",
+          "origin": "Umiejętność: Pogarda dla bólu",
+          "id": "pogarda-dla-bolu",
+          "stat": "dmg",
+          "value": 1,
+          "permanent": false,
+          "count": 4,
+          "reason": "stacked"
+        },
+        {
+          "type": "effect",
+          "id": "pogarda-dla-bolu",
+          "name": "Pogarda dla bólu",
+          "action": "stat",
+          "trigger": "onDamaged",
+          "side": "player",
+          "source": "skill:berserk/pogarda-dla-bolu",
+          "origin": "Umiejętność: Pogarda dla bólu",
+          "target": "player",
+          "changes": {
+            "hp": 0,
+            "maxHp": 0,
+            "gold": 0
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onHit",
+          "damage": 13.5,
+          "critical": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeReflect",
+          "reflection": {
+            "amount": 0,
+            "multiplier": 1
+          }
+        },
+        {
+          "type": "effect",
+          "id": "zelazne-ciernie",
+          "name": "Żelazne ciernie",
+          "action": "reflectFromArmor",
+          "trigger": "beforeReflect",
+          "side": "player",
+          "source": "item:chainmail",
+          "origin": "Przedmiot: Kolczuga",
+          "target": "player",
+          "changes": {
+            "hp": 0,
+            "maxHp": 0,
+            "gold": 0,
+            "reflectAmount": 6.75
+          }
+        },
+        {
+          "type": "reflect",
+          "side": "player",
+          "amount": 6.75
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onDamaged",
+          "damage": 6.75,
+          "critical": false,
+          "hit": false,
+          "lethal": false,
+          "currentHp": 118,
+          "previousHp": 124.75
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "checkKill",
+          "source": "player"
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onTurnEnd"
+        },
+        {
+          "type": "turn",
+          "turn": 5
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onTurnStart"
+        },
+        {
+          "type": "strike",
+          "side": "player",
+          "kind": "regular"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeIncomingAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "afterAttackRoll",
+          "critical": false,
+          "dodged": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeAttackDamage",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          },
+          "critical": false
+        },
+        {
+          "type": "hit",
+          "side": "player",
+          "damage": 23,
+          "critical": false,
+          "raw": 23,
+          "armor": 0,
+          "penetration": 2,
+          "ignoredArmor": false,
+          "effectiveArmor": 0,
+          "prevented": 0,
+          "recovered": 0
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onDamaged",
+          "damage": 23,
+          "critical": false,
+          "hit": true,
+          "lethal": false,
+          "currentHp": 95,
+          "previousHp": 118
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHit",
+          "damage": 23,
+          "critical": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeHitHeal",
+          "healing": {
+            "amount": 3.5
+          }
+        },
+        {
+          "type": "heal",
+          "side": "player",
+          "amount": 3.5,
+          "kind": "hit"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHeal",
+          "healed": 3.5
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeReflect",
+          "reflection": {
+            "amount": 0,
+            "multiplier": 1
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onTurnEnd"
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onTurnStart"
+        },
+        {
+          "type": "strike",
+          "side": "enemy",
+          "kind": "regular"
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeIncomingAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "afterAttackRoll",
+          "critical": false,
+          "dodged": false
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeAttackDamage",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          },
+          "critical": false
+        },
+        {
+          "type": "hit",
+          "side": "enemy",
+          "damage": 13.5,
+          "critical": false,
+          "raw": 27,
+          "armor": 13.5,
+          "penetration": 0,
+          "ignoredArmor": false,
+          "effectiveArmor": 13.5,
+          "prevented": 13.5,
+          "recovered": 0
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onDamaged",
+          "damage": 13.5,
+          "critical": false,
+          "hit": true,
+          "lethal": false,
+          "currentHp": 19,
+          "previousHp": 32.5
+        },
+        {
+          "type": "layer",
+          "side": "player",
+          "target": "player",
+          "source": "skill:berserk/pogarda-dla-bolu",
+          "origin": "Umiejętność: Pogarda dla bólu",
+          "id": "pogarda-dla-bolu",
+          "stat": "dmg",
+          "value": 1,
+          "permanent": false,
+          "count": 5,
+          "reason": "stacked"
+        },
+        {
+          "type": "effect",
+          "id": "pogarda-dla-bolu",
+          "name": "Pogarda dla bólu",
+          "action": "stat",
+          "trigger": "onDamaged",
+          "side": "player",
+          "source": "skill:berserk/pogarda-dla-bolu",
+          "origin": "Umiejętność: Pogarda dla bólu",
+          "target": "player",
+          "changes": {
+            "hp": 0,
+            "maxHp": 0,
+            "gold": 0
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onHit",
+          "damage": 13.5,
+          "critical": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeReflect",
+          "reflection": {
+            "amount": 0,
+            "multiplier": 1
+          }
+        },
+        {
+          "type": "effect",
+          "id": "zelazne-ciernie",
+          "name": "Żelazne ciernie",
+          "action": "reflectFromArmor",
+          "trigger": "beforeReflect",
+          "side": "player",
+          "source": "item:chainmail",
+          "origin": "Przedmiot: Kolczuga",
+          "target": "player",
+          "changes": {
+            "hp": 0,
+            "maxHp": 0,
+            "gold": 0,
+            "reflectAmount": 6.75
+          }
+        },
+        {
+          "type": "reflect",
+          "side": "player",
+          "amount": 6.75
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onDamaged",
+          "damage": 6.75,
+          "critical": false,
+          "hit": false,
+          "lethal": false,
+          "currentHp": 88.25,
+          "previousHp": 95
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "checkKill",
+          "source": "player"
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onTurnEnd"
+        },
+        {
+          "type": "turn",
+          "turn": 6
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onTurnStart"
+        },
+        {
+          "type": "strike",
+          "side": "player",
+          "kind": "regular"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeIncomingAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "afterAttackRoll",
+          "critical": false,
+          "dodged": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeAttackDamage",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          },
+          "critical": false
+        },
+        {
+          "type": "hit",
+          "side": "player",
+          "damage": 24,
+          "critical": false,
+          "raw": 24,
+          "armor": 0,
+          "penetration": 2,
+          "ignoredArmor": false,
+          "effectiveArmor": 0,
+          "prevented": 0,
+          "recovered": 0
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onDamaged",
+          "damage": 24,
+          "critical": false,
+          "hit": true,
+          "lethal": false,
+          "currentHp": 64.25,
+          "previousHp": 88.25
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHit",
+          "damage": 24,
+          "critical": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeHitHeal",
+          "healing": {
+            "amount": 3.5
+          }
+        },
+        {
+          "type": "heal",
+          "side": "player",
+          "amount": 3.5,
+          "kind": "hit"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHeal",
+          "healed": 3.5
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeReflect",
+          "reflection": {
+            "amount": 0,
+            "multiplier": 1
+          }
+        },
+        {
+          "type": "strike",
+          "side": "player",
+          "kind": "regular"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeIncomingAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "afterAttackRoll",
+          "critical": false,
+          "dodged": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeAttackDamage",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          },
+          "critical": false
+        },
+        {
+          "type": "hit",
+          "side": "player",
+          "damage": 24,
+          "critical": false,
+          "raw": 24,
+          "armor": 0,
+          "penetration": 2,
+          "ignoredArmor": false,
+          "effectiveArmor": 0,
+          "prevented": 0,
+          "recovered": 0
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onDamaged",
+          "damage": 24,
+          "critical": false,
+          "hit": true,
+          "lethal": false,
+          "currentHp": 40.25,
+          "previousHp": 64.25
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHit",
+          "damage": 24,
+          "critical": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeHitHeal",
+          "healing": {
+            "amount": 3.5
+          }
+        },
+        {
+          "type": "heal",
+          "side": "player",
+          "amount": 3.5,
+          "kind": "hit"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHeal",
+          "healed": 3.5
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeReflect",
+          "reflection": {
+            "amount": 0,
+            "multiplier": 1
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onTurnEnd"
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onTurnStart"
+        },
+        {
+          "type": "strike",
+          "side": "enemy",
+          "kind": "regular"
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeIncomingAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "afterAttackRoll",
+          "critical": false,
+          "dodged": false
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeAttackDamage",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          },
+          "critical": false
+        },
+        {
+          "type": "hit",
+          "side": "enemy",
+          "damage": 13.5,
+          "critical": false,
+          "raw": 27,
+          "armor": 13.5,
+          "penetration": 0,
+          "ignoredArmor": false,
+          "effectiveArmor": 13.5,
+          "prevented": 12.5,
+          "recovered": 0
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onDamaged",
+          "damage": 13.5,
+          "critical": false,
+          "hit": true,
+          "lethal": false,
+          "currentHp": 12.5,
+          "previousHp": 26
+        },
+        {
+          "type": "layer",
+          "side": "player",
+          "target": "player",
+          "source": "skill:berserk/pogarda-dla-bolu",
+          "origin": "Umiejętność: Pogarda dla bólu",
+          "id": "pogarda-dla-bolu",
+          "stat": "dmg",
+          "value": 1,
+          "permanent": false,
+          "count": 6,
+          "reason": "stacked"
+        },
+        {
+          "type": "effect",
+          "id": "pogarda-dla-bolu",
+          "name": "Pogarda dla bólu",
+          "action": "stat",
+          "trigger": "onDamaged",
+          "side": "player",
+          "source": "skill:berserk/pogarda-dla-bolu",
+          "origin": "Umiejętność: Pogarda dla bólu",
+          "target": "player",
+          "changes": {
+            "hp": 0,
+            "maxHp": 0,
+            "gold": 0
+          }
+        },
+        {
+          "type": "effect",
+          "id": "kontratak",
+          "name": "Kontratak",
+          "action": "extraAttack",
+          "trigger": "onDamaged",
+          "side": "player",
+          "source": "item:shield",
+          "origin": "Przedmiot: Tarcza",
+          "target": "player",
+          "changes": {
+            "hp": 0,
+            "maxHp": 0,
+            "gold": 0
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onHit",
+          "damage": 13.5,
+          "critical": false
+        },
+        {
+          "type": "effect",
+          "id": "ogluszenie",
+          "name": "Ogłuszenie",
+          "action": "skipAttack",
+          "trigger": "onHit",
+          "side": "enemy",
+          "source": "enemy:crocodile",
+          "origin": "Przeciwnik: Krokodyl",
+          "target": "player",
+          "changes": {
+            "hp": 0,
+            "maxHp": 0,
+            "gold": 0
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeReflect",
+          "reflection": {
+            "amount": 0,
+            "multiplier": 1
+          }
+        },
+        {
+          "type": "effect",
+          "id": "zelazne-ciernie",
+          "name": "Żelazne ciernie",
+          "action": "reflectFromArmor",
+          "trigger": "beforeReflect",
+          "side": "player",
+          "source": "item:chainmail",
+          "origin": "Przedmiot: Kolczuga",
+          "target": "player",
+          "changes": {
+            "hp": 0,
+            "maxHp": 0,
+            "gold": 0,
+            "reflectAmount": 6.75
+          }
+        },
+        {
+          "type": "reflect",
+          "side": "player",
+          "amount": 6.75
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onDamaged",
+          "damage": 6.75,
+          "critical": false,
+          "hit": false,
+          "lethal": false,
+          "currentHp": 33.5,
+          "previousHp": 40.25
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "checkKill",
+          "source": "player"
+        },
+        {
+          "type": "strike",
+          "side": "player",
+          "kind": "counter",
+          "source": {
+            "id": "kontratak",
+            "name": "Kontratak",
+            "action": "extraAttack",
+            "trigger": "onDamaged",
+            "side": "player",
+            "source": "item:shield",
+            "origin": "Przedmiot: Tarcza"
+          }
+        },
+        {
+          "type": "skip",
+          "side": "player"
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onTurnEnd"
+        },
+        {
+          "type": "turn",
+          "turn": 7
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onTurnStart"
+        },
+        {
+          "type": "strike",
+          "side": "player",
+          "kind": "regular"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeIncomingAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "afterAttackRoll",
+          "critical": false,
+          "dodged": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeAttackDamage",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          },
+          "critical": false
+        },
+        {
+          "type": "hit",
+          "side": "player",
+          "damage": 25,
+          "critical": false,
+          "raw": 25,
+          "armor": 0,
+          "penetration": 2,
+          "ignoredArmor": false,
+          "effectiveArmor": 0,
+          "prevented": 0,
+          "recovered": 0
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onDamaged",
+          "damage": 25,
+          "critical": false,
+          "hit": true,
+          "lethal": false,
+          "currentHp": 8.5,
+          "previousHp": 33.5
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHit",
+          "damage": 25,
+          "critical": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeHitHeal",
+          "healing": {
+            "amount": 3.5
+          }
+        },
+        {
+          "type": "heal",
+          "side": "player",
+          "amount": 3.5,
+          "kind": "hit"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHeal",
+          "healed": 3.5
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeReflect",
+          "reflection": {
+            "amount": 0,
+            "multiplier": 1
+          }
+        },
+        {
+          "type": "strike",
+          "side": "player",
+          "kind": "regular"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeIncomingAttack",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          }
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "afterAttackRoll",
+          "critical": false,
+          "dodged": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeAttackDamage",
+          "attack": {
+            "multiplier": 1,
+            "hitMultiplier": 1,
+            "ignoreArmor": false,
+            "dodged": false
+          },
+          "critical": false
+        },
+        {
+          "type": "hit",
+          "side": "player",
+          "damage": 8.5,
+          "critical": false,
+          "raw": 25,
+          "armor": 0,
+          "penetration": 2,
+          "ignoredArmor": false,
+          "effectiveArmor": 0,
+          "prevented": 0,
+          "recovered": 0
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onDamaged",
+          "damage": 8.5,
+          "critical": false,
+          "hit": true,
+          "lethal": true,
+          "currentHp": 0,
+          "previousHp": 8.5
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHit",
+          "damage": 8.5,
+          "critical": false
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "beforeHitHeal",
+          "healing": {
+            "amount": 3.5
+          }
+        },
+        {
+          "type": "heal",
+          "side": "player",
+          "amount": 3.5,
+          "kind": "hit"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHeal",
+          "healed": 3.5
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "beforeReflect",
+          "reflection": {
+            "amount": 0,
+            "multiplier": 1
+          }
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "checkKill",
+          "source": "player"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onKill",
+          "target": "enemy"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onTurnEnd"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onVictory"
+        },
+        {
+          "type": "effect",
+          "id": "moc-umarlych",
+          "name": "Moc umarłych",
+          "action": "maxHpGain",
+          "trigger": "onVictory",
+          "side": "player",
+          "source": "item:bone-helmet",
+          "origin": "Przedmiot: Bone Helmet",
+          "target": "player",
+          "changes": {
+            "hp": 0,
+            "maxHp": 3,
+            "gold": 0
+          }
+        },
+        {
+          "type": "heal",
+          "side": "player",
+          "amount": 6,
+          "kind": "regeneration"
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onHeal",
+          "healed": 6
+        },
+        {
+          "type": "event",
+          "side": "player",
+          "trigger": "onBattleEnd"
+        },
+        {
+          "type": "event",
+          "side": "enemy",
+          "trigger": "onBattleEnd"
+        },
+        {
+          "type": "layer",
+          "side": "player",
+          "target": "player",
+          "source": "skill:berserk/pogarda-dla-bolu",
+          "origin": "Umiejętność: Pogarda dla bólu",
+          "id": "pogarda-dla-bolu",
+          "stat": "dmg",
+          "value": 6,
+          "permanent": false,
+          "count": 6,
+          "reason": "battleEnded"
+        },
+        {
+          "type": "finish",
+          "outcome": "win",
+          "turns": 7,
+          "hp": 25.5,
+          "enemyHp": 0,
+          "dealt": 310,
+          "received": 81,
+          "crits": 0,
+          "hits": 13,
+          "enemyHits": 6,
+          "reward": 23,
+          "purse": 4,
+          "healed": 6,
+          "exp": 50,
+          "enemyAttempts": 6
+        }
+      ],
+      "omitted": 0,
+      "state": {
+        "hp": 25.5,
+        "enemyHp": 0,
+        "max": 141,
+        "enemy": {
+          "id": "crocodile",
+          "name": "Krokodyl",
+          "icon": "🐊",
+          "art": "boar",
+          "image": "enemies/crocodile.png",
+          "category": 3,
+          "hp": 310,
+          "damage": 27,
+          "armor": 0,
+          "gold": 19,
+          "xpBonus": 0,
+          "skill": "none",
+          "locationId": "arena",
+          "ability": ""
+        },
+        "dead": false,
+        "wins": 1,
+        "phase": "result",
+        "exp": 30,
+        "level": 5,
+        "skillPoints": 1,
+        "gold": 43,
+        "goldCarry": 0.5,
+        "permanentHpBonus": 3,
+        "permanentEffects": [],
+        "effectRunTotals": [
+          [
+            "moc-umarlych",
+            3
+          ]
+        ],
+        "effectRunUses": [],
+        "permanentHpSources": [
+          [
+            "moc-umarlych",
+            {
+              "effect": {
+                "id": "moc-umarlych",
+                "name": "Moc umarłych",
+                "trigger": "onVictory",
+                "action": "maxHpGain",
+                "target": "self",
+                "value": 3,
+                "runCap": 30
+              },
+              "origin": "Przedmiot: Bone Helmet"
+            }
+          ]
+        ],
+        "preparedEffects": [],
+        "scoreSaved": false,
+        "runId": null
+      }
+    }
+  },
+  "performance": {
+    "seconds": 0.7813585000000001,
+    "startRssBytes": 313815040,
+    "peakRssBytes": 1435410432,
+    "fightsPerSecond": 12798.222582847693,
+    "attacksPerSecond": 232735.6776690853,
+    "wallSeconds": 0.8313813
+  },
+  "parity": {
+    "catalogHash": "2991b9a274a78f6ea3aecde271cd1115c17ceb6fa1d62d03da3fb0ac1a35f1c0",
+    "codeHash": "434467b0dfbd5b602e9713d7436d8caf17a6351a6edc34d79792cf7331cffa54",
+    "date": "2026-11-29T16:44:12.836Z",
+    "comparisons": 372,
+    "coverage": {
+      "outcomes": [
+        "doubleDeath",
+        "loss",
+        "win"
+      ],
+      "types": [
+        "conditionEnded",
+        "dodge",
+        "effect",
+        "event",
+        "finish",
+        "heal",
+        "hit",
+        "layer",
+        "reflect",
+        "skip",
+        "strike",
+        "turn"
+      ],
+      "actions": [
+        "conditionalStat",
+        "damage",
+        "damageFromStat",
+        "dodge",
+        "extraAttack",
+        "gold",
+        "heal",
+        "healPercent",
+        "ignoreArmor",
+        "maxHpGain",
+        "overflowDamage",
+        "reduceArmor",
+        "reflectFromArmor",
+        "scaleAttack",
+        "scaleHitDamage",
+        "scaleHitHeal",
+        "scaleReflect",
+        "scaleReward",
+        "skipAttack",
+        "stat",
+        "survive"
+      ],
+      "triggers": [
+        "afterAttackRoll",
+        "beforeAttackDamage",
+        "beforeHitHeal",
+        "beforeIncomingAttack",
+        "beforeReflect",
+        "checkKill",
+        "onAttack",
+        "onBattleEnd",
+        "onBattleStart",
+        "onCrit",
+        "onDamaged",
+        "onDodge",
+        "onHeal",
+        "onHit",
+        "onHitHealOverflow",
+        "onKill",
+        "onTurnEnd",
+        "onTurnStart",
+        "onVictory"
+      ],
+      "layers": [
+        "added",
+        "battleEnded",
+        "expired",
+        "onCrit",
+        "replaced",
+        "stacked"
+      ],
+      "strikes": [
+        "bonus",
+        "counter",
+        "extra",
+        "regular"
+      ],
+      "critical": [
+        "enemy",
+        "player"
+      ],
+      "armor": [
+        "prevented",
+        "recovered"
+      ]
+    },
+    "mismatches": []
+  },
+  "slownik": {
+    "statuses": {
+      "completed": "Zakończona",
+      "stopped": "Zatrzymana",
+      "error": "Błąd"
+    },
+    "outcomes": {
+      "win": "Zwycięstwa",
+      "loss": "Porażki",
+      "doubleDeath": "Jednoczesna śmierć",
+      "turnLimit": "Przekroczony limit tur",
+      "eventLimit": "Przekroczony limit zdarzeń",
+      "engineError": "Błędy silnika",
+      "invalidStat": "Nieprawidłowe statystyki",
+      "stopped": "Walki przerwane w trakcie"
+    },
+    "metrics": {
+      "attempts": "Próby ataku",
+      "skipped": "Pominięte ataki",
+      "hits": "Trafienia",
+      "crits": "Trafienia krytyczne",
+      "dodges": "Własne uniki",
+      "bonus": "Dodatkowe ataki wbudowane",
+      "extra": "Dodatkowe ataki z efektów",
+      "counters": "Kontrataki po otrzymaniu obrażeń",
+      "stuns": "Otrzymane ogłuszenia",
+      "armorIgnored": "Ataki ignorujące pancerz",
+      "damage": "Obrażenia zadane",
+      "prevented": "Obrażenia zatrzymane przez pancerz celu",
+      "recovered": "Obrażenia odzyskane dzięki przebiciu",
+      "effectiveArmor": "Suma efektywnego pancerza celu na trafienie",
+      "penetration": "Suma punktów przebicia na trafienie",
+      "healing": "Przywrócone HP",
+      "reflected": "Odbite obrażenia"
+    },
+    "rewards": {
+      "reward": "Złoto",
+      "purse": "Złoto z sakiewki (przed mnożnikiem)",
+      "exp": "EXP",
+      "maxHpGain": "Trwały przyrost maks. HP",
+      "levelGain": "Zdobyte poziomy",
+      "skillPoints": "Zdobyte punkty umiejętności",
+      "permanentLayers": "Trwałe warstwy statystyk"
+    },
+    "stats": {
+      "hp": "HP",
+      "dmg": "Obrażenia",
+      "armor": "Pancerz",
+      "speed": "Szybkość",
+      "crit": "Szansa krytyka",
+      "critD": "Obrażenia krytyczne",
+      "regen": "Regeneracja",
+      "goldBonus": "Bonus złota",
+      "armorPenetration": "Przebicie",
+      "healOnHit": "Leczenie przy trafieniu",
+      "damageReflect": "Odbicie",
+      "critFloor": "Minimum krytyka",
+      "damageReduction": "Redukcja obrażeń",
+      "attackDamageBonus": "Premia obrażeń"
+    },
+    "changeNames": {
+      "hp": "Δ HP",
+      "maxHp": "Δ maks. HP",
+      "gold": "Δ złoto",
+      "attackMultiplier": "Δ mnożnik ataku",
+      "hitMultiplier": "Δ mnożnik trafienia",
+      "hitHeal": "Δ leczenie na trafienie",
+      "reflectAmount": "Δ wartość odbicia",
+      "reflectMultiplier": "Δ mnożnik odbicia",
+      "rewardMultiplier": "Δ mnożnik nagrody"
+    },
+    "layerNames": {
+      "added": "dodano",
+      "stacked": "skumulowano",
+      "expired": "wygasło",
+      "replaced": "zastąpiono",
+      "onCrit": "usunięto po krytyku",
+      "afterAttackRoll": "usunięto po rzucie",
+      "conditionEnded": "koniec warunku",
+      "battleEnded": "koniec walki"
+    }
+  }
+}

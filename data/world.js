@@ -111,6 +111,43 @@ const worldCatalog = {
       "xpBonus": 0,
       "skill": "none",
       "locationId": "arena"
+    },
+    {
+      "id": "thief-elf",
+      "name": "Elf Złodziej",
+      "icon": "🧝",
+      "art": "goblin",
+      "image": "enemies/thief_elf.png",
+      "category": 3,
+      "hp": 60,
+      "damage": 5,
+      "speed": 1.75,
+      "armor": 0,
+      "gold": 10,
+      "xpBonus": 0,
+      "skill": "stealGold",
+      "stealChance": 50,
+      "stealGold": 2,
+      "minPlayerLevel": 3,
+      "locationId": "arena"
+    },
+    {
+      "id": "puffer-toad",
+      "name": "Ropucha Pucha",
+      "icon": "🐸",
+      "art": "boar",
+      "image": "enemies/puffer_toad.png",
+      "category": 4,
+      "hp": 80,
+      "damage": 8,
+      "speed": 1,
+      "armor": 0,
+      "gold": 20,
+      "xpBonus": 0,
+      "skill": "none",
+      "minPlayerLevel": 5,
+      "spawnChance": 10,
+      "locationId": "arena"
     }
   ],
   "classes": [

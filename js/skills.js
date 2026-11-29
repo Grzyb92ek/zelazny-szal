@@ -27,14 +27,22 @@ function unlockSkill(id){
   state.unlockedSkills.add(id);
   recalc();
   state.hp=num(Math.min(state.max,state.hp+Math.max(0,state.max-oldMax)));
-  renderCharacter();
-  if(state.phase==="result")bars();
-  renderSkillDialog(id);
+  actionView.skill?.(id);
   return true;
 }
 
+// Poprawna polska odmiana: 1 nowy punkt, 2–4 nowe punkty (bez 12–14), reszta nowych punktów.
+function skillPointsLabel(count){
+  const lastTwo=count%100, last=count%10;
+  if(count===1)return "1 nowy punkt do wydania";
+  if(last>=2&&last<=4&&(lastTwo<12||lastTwo>14))return count+" nowe punkty do wydania";
+  return count+" nowych punktów do wydania";
+}
+
 function syncSkillControls(){
-  $("skillPoints").textContent=state.skillPoints+" pkt";
+  const points=state.skillPoints;
+  $("skillPointsText").textContent=skillPointsLabel(points);
+  $("skillPoints").hidden=!(points>0);
   $("openSkills").disabled=!canSpendSkillPoints();
   $("skillControls").hidden=!selectedSubclass()?.wheelId;
 }
@@ -46,6 +54,8 @@ function renderSkillDialog(focusId){
   $("skillDialogPoints").textContent="Dostępne punkty: "+state.skillPoints;
   $("skillEmpty").hidden=wheel.nodes.length>0;
   drawSkillWheel($("skillWheel"),wheel,profile,{
+    // W grze widać tylko rzeczywiste połączenia; pierścienie są pomocą przy układaniu węzłów w Studio.
+    rings:false,
     image:relative=>"assets/"+relative,
     nodeState:node=>skillNodeState(wheel,node),
     description:node=>skillDescription(node,definedEffectInstances(node,"skill").map(({effect})=>effect)),
@@ -67,5 +77,7 @@ function openSkillDialog(returnFocus="openSkills"){
 
 function initSkills(){
   $("openSkills").onclick=()=>openSkillDialog();
+  // Kliknięcie powiadomienia o punktach otwiera koło bezpośrednio.
+  $("skillPoints").onclick=()=>openSkillDialog("skillPoints");
   $("skillDialog").onclose=()=>$(skillDialogReturnFocus)?.focus?.();
 }

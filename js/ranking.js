@@ -11,7 +11,6 @@ function rankingProfileName(classId,subclassId,savedSubclassName){
   const subclass=skillCatalog.subclasses.find(row=>row.id===subclassId)?.name||savedSubclassName||subclassId;
   return [rankingClassName(classId??"barbarian"),subclass].filter(Boolean).join(" – ");
 }
-function scoreParts(){let uncommon=equipped().filter(i=>i.rarity==="uncommon"||i.rarity==="rare").length;return {wins:state.wins,level:state.level,uncommon,score:state.wins*100+(state.level-1)*50+uncommon*25}}
 function showStart(){
   state.phase="start";
   for(const id of ["nameSelect","classSelect","subclassSelect"])$(id).classList.add("hidden");

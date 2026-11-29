@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simulation Studio · Żelazny Szał</title>
+  <link rel="stylesheet" href="studio.css">
+  <script src="studio.js" defer></script>
+  <script src="campaign-ui.js" defer></script>
+</head>
+<body>
+  <header>
+    <div><h1>Simulation Studio</h1><p id="version">Żelazny Szał</p></div>
+    <button id="refresh" type="button" class="secondary">Odśwież katalogi</button>
+  </header>
+  <nav class="actions" aria-label="Tryby symulacji">
+    <button type="button" data-mode="single" aria-pressed="true">Pojedyncza walka</button>
+    <button type="button" data-mode="campaign" aria-pressed="false" class="secondary">Pełne rozgrywki</button>
+    <button type="button" data-mode="evolution" aria-pressed="false" class="secondary">Odkrywanie buildów</button>
+  </nav>
+  <main>
+    <form id="config">
+      <fieldset>
+        <legend>Walka</legend>
+        <div class="fields">
+          <label>Klasa <select name="classId" required></select></label>
+          <label>Podklasa <select name="subclassId"></select></label>
+          <label>Poziom <input name="level" type="number" min="1" max="10000" value="1" required></label>
+          <label>Początkowy EXP <input name="exp" type="number" min="0" value="0" required></label>
+          <label>Początkowe HP <input name="hp" type="number" min="0.01" step="0.01" placeholder="Maksymalne HP"></label>
+          <label>Pasywka <select name="passiveId"></select></label>
+          <label>Przeciwnik <select name="enemyId" required></select></label>
+          <label>Runda <input name="round" type="number" min="1" max="1000000" value="1" required></label>
+        </div>
+      </fieldset>
+      <fieldset><legend>Wyposażenie i rzadkość</legend><div id="gear" class="fields"></div></fieldset>
+      <fieldset><legend>Odblokowane umiejętności</legend><div id="skills" class="skills"></div></fieldset>
+      <fieldset>
+        <legend>Seria i wydajność</legend>
+        <div class="fields">
+          <label>Liczba walk <input name="count" type="number" min="1" max="10000000" value="1000" required></label>
+          <label>Seed <input name="seed" type="number" min="0" max="4294967295" value="12345" required></label>
+          <label>Profil wydajności
+            <select name="profile">
+              <option value="economical">Oszczędny</option><option value="balanced" selected>Zbalansowany</option>
+              <option value="efficient">Wydajny</option><option value="maximum">Maksymalny</option>
+              <option value="automatic">Automatyczny</option><option value="manual">Ręczny</option>
+            </select>
+          </label>
+          <label>Liczba workerów <input name="workers" type="number" min="1" value="1" required></label>
+          <label>Limit tur <input name="maxTurns" type="number" min="1" max="100000" value="2000" required></label>
+          <label>Limit zdarzeń <input name="maxEvents" type="number" min="1" max="1000000" value="50000" required></label>
+          <label>Numer walki do szczegółowego śladu <input name="logIndex" type="number" min="1" placeholder="Opcjonalnie"></label>
+        </div>
+      </fieldset>
+      <details>
+        <summary>Ustawienia benchmarku</summary>
+        <div class="fields">
+          <label>Walki na pomiar <input name="benchCount" type="number" min="1" max="1000000" value="5000" required></label>
+          <label>Powtórzenia <input name="repeats" type="number" min="2" max="10" value="3" required></label>
+          <label>Rozgrzewka na worker <input name="warmup" type="number" min="1" max="10000" value="64" required></label>
+        </div>
+        <p id="candidates"></p>
+      </details>
+      <div class="actions">
+        <button id="start" type="submit" disabled>Rozpocznij symulację</button>
+        <button id="benchmark" type="button" class="secondary" disabled>Uruchom benchmark</button>
+        <button id="stop" type="button" class="secondary" disabled>Zatrzymaj</button>
+      </div>
+      <progress id="progress" value="0" max="1" aria-label="Postęp zadania"></progress>
+      <p id="status" role="status" aria-live="polite">Wczytywanie katalogów…</p>
+      <p id="error" role="alert" hidden></p>
+    </form>
+    <form id="campaign-config" hidden>
+      <fieldset>
+        <legend>Pełna rozgrywka</legend>
+        <div class="fields">
+          <label>Klasa <select name="classId" required></select></label>
+          <label>Podklasa <select name="subclassId"></select></label>
+          <label>Limit rund <input name="maxRounds" type="number" min="1" max="500" value="40" required></label>
+          <label>Seed <input name="seed" type="number" min="0" max="4294967295" value="12345" required></label>
+          <label>Profil wydajności
+            <select name="profile"><option value="balanced">Zbalansowany</option><option value="measured">Maksymalna zmierzona</option>
+              <option value="automatic">Automatyczny</option><option value="manual">Ręczny</option></select>
+          </label>
+          <label>Workery <input name="workers" type="number" min="1" required></label>
+          <label data-series>Liczba rozgrywek na strategię <input name="count" type="number" min="1" max="1000000" value="1000" required></label>
+          <label data-series>Numer rozgrywki do śladu <input name="traceIndex" type="number" min="1" placeholder="Opcjonalnie"></label>
+          <label>Minimalna próba synergii <input name="minGroup" type="number" min="2" max="10000" value="5" required></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Strategie</legend>
+        <div id="strategy-options" class="fields"></div>
+        <button type="button" class="secondary" id="all-strategies">Zaznacz wszystkie</button>
+        <details>
+          <summary>Edytuj parametry i wczytaj strategie</summary>
+          <div class="fields">
+            <label>Wzorzec <select id="strategy-preset"></select></label>
+            <label>Plik strategii JSON <input id="strategy-file" type="file" accept=".json,application/json"></label>
+          </div>
+          <div class="actions"><button type="button" class="secondary" id="strategy-template">Pokaż parametry wzorca</button></div>
+          <label>Strategie do uruchomienia jako tablica JSON <textarea id="strategy-json" rows="7" spellcheck="false" placeholder='[{"preset":"balanced","params":{"risk":0.3}}]'></textarea></label>
+          <p>Wpisy JSON zastępują zaznaczenia powyżej. Edytuj wagi statystyk, identyfikatory efektów i umiejętności oraz zasady zakupów.</p>
+        </details>
+      </fieldset>
+      <fieldset id="evolution-options" hidden>
+        <legend>Ewolucja</legend>
+        <div class="fields">
+          <label>Wielkość populacji <input name="population" type="number" min="4" max="64" value="64" required></label>
+          <label>Pokolenia <input name="generations" type="number" min="1" max="100" value="32" required></label>
+          <label>Rozgrywki treningowe na strategię <input name="runs" type="number" min="4" max="5000" value="100" required></label>
+          <div>
+            <label>Szansa mutacji (wartość od 0 do 1) <input name="mutationChance" type="number" min="0" max="1" step="0.01" value="0.30" title="Wartość od 0 do 1" aria-describedby="mutation-chance-example" required></label>
+            <small id="mutation-chance-example">0,30 oznacza 30%</small>
+          </div>
+          <label>Siła mutacji (wartość od 0 do 1) <input name="mutationPower" type="number" min="0" max="1" step="0.01" value="0.35" title="Wartość od 0 do 1" required></label>
+          <label>Udział nowych strategii (wartość od 0 do 1) <input name="freshRate" type="number" min="0" max="1" step="0.01" value="0.20" title="Wartość od 0 do 1" required></label>
+          <label>Zachowane strategie <input name="elites" type="number" min="1" value="6" required></label>
+          <label>Finaliści <input name="finalists" type="number" min="1" value="10" required></label>
+          <label>Próba walidacyjna na finalistę <input name="holdout" type="number" min="4" max="10000" value="1000" required></label>
+        </div>
+        <p>Postęp zapisuje się automatycznie po każdym pokoleniu.</p>
+        <div class="fields">
+          <label>Zapisane eksperymenty <select id="experiments"><option value="">Wybierz eksperyment</option></select></label>
+          <label>Dodatkowe pokolenia <input name="moreGenerations" type="number" min="0" max="100" value="0"></label>
+        </div>
+        <div class="actions">
+          <button id="resume-evolution" type="button" class="secondary" disabled>Wznów zapisany eksperyment</button>
+          <a id="download-experiment" hidden>Pobierz zapis</a>
+        </div>
+      </fieldset>
+      <details data-series>
+        <summary>Benchmark pełnych rozgrywek</summary>
+        <div class="fields">
+          <label>Rozgrywki na pomiar <input name="benchCount" type="number" min="1" value="300" required></label>
+          <label>Powtórzenia <input name="benchRepeats" type="number" min="2" max="10" value="3" required></label>
+          <label>Rozgrzewka na worker <input name="benchWarmup" type="number" min="1" value="4" required></label>
+        </div>
+        <p>Benchmark używa pierwszej wybranej strategii.</p>
+      </details>
+      <div class="actions">
+        <button id="start-campaign" type="submit" disabled>Rozpocznij serie</button>
+        <button id="bench-campaign" type="button" class="secondary" data-series disabled>Uruchom benchmark</button>
+        <button id="stop-campaign" type="button" class="secondary" disabled>Zatrzymaj i zapisz</button>
+      </div>
+      <progress id="campaign-progress" value="0" max="1" aria-label="Postęp rozgrywek"></progress>
+      <p id="campaign-status" role="status">Wczytywanie katalogów…</p>
+      <p id="campaign-error" role="alert" hidden></p>
+    </form>
+    <section aria-labelledby="report-heading">
+      <div class="report-head">
+        <h2 id="report-heading">Raport</h2>
+        <label>Zapisane raporty <select id="history"><option value="">Wybierz raport</option></select></label>
+      </div>
+      <div class="actions" id="exports" hidden>
+        <button id="copy" type="button" class="secondary">Kopiuj raport dla AI</button>
+        <a data-format="md">Markdown</a><a data-format="txt">TXT</a><a data-format="json">JSON</a>
+        <a data-format="csv">CSV</a><a data-format="trace" hidden>Ślad</a><a data-format="strategies" hidden>Odkryte strategie JSON</a>
+        <span id="copied" role="status"></span>
+      </div>
+      <pre id="report" tabindex="0">Tu pojawi się raport wybranej serii lub benchmarku.</pre>
+    </section>
+  </main>
+</body>
+</html>

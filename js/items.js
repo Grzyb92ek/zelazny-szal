@@ -9,7 +9,8 @@ function itemRarity(item){
   return item.rarity==="rare"||item.rarity==="uncommon"?item.rarity:"common";
 }
 const slots={left:["Lewa ręka","🤚"],right:["Prawa ręka","✋"],armor:["Zbroja","🛡️"],helmet:["Hełm","⛑️"],amulet:["Amulet","📿"],trinket:["Talizman","💍"]};
-const combatStatNames={healOnHit:" HP przy trafieniu",damageReflect:" obrażeń odbitych",armorPenetration:" przebicia pancerza"};
+const combatStatNames={healOnHit:" HP przy trafieniu",damageReflect:" obrażeń odbitych",armorPenetration:" przebicia pancerza",
+  blockChance:"% szansy na blok",blockPower:" p.p. siły bloku"};
 const statNames={hp:" maks. HP",armor:" pancerza",dmg:" obrażeń",speed:" szybkości",crit:"% krytyka",critD:"% kryt. obrażeń",regen:" regeneracji",goldBonus:" złota po zwycięstwie",...combatStatNames};
 function describeItemStats(it){
   if(it.potion)return "Przywraca do "+skillAmount(it.heal)+" HP.";

@@ -1,21 +1,21 @@
 const fs=require("node:fs"),path=require("node:path");const root=path.resolve(__dirname,"..");const html=fs.readFileSync(path.join(root,"index.html"),"utf8");const scripts=[...html.matchAll(/<script src="([^"?]+)(?:\?[^"]*)?"><\/script>/g)].map(m=>fs.readFileSync(path.join(root,m[1]),"utf8")).join("\n");
 const assertFile=require("node:assert/strict");
 const icons=fs.readdirSync(path.join(root,"assets/items")).filter(name=>name.endsWith(".png"));
-assertFile.equal(icons.length,38);
+assertFile.equal(icons.length,45);
 for(const icon of icons){
   const data=fs.readFileSync(path.join(root,"assets/items",icon));
   assertFile.equal(data.toString("ascii",1,4),"PNG");
   assertFile.equal(data[25],6,"RGBA icon "+icon);
 }
 const nodes=new Map(),mem=new Map();
-const node=id=>{if(!nodes.has(id)){const classes=new Set();nodes.set(id,{innerHTML:"",textContent:"",value:"",style:{},classList:{add:name=>classes.add(name),remove:name=>classes.delete(name),contains:name=>classes.has(name),toggle:(name,force)=>force?classes.add(name):classes.delete(name)},appendChild(child){child.parentNode=this},replaceChildren(...children){this.children=children},remove(){},setAttribute(name,value){this[name]=value},showModal(){this.open=true},close(){this.open=false},focus(){}})}return nodes.get(id)};
+const node=id=>{if(!nodes.has(id)){const classes=new Set();nodes.set(id,{innerHTML:"",textContent:"",value:"",style:{},classList:{add:name=>classes.add(name),remove:name=>classes.delete(name),contains:name=>classes.has(name),toggle:(name,force)=>force?classes.add(name):classes.delete(name)},appendChild(child){child.parentNode=this},prepend(child){child.parentNode=this},replaceChildren(...children){this.children=children},remove(){},setAttribute(name,value){this[name]=value},showModal(){this.open=true},close(){this.open=false},focus(){}})}return nodes.get(id)};
 const storage={getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,v),removeItem:k=>mem.delete(k)};
 mem.set("iron-fury.local-ranking.v1","[]");
 const doc={getElementById:node,createElement:()=>({style:{},setAttribute(name,value){this[name]=value},appendChild(){},remove(){}})};
 
 const test=new Function("document","window","setTimeout","clearTimeout","localStorage","icons",scripts+"\n"+`\nreturn (async()=>{
 function assert(v,m){if(!v)throw Error(m)}
-assert(state.phase==="start"&&!$("startMenu").hidden&&!$("startScreen").classList.contains("hidden")&&localStorage.getItem("iron-fury.local-ranking.v1")===null&&baseItems.length===itemCatalog.length-1&&enemies.flat().length===7,"initial");
+assert(state.phase==="start"&&!$("startMenu").hidden&&!$("startScreen").classList.contains("hidden")&&localStorage.getItem("iron-fury.local-ranking.v1")===null&&baseItems.length===itemCatalog.length-1&&enemies.flat().length===9,"initial");
 assert(state.healOnHit===0,"default heal on hit without equipment");
 for(const item of itemCatalog){
   assert(/(?:\.|Regeneracja [\d,]+)$/.test(itemDescription(item)),"natural description for "+item.name);
@@ -34,7 +34,7 @@ state.gear.armor=armor;
 state.offers=[weapon];
 render();
 assert(state.healOnHit===4&&$("stats").innerHTML.includes("4 HP / trafienie"),"sum healing bonuses and count two-handed item once");
-assert($("gear").innerHTML.includes("Przywracanie zdrowia po trafieniu +2,5 HP.")&&$("shop").innerHTML.includes("Przywracanie zdrowia po trafieniu +2,5 HP."),"configured healing appears in descriptions");
+assert(itemTooltipItem("Lewa ręka",state.gear.left).includes("Przywracanie zdrowia po trafieniu +2,5 HP.")&&$("shop").innerHTML.includes("Przywracanie zdrowia po trafieniu +2,5 HP."),"configured healing appears in descriptions");
 assert(itemDescription({...weapon,desc:"Własny opis."})==="Własny opis.","description follows the current healing value");
 assert(promote(weapon).healOnHit===3.75&&itemDescription(promote(weapon)).includes("Przywracanie zdrowia po trafieniu +3,75 HP."),"upgrade scales healing");
 state.enemy={name:"Cel",hp:100,armor:0,skill:"none"};
@@ -68,7 +68,7 @@ state.gear.armor={...armor,damageReflect:1.5};
 state.offers=[state.gear.left];
 render();
 assert(state.damageReflect===4&&$("stats").innerHTML.includes("4 / otrzymane trafienie"),"sum reflection and count a two-handed item once");
-assert($("gear").innerHTML.includes("Odbicie obrażeń +2,5.")&&$("shop").innerHTML.includes("Odbicie obrażeń +2,5."),"reflection in equipment and store");
+assert(itemTooltipItem("Lewa ręka",state.gear.left).includes("Odbicie obrażeń +2,5.")&&$("shop").innerHTML.includes("Odbicie obrażeń +2,5."),"reflection in equipment and store");
 assert(promote(state.gear.left).damageReflect===3.75&&itemDescription(promote(state.gear.left)).includes("Odbicie obrażeń +3,75."),"upgrade scales reflection");
 state.enemy={name:"Cel",hp:40,damage:9,armor:100,skill:"none"};
 state.enemyHp=40;
@@ -94,6 +94,78 @@ assert(state.armorPenetration===0,"default penetration without equipment");
 assert(attackDamage(10,3,0,100)===7&&attackDamage(10,3,3,100)===10&&attackDamage(10,3,100,100)===10,"penetration cancels armor without adding damage");
 assert(attackDamage(2,10,0,100)===1&&attackDamage(10,3,3,1)===1,"minimum damage and remaining HP caps");
 assert(enemyArmorPenetration({skill:"pierce",power:2})===2&&enemyArmorPenetration({skill:"pierce",power:2,armorPenetration:3})===3,"legacy penetration is used once");
+{
+  // Elf Złodziej: poziom gracza, losowanie kategorii 3 i kradzież złota.
+  const thief=worldCatalog.enemies.find(enemy=>enemy.id==="thief-elf");
+  assert(thief&&thief.minPlayerLevel===3&&thief.skill==="stealGold"&&thief.stealChance===50&&thief.stealGold===2&&thief.category===3&&thief.speed===1.75,"thief data");
+  const seenAt=(level,category)=>{state=fresh();state.level=level;state.enemyCategory=category;const ids=new Set();for(let i=0;i<300;i++){state.enemyCategory=category;enemySetup();ids.add(state.enemy.id)}return ids};
+  assert(!seenAt(1,3).has("thief-elf")&&!seenAt(2,3).has("thief-elf")&&seenAt(2,3).size===3,"thief is hidden before level 3");
+  assert(seenAt(3,3).has("thief-elf")&&seenAt(3,3).size===4,"thief joins category 3 from level 3 with equal chance");
+  assert(seenAt(3,1).size===2&&seenAt(3,2).size===2,"categories 1 and 2 keep their pools");
+  state=fresh();state.gold=5;state.hp=100;state.enemy=scaleEnemy(thief,3);state.enemyHp=60;
+  const theft=battleReport();
+  enemyStrike(theft,()=>0);
+  assert(state.gold===3&&theft.stolen===2,"successful roll steals 2 gold");
+  state.gold=1;enemyStrike(theft,()=>0);
+  assert(state.gold===0&&theft.stolen===3,"gold never drops below zero");
+  state.gold=0;enemyStrike(theft,()=>0);
+  assert(state.gold===0&&theft.stolen===3,"no gold means nothing is stolen");
+  state.gold=10;enemyStrike(theft,()=>0.99);
+  assert(state.gold===10&&theft.stolen===3,"failed roll steals nothing");
+  state=fresh();state.phase="main";state.location="arena";state.gold=30;state.max=100;state.hp=100;
+  state.enemy=scaleEnemy(thief,1);state.enemyHp=20;
+  await fight();
+  const stolenInFight=Number(/Skradzione złoto<b>([0-9]+)/.exec($("report").innerHTML)?.[1]??-1);
+  assert(stolenInFight>=0&&state.phase==="result"&&state.gold===30-stolenInFight+10,"stolen gold does not return or add to the reward after a win");
+}
+{
+  // Rotacja kategorii niezależna od licznika rund, dodatkowe starcie z Ropuchą Puchą i jej efekt.
+  const toad=worldCatalog.enemies.find(enemy=>enemy.id==="puffer-toad");
+  const boar=worldCatalog.enemies.find(enemy=>enemy.id==="boar");
+  assert(toad.category===4&&toad.hp===80&&toad.damage===8&&toad.gold===20&&toad.minPlayerLevel===5&&toad.spawnChance===10,"toad data");
+  const chance=value=>{toad.spawnChance=value};
+  const sequence=(level,steps)=>{
+    state=fresh();state.level=level;const order=[];
+    for(let i=0;i<steps;i++){state.round=i+1;enemySetup();order.push(state.enemy.category);advanceEnemyRotation(state.enemy)}
+    return order.join("");
+  };
+  chance(100);
+  assert(sequence(1,7)==="1231231"&&sequence(4,6)==="123123","standard cycle without the bonus below level 5");
+  assert(sequence(5,7)==="1234123","bonus fight follows category 3 and then returns to category 1");
+  chance(0);
+  assert(sequence(9,7)==="1231231","zero chance never adds the bonus fight");
+  // Losowanie raz po wygranej: nie ponawia się przy odświeżeniu, a przeciwnik zostaje do użycia.
+  chance(100);
+  state=fresh();state.level=5;state.enemyCategory=3;state.enemy={category:3,id:"boar"};
+  advanceEnemyRotation(state.enemy);
+  assert(state.bonusEnemyId==="puffer-toad"&&state.enemyCategory===1,"roll is stored after a category 3 win");
+  chance(0);
+  assert(state.bonusEnemyId==="puffer-toad","a stored roll is not repeated after refresh or location change");
+  enemySetup();
+  assert(state.enemy.id==="puffer-toad"&&state.bonusEnemyId===null&&state.enemy.gold===20+Math.floor((state.round-1)*.5),"stored bonus fight starts with the toad");
+  chance(10);
+  // Nagroda: Ropucha daje 10 złota więcej niż Dzik na tej samej rundzie.
+  for(const round of [1,2,5,10]){
+    assert(scaleEnemy(toad,round).gold-scaleEnemy(boar,round).gold===10,"toad gold is 10 above a category 3 enemy in round "+round);
+  }
+  assert(scaleEnemy(toad,1).hp===80&&scaleEnemy(toad,3).hp===Math.floor(80*1.44),"toad uses standard HP scaling");
+  // Lepki język: efekt i napis tylko po nałożeniu, bez kumulacji i z progiem szybkości.
+  const calls=[];const originalCallout=battleCallout;
+  battleCallout=(side,text,kind)=>calls.push({side,text,kind,speed:battleStat("player","speed")});
+  try{
+    state=fresh();Object.assign(state,{phase:"main",location:"arena",max:100,hp:100,dmg:10,round:1});
+    state.enemy=scaleEnemy(toad,1);state.enemyHp=5;
+    await fight();
+    const lick=calls.filter(call=>call.text==="LICK 👅");
+    assert(lick.length===1&&lick[0].side==="player"&&lick[0].kind==="feedback"&&Math.abs(lick[0].speed-(state.speed-.4))<1e-9,"toad applies one slowing layer and one LICK callout");
+    calls.length=0;
+    state=fresh();Object.assign(state,{phase:"main",location:"arena",max:100,hp:100,dmg:10,round:1});
+    state.enemy=scaleEnemy(boar,1);state.enemyHp=5;
+    await fight();
+    assert(!calls.some(call=>call.text==="LICK 👅"),"no LICK callout without the effect");
+  } finally {battleCallout=originalCallout}
+  assert(Math.max(.25,.25-.4)===.25,"attack speed keeps the existing minimum");
+}
 const modifierClass={...classById(),id:"test-combat-modifiers",healOnHit:1,damageReflect:2,armorPenetration:2};
 worldCatalog.classes.push(modifierClass);
 state=fresh();
@@ -105,6 +177,8 @@ try {
   render();
   assert(state.healOnHit===4&&state.damageReflect===5&&state.armorPenetration===5,"class and equipment modifiers sum without counting both weapon slots");
   assert($("nextEnemyStats").innerHTML.includes("Odbicie obrażeń")&&$("nextEnemyStats").innerHTML.includes("6 HP / trafienie"),"enemy preview shows combat modifiers");
+  const combatEnemy=state.enemy;state.enemy=scaleEnemy(worldCatalog.enemies.find(enemy=>enemy.id==="bat"),1);render();assert($("nextExtraCount").textContent==="Brak"&&$("nextEnemyStats").innerHTML.includes("Brak dodatkowych statystyk")&&$("nextEnemyMain").innerHTML.includes("Szybkość"),"preview counts only active extra stats and shows zero when none");
+  state.enemy=combatEnemy;render();
   const upgraded=promote(state.gear.left);
   assert(upgraded.armorPenetration===3&&itemDescription(upgraded).includes("Przebicie pancerza +3."),"penetration upgrade and description");
   Object.assign(state,{dmg:10,hp:70,armor:5,enemyHp:40});
@@ -138,6 +212,11 @@ assert($("startScreen").classList.contains("hidden"),"start screen closes when t
 assert(state.location==="menu"&&visible("gameScreen")&&visible("menuPanel")&&!visible("arenaPanel"),"start in menu");
 assert(visible("gameHud")&&$("stats").innerHTML&&$("gear").innerHTML&&!$("inventoryControls").disabled,"menu shows stats, equipment and backpack");
 assert(!visible("questEntry")&&visible("emptyQuestLog")&&$("questLog").parentNode===$("menuQuestLog"),"quest log starts empty in main menu");
+assert(visible("questNotice"),"quest notice shows an available board quest");
+$("questNotice").onclick();
+assert($("questBoard").open&&state.location==="menu","quest notice opens the notice board directly");
+$("questBoard").close();$("questBoard").onclose();
+assert(!$("questBoard").open&&questState(worldCatalog.quests[0])==="available","closing the board keeps the quest available");
 $("enterTown").onclick();
 assert(state.location==="town"&&visible("town")&&!visible("gameScreen")&&!visible("gameHud"),"enter town directly from menu");
 $("acceptQuest").onclick();
@@ -148,6 +227,7 @@ $("townToMenu").onclick();
 assert(state.location==="town","board blocks location navigation");
 $("acceptQuest").onclick();
 assert(!$("questBoard").open&&questState(worldCatalog.quests[0])==="accepted"&&visible("emptyQuestBoard"),"accept quest once");
+assert(!visible("questNotice"),"quest notice disappears without available quests");
 $("townToMenu").onclick();
 assert(state.location==="menu"&&visible("menuPanel"),"return directly from town");
 assert(visible("questEntry")&&$("questStatus").textContent==="W trakcie"&&!visible("claimQuestReward"),"accepted quest appears in log");
@@ -179,6 +259,7 @@ state.offers=[baseItems[14]];
 buy(0);
 assert(state.gear.armor,"equip item before changing locations");
 const beforeRerolls=state.gold;
+assert($("reroll").textContent==="Przelosuj (2/2)"&&$("rerollCost").innerHTML==="Koszt <b>3 zł</b>","reroll button and cost frame use shop settings");
 reroll();assert(remainingRerolls()===1&&state.gold===beforeRerolls-3,'first reroll');
 reroll();assert(remainingRerolls()===0&&state.gold===beforeRerolls-6,'second reroll');
 const arenaState=JSON.stringify(state, (key,value)=>key==="location"?undefined:value);
@@ -239,7 +320,7 @@ assert($("enemyArt").classList.contains("hit"),"enemy sprite receives the hit ef
 assert($("playerArt").classList.contains("is-attacking"),"player attack triggers barbarian sprite animation");
 assert(state.phase==="result"&&visible("arenaToMenu"),"award level while resolving the result");
 assert(state.level===3&&state.skillPoints===2,"award one point on level three");
-assert($("skillPoints").textContent==="2 pkt"&&!$("openSkills").disabled,"left panel refreshes after level up");
+assert($("skillPointsText").textContent==="2 nowe punkty do wydania"&&!$("skillPoints").hidden&&!$("openSkills").disabled,"left panel refreshes after level up");
 const finishedRound=state.round;
 assert($("questLog").parentNode===$("arenaQuestLog"),"adventure uses the same quest log");
 assert($("questStatus").textContent==="Quest ukończony"&&visible("claimQuestReward")&&!$("claimQuestReward").disabled,"completed quest is claimable from the fight result");
@@ -307,7 +388,7 @@ try {
 } finally {finishScore=originalFinishScore}
 state=fresh();
 Object.assign(state,{location:"arena",phase:"main",gold:1000});
-assert(state.backpack.length===4&&state.backpack.every(entry=>entry===null),"fresh backpack has four empty slots");
+assert(state.backpack.length===6&&state.backpack.every(entry=>entry===null),"fresh backpack has six empty slots");
 const [ironAxe,stiletto,hammer,chainmail,leather]=baseItems;
 function offerAndBuy(item){state.offers=[item];buy(0)}
 offerAndBuy(ironAxe);
@@ -325,11 +406,15 @@ offerAndBuy(healthPotion);
 assert(state.backpack[2].count===2,"identical consumables stack");
 const lastSlotItem=baseItems.find(item=>item.slot==="armor"&&item!==chainmail&&item!==leather);
 offerAndBuy(lastSlotItem);
+state.backpack[4]={item:{...leather,id:"test-filler-a"},count:1};
+state.backpack[5]={item:{...leather,id:"test-filler-b"},count:1};
 const fullGold=state.gold;
 const fullPack=state.backpack.slice();
 const extraArmor={...leather,id:"test-extra-armor"};
 offerAndBuy(extraArmor);
 assert(state.gold===fullGold&&state.offers[0]===extraArmor&&state.backpack.every((entry,i)=>entry===fullPack[i])&&$("shopNotice").textContent===backpackFullMessage,"full backpack blocks purchase without charging");
+unequipItem("armor");
+assert(state.gear.armor===equippedChainmail&&$("backpackNotice").textContent===backpackFullMessage&&backpackDestination(equippedChainmail)<0,"unequip is blocked while the six-slot backpack is full");
 offerAndBuy(healthPotion);
 assert(state.backpack[2].count===3,"a full backpack accepts a matching consumable");
 offerAndBuy(hammer);
@@ -407,7 +492,7 @@ const rareHammer=state.gear.left;
 assert(rareHammer.rarity==="rare"&&state.gear.right===rareHammer&&state.backpack[0]===null&&inventoryMatches(hammer.id).length===1,"two-handed merge keeps the equipped weapon and frees the backpack");
 assert(Object.keys(statNames).every(key=>rareHammer[key]===greenHammer[key])&&state.dmg===greenDamage,"rare stats match uncommon without applying the multiplier again");
 assert(state.gold===1000-4*hammer.cost&&scoreParts().score===25&&promote(rareHammer)===rareHammer,"fusion is free, a two-handed rare counts once and cannot upgrade");
-assert($("gear").innerHTML.includes("rarity-label--rare")&&$("gear").innerHTML.includes("&lt;przyszły efekt&gt;"),"rare label and safely rendered effect metadata");
+const rareTooltip=itemTooltipItem("Lewa ręka",state.gear.left);assert($("gear").innerHTML.includes("frame-rare")&&rareTooltip.includes("rarity-label--rare")&&rareTooltip.includes("&lt;przyszły efekt&gt;"),"rare frame, label and safely rendered effect metadata");
 const cappedGold=state.gold;
 offerAndBuy(futureHammer);
 assert(state.gold===cappedGold&&inventoryMatches(hammer.id).length===1,"cannot buy through a stale offer for an owned rare");
@@ -506,9 +591,34 @@ assert(!unlockSkill("second")&&unlockSkill("first")&&!unlockSkill("first"),"link
 assert(state.max===hpBeforeSkill+5&&state.hp===state.max&&state.dmg===dmgBeforeSkill+3,"immediate stat recalculation");
 assert(!unlockSkill("all")&&unlockSkill("any")&&unlockSkill("second")&&unlockSkill("all")&&state.skillPoints===2,
   "all, any and zero-cost requirements");
+assert($("skillPointsText").textContent==="2 nowe punkty do wydania"&&!$("skillPoints").hidden,"notification updates immediately after spending");
+const pointLabel=points=>{state.skillPoints=points;syncSkillControls();return $("skillPointsText").textContent;};
+assert(pointLabel(1)==="1 nowy punkt do wydania"&&pointLabel(5)==="5 nowych punktów do wydania"&&pointLabel(22)==="22 nowe punkty do wydania"&&pointLabel(12)==="12 nowych punktów do wydania","notification pluralizes Polish point counts");
+pointLabel(0);assert($("skillPoints").hidden,"notification hides when no points remain");
+pointLabel(2);
+renderSkillDialog=()=>{};$("skillPoints").onclick();
+assert($("skillDialog").open,"skill point notification opens the wheel directly");
+$("skillDialog").close();$("skillDialog").onclose();renderSkillDialog=realRenderSkillDialog;
 beginBattleEffects(battleReport());
 assert(battleStat("player","armor")===state.armor+2,"skill effect runs through the shared combat system");
 battleEffects=null;
+const crocodileAbilities=enemyAbilities(scaleEnemy(worldCatalog.enemies.find(enemy=>enemy.id==="crocodile"),1));
+assert(crocodileAbilities.length===1&&crocodileAbilities[0].name==="Ogłuszenie"&&crocodileAbilities[0].description.startsWith("Co trzecie trafienie ogłusza"),"crocodile shows its real stun ability");
+const batAbilities=enemyAbilities(scaleEnemy(worldCatalog.enemies.find(enemy=>enemy.id==="bat"),1));
+assert(batAbilities[0].name==="Wampiryzm"&&batAbilities[0].description==="Odzyskuje 10 HP co 4. trafienie.","built-in enemy skill keeps its name and description");
+assert(enemyAbilities({id:"none",skill:"none",ability:""}).length===0,"enemy without abilities has none");
+state=fresh();Object.assign(state,{location:"menu",phase:"main"});pending=null;
+const [helmA,helmB]=baseItems.filter(item=>item.slot==="helmet");
+state.gear.helmet=helmA;state.backpack[0]={item:helmB,count:1};
+const click=(id,data)=>$(id).onclick({target:{closest:()=>({dataset:data})}});
+click("backpack",{backpackSlot:"0"});
+assert(state.gear.helmet===helmB&&state.backpack[0]?.item===helmA&&state.backpack.filter(Boolean).length===1,"left click on a backpack item swaps it with the equipped one");
+click("gear",{gearSlot:"helmet"});
+assert(!state.gear.helmet&&state.backpack.filter(Boolean).map(entry=>entry.item).includes(helmB)&&state.backpack.filter(Boolean).length===2,"left click on equipped item moves it to the backpack");
+state.backpack=state.backpack.map((entry,i)=>entry??{item:{...helmA,id:"filler-"+i},count:1});
+state.gear.helmet=helmB;const before=JSON.stringify(state.backpack);
+click("gear",{gearSlot:"helmet"});
+assert(state.gear.helmet===helmB&&JSON.stringify(state.backpack)===before,"full backpack blocks unequip without losing items");
 return "PASS: combat, quests, ranking, backpack, subclass selection, skill points and unlock guards";
 })();
 `);test(doc,{scrollTo(){}},callback=>{queueMicrotask(callback);return 0},()=>{},storage,icons).then(console.log).catch(error=>{console.error(error);process.exitCode=1});

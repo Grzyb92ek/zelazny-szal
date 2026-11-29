@@ -1,0 +1,24 @@
+{
+  "config": {
+    "classId": "barbarian",
+    "subclassId": "berserk",
+    "level": 4,
+    "exp": 230,
+    "hp": 55,
+    "enemyId": "crocodile",
+    "round": 20,
+    "count": 10000,
+    "seed": 12345,
+    "profile": "automatic",
+    "skills": ["zadza-krwi", "krwawy-trans", "brutalna-sila", "pogarda-dla-bolu"],
+    "gear": {
+      "left": {"id": "dagger", "rarity": "rare"},
+      "right": {"id": "shield", "rarity": "rare"},
+      "armor": {"id": "chainmail", "rarity": "rare"},
+      "helmet": {"id": "bone-helmet", "rarity": "rare"},
+      "amulet": {"id": "blood-amulet", "rarity": "rare"},
+      "trinket": {"id": "coin-purse", "rarity": "rare"}
+    }
+  },
+  "benchmark": {"count": 30000, "repeats": 3, "warmup": 128}
+}

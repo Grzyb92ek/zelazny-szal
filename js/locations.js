@@ -17,7 +17,7 @@ const locations = {
 };
 
 function canChangeLocation() {
-  return pending === null && !$("questBoard").open &&
+  return pending === null && !actionView.questOpen() &&
     (state.phase === "main" || (state.phase === "result" && state.exp < xpNeed()));
 }
 
@@ -42,6 +42,8 @@ function renderLocation() {
   }
   $("gameScreen").setAttribute("aria-label", activeLocation(onArena ? "arena" : "menu")?.name);
   $("gameHud").classList.toggle("hidden", screenId !== "gameScreen");
+  // Wspólne tło gry; lokacja może je nadpisać w CSS przez body[data-location="..."].
+  if (document.body) document.body.dataset.location = state.location;
   $("menuPanel").hidden = state.location !== "menu";
   $("arenaPanel").hidden = !onArena;
   $(onArena ? "arenaQuestLog" : "menuQuestLog").appendChild($("questLog"));
@@ -55,13 +57,8 @@ function changeLocation(destination) {
   const from = locations[state.location];
   if (!canChangeLocation() || !activeLocation(destination) || !(from ? Object.hasOwn(from.exits, destination) : destination === "menu")) return;
   const location = locations[destination];
-  hideEquipmentTooltip();
-  closeInventoryMenu();
-  cancelInventoryPress();
   state.location = destination;
-  renderLocation();
-  window.scrollTo(0, 0);
-  $(location.focusId).focus({ preventScroll: true });
+  actionView.location?.(location);
 }
 
 function initLocations() {

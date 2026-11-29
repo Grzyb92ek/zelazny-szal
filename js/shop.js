@@ -3,7 +3,7 @@ function shopWeight(item){
   return settings?.enabled===false?0:settings?.weight??1;
 }
 
-function rollShop(random=Math.random){
+function rollShop(random=gameRandom){
   const pool=baseItems.filter(item=>!owned(item,"rare")&&shopWeight(item)>0);
   const potionChance=healthPotion?Math.min(100,shopCatalog.consumableChance*shopWeight(healthPotion)):0;
   const potion=potionChance>0&&random()*100<potionChance;
@@ -25,6 +25,7 @@ function syncShopReroll(){
   button.disabled=!canReroll();
   button.textContent="Przelosuj ("+remainingRerolls()+"/"+shopCatalog.rerolls+")";
   button.title="Koszt przelosowania: "+shopCatalog.rerollCost+" zł";
+  $("rerollCost").innerHTML="Koszt <b>"+Number(shopCatalog.rerollCost)+" zł</b>";
 }
 function slotLabel(it){return it.slot==="weapon"?(it.two?"Dwie ręce":"Jedna ręka"):it.potion?"Przedmiot użytkowy":slots[it.slot][0]}
 function shopUpgrade(item){return itemRarity(item)==="common"?owned(item,"common"):undefined}
@@ -49,7 +50,7 @@ function buy(i){
   const item=state.offers[i];
   if(!item||itemRarity(item)==="rare"||owned(item,"rare"))return;
   const price=shopPrice(item);
-  if(state.gold<price){$("shopNotice").textContent="Brak Złota";return}
+  if(state.gold<price){actionView.text?.("shopNotice","Brak Złota");return}
 
   const duplicate=shopUpgrade(item);
   let upgrade;
@@ -61,20 +62,22 @@ function buy(i){
     const slot=emptyEquipmentSlot(item);
     if(slot!==undefined)setEquipment(acquired,slot);
     else if(!storeInBackpack(acquired,backpackDestination(item))){
-      $("shopNotice").textContent=backpackFullMessage;
+      actionView.text?.("shopNotice",backpackFullMessage);
       return;
     }
   }
   state.gold-=price;
   state.offers.splice(i,1);
-  upgrade=mergeUncommonItems(item.id)??upgrade;
-  render();
-  if(upgrade)notifyUpgrade(upgrade.upgraded,upgrade.slots);
+  const merged=mergeUncommonItems(item.id);
+  upgrade=merged??upgrade;
+  actionView.render();
+  if(upgrade)actionView.upgrade?.(upgrade.upgraded,upgrade.slots);
+  return {price,upgrade:upgrade?.upgraded,promoted:Boolean(duplicate),merged:Boolean(merged)};
 }
 function reroll(){
   if(!canReroll())return;
   state.gold-=shopCatalog.rerollCost;
   state.rerollsUsed++;
-  rollShop();render();
+  rollShop();actionView.render();return true;
 }
 function purseReward(){const bonus=battleStat("player","goldBonus");if(!bonus)return 0;let total=num(bonus+state.goldCarry),paid=Math.floor(total);state.goldCarry=num(total-paid);return paid}
