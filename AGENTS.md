@@ -10,11 +10,15 @@ Ten plik jest głównym źródłem zasad dla obu agentów. [CLAUDE.md](CLAUDE.md
 ## Praca lokalna i oszczędzanie limitów AI
 
 - Pracuj domyślnie lokalnie, na aktualnym kodzie projektu.
-- Ogranicz analizę do plików związanych z zadaniem, ich niezbędnych zależności i testów. Przy drobnych zmianach pomiń pełny audyt repozytorium.
+- Ogranicz analizę do plików związanych z zadaniem, ich niezbędnych zależności i testów. Nie analizuj kodu niezwiązanego z zadaniem i przy drobnych zmianach pomiń pełny audyt repozytorium.
+- Wyszukuj konkretne funkcje i odczytuj tylko potrzebne fragmenty plików. Unikaj wczytywania całych dużych plików oraz ponownego odczytu niezmienionego kodu.
+- Grupuj powiązane odczyty, edycje i testy. Ogranicz liczbę zbędnych wywołań narzędzi.
 - Wprowadzaj minimalne zmiany potrzebne do zadania. Nie odtwarzaj całej gry przy małych aktualizacjach i nie wykonuj niezamówionego refaktoringu.
 - Zachowuj interfejs, grafikę i balans poza zakresem zadania. Istniejące mechaniki zmieniaj wyłącznie na polecenie użytkownika.
 - Uruchamiaj testy adekwatne do zakresu zmian. Przy małych zadaniach pomiń rozbudowane plany i dokumentację.
-- Po zadaniu krótko podsumuj zmiany, wynik testów i ewentualne problemy.
+- Oszczędzaj tokeny bez pogarszania poprawności kodu, testów i weryfikacji balansu.
+- Przy niezależnych zadaniach rekomenduj nową sesję. Przy dużych zadaniach wieloetapowych przygotuj krótką notatkę techniczną, która pozwoli kontynuować pracę w nowej sesji.
+- Ogranicz komunikaty pośrednie i końcowy raport do istotnych informacji: zmiany, wynik testów i ewentualne problemy.
 
 ## Współpraca równoległa
 
