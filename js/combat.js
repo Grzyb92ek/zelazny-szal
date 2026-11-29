@@ -239,7 +239,10 @@ function enemyStrike(r,random=battleEffects?.runtime?.random??Math.random){
     const amount=Math.max(0,Math.min(enemy.stealGold,state.gold));
     state.gold=Math.max(0,state.gold-amount);
     r.stolen=num(r.stolen+amount);
-    if(amount>0)view.log?.(enemy.name+": kradnie "+amount+" złota!",true);
+    if(amount>0){
+      view.log?.(enemy.name+": kradnie "+amount+" złota!",true);
+      view.callout?.("player","-"+amount+" złota","gold");
+    }
   }
   let raw=battleStat("enemy","dmg");
   if(enemy.skill==="charge"&&r.enemyAttempts===1){

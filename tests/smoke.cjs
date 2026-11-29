@@ -166,6 +166,31 @@ assert(enemyArmorPenetration({skill:"pierce",power:2})===2&&enemyArmorPenetratio
   } finally {battleCallout=originalCallout}
   assert(Math.max(.25,.25-.4)===.25,"attack speed keeps the existing minimum");
 }
+{
+  // Pełna pętla gry: prawdziwe walki i przejścia między rundami. Wygrana jednym ciosem, bez śmierci.
+  const playRounds=async(level,rounds)=>{
+    state=fresh();Object.assign(state,{phase:"main",location:"arena",max:1000000,hp:1000000,dmg:100000,level});
+    enemySetup();
+    const seen=[];
+    for(let i=0;i<rounds;i++){
+      seen.push(state.enemy.id);
+      // Statystyki gracza są przeliczane między rundami, więc ustawiam je tuż przed walką.
+      Object.assign(state,{max:1000000,hp:1000000,dmg:100000,phase:"main",location:"arena"});
+      await fight();
+      assert(state.phase==="result"&&!state.dead,"round "+(i+1)+" is won");
+      state.exp=0;state.level=level;
+      assert(nextRound()===true,"next round starts");
+    }
+    return seen;
+  };
+  const low=await playRounds(1,60);
+  assert(!low.includes("thief-elf")&&!low.includes("puffer-toad"),"thief and toad do not appear below their levels in play");
+  const mid=await playRounds(3,120);
+  const thiefRounds=mid.filter(id=>id==="thief-elf").length;
+  console.log("PASS: thief-elf w pętli gry od poziomu 3: "+thiefRounds+" z 120 rund; poziom 1: 0 z 60 rund; ropucha poniżej poziomu 5: 0");
+  assert(thiefRounds>=1,"thief-elf appears during play from level 3 (seen "+thiefRounds+" times in 120 rounds)");
+  assert(!mid.includes("puffer-toad"),"toad does not appear below level 5");
+}
 const modifierClass={...classById(),id:"test-combat-modifiers",healOnHit:1,damageReflect:2,armorPenetration:2};
 worldCatalog.classes.push(modifierClass);
 state=fresh();

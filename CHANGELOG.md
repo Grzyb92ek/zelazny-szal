@@ -4,6 +4,7 @@ Skrót wydań i istotnych etapów z lokalnej historii projektu. Aktualne reguły
 
 ## Nieopublikowane zmiany
 
+- Kradzież złota Elfa Złodzieja pokazuje nad portretem gracza złoty napis „-N złota” (#FFD700), w stylu komunikatów BLOK i RIPOSTA. Pokazywana jest faktycznie skradziona kwota, a przy braku złota napisu nie ma.
 - Dodano przeciwnika **Ropucha Pucha** (kategoria 4, dane w `data/world.js`, grafika `assets/enemies/puffer_toad.png`, odbita poziomo względem źródła). Kategoria 4 jest uniwersalną pulą dodatkowych starć. Pojawia się po wygranej z kategorią 3, od poziomu 5, z szansą `spawnChance` 10%, losowaną raz na zwycięstwo. Kolejność kategorii trzyma `state.enemyCategory`, a numer rundy zostaje przy skalowaniu. Sekwencje to 1 → 2 → 3 → 1 albo 1 → 2 → 3 → 4 → 1.
 - Efekt **Lepki język** (`data/effects.js`, przypisany w Studio do Ropuchy): na początku walki obniża szybkość ataku gracza o 0,4 do końca walki. Nie kumuluje się. Po nałożeniu pojawia się napis „LICK 👅” (pole `feedbackText` efektu, pokazywany w walce jak inne komunikaty). Wpis w logu nazywa efekt.
 - Game Designer Studio: kategoria 4, pole „Szansa pojawienia się po kategorii 3”, nowe pole `feedbackText` dla efektów akcji „stat” z walidacją długości.

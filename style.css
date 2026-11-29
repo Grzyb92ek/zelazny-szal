@@ -515,6 +515,8 @@ button.gear-slot,button.backpack-slot {cursor:pointer;touch-action:manipulation;
 .battle-callout--feedback {top:-2%;color:#ffd1ea;background:linear-gradient(#6b2656,#2e0f25);border:2px solid #ff8fcb;font-weight:bold;}
 .battle-callout--riposte {top:-2%;color:#ffe9a8;background:linear-gradient(#7a1d14,#3d0d09);border:2px solid #e0a34c;
   text-shadow:0 2px 0 #000,0 0 6px #ff9a2a;box-shadow:0 0 14px #ff7a2aaa}
+.battle-callout--gold {color:#FFD700;background:linear-gradient(#4a3608,#1f1703);border:2px solid #FFD700;
+  text-shadow:0 2px 0 #000,0 0 6px #b8860b;box-shadow:0 0 12px #ffd700aa}
 @keyframes calloutPop {0%{transform:translate(-50%,6px) scale(.6);opacity:0}18%{transform:translate(-50%,0) scale(1.18);opacity:1}
   32%{transform:translate(-50%,0) scale(1)}78%{opacity:1}100%{transform:translate(-50%,-14px) scale(1);opacity:0}}
 @media(prefers-reduced-motion:reduce) {.battle-callout {animation:calloutFade .85s linear forwards}
