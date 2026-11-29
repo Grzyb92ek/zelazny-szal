@@ -16,7 +16,7 @@ Skrypt [`tools/codex-imagegen.ps1`](tools/codex-imagegen.ps1) korzysta z logowan
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\codex-imagegen.ps1 -Category items -Name nazwa_pliku -Subject "opis przedmiotu po angielsku"
 ```
 
-- `-Category`: `items` → `assets/items/` (64 × 64, pixel art), `subclasses` → `assets/subclasses/`, `enemies` → `assets/enemies/`, `characters` → `assets/`.
+- `-Category`: `items` → `assets/items/` (64 × 64, pixel art), `subclasses` → `assets/subclasses/`, `enemies` → `assets/enemies/`, `characters` → `assets/`, `backgrounds` → `assets/backgrounds/` (szeroka, nieprzezroczysta scena; `-Size` oznacza szerokość).
 - `-Name`: nazwa pliku PNG (małe litery, cyfry, `_`). Istniejący plik zostaje nadpisany tylko z `-Force`.
 - Opcjonalnie: `-Size` (0 = rozmiar oryginalny), `-Style pixel|painterly`, `-Model`.
 - Codex pracuje w pustym folderze tymczasowym bez dostępu do kodu gry. Skrypt zapisuje pomniejszoną kopię z przezroczystością w assets, a oryginał zostaje w folderze tymczasowym (ścieżka jest w wyniku).

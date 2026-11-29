@@ -1,8 +1,9 @@
-const rankKey="iron-fury.local-ranking.v1",nameKey="iron-fury.nickname.v1";
-let memoryRanks=[],memoryName="",storageAvailable=true;
-function readSaved(key,fallback){try{const raw=localStorage.getItem(key);return raw===null?fallback:JSON.parse(raw)}catch(e){storageAvailable=false;return fallback}}
-function writeSaved(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch(e){storageAvailable=false;return false}}
-function getRanks(){let rows=readSaved(rankKey,memoryRanks);if(!Array.isArray(rows))return [];return rows.filter(r=>r&&typeof r.name==="string"&&Number.isSafeInteger(r.score)&&r.score>=0&&Number.isSafeInteger(r.round)&&Number.isSafeInteger(r.level)).sort((a,b)=>b.score-a.score||b.round-a.round||b.level-a.level).slice(0,10)}
+const nameKey="iron-fury.nickname.v1";
+let memoryName="";
+// Wyniki trafiają wyłącznie do rankingu globalnego. Usuń pozostałość dawnego rankingu lokalnego.
+try{localStorage.removeItem("iron-fury.local-ranking.v1")}catch(e){}
+function readName(){try{return localStorage.getItem(nameKey)===null?memoryName:JSON.parse(localStorage.getItem(nameKey))}catch(e){return memoryName}}
+function writeName(value){memoryName=value;try{localStorage.setItem(nameKey,JSON.stringify(value))}catch(e){}}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c])}
 function cleanName(s){return String(s||"").trim().slice(0,24)}
 function rankingClassName(id){return id?worldCatalog.classes.find(row=>row.id===id)?.name??id:"—"}
@@ -11,8 +12,45 @@ function rankingProfileName(classId,subclassId,savedSubclassName){
   return [rankingClassName(classId??"barbarian"),subclass].filter(Boolean).join(" – ");
 }
 function scoreParts(){let uncommon=equipped().filter(i=>i.rarity==="uncommon"||i.rarity==="rare").length;return {wins:state.wins,level:state.level,uncommon,score:state.wins*100+(state.level-1)*50+uncommon*25}}
-function updateNameBest(){let a=getRanks();$("nameBest").textContent=a.length?"Najlepszy wynik lokalny: "+a[0].score+" pkt · "+a[0].name:"Brak zapisanych wyników."}
-function showName(){state.phase="name";$("classSelect").classList.add("hidden");$("nameSelect").classList.remove("hidden");$("nickname").value=cleanName(readSaved(nameKey,memoryName));updateNameBest()}
-function confirmName(){if(state.phase!=="name")return;let n=cleanName($("nickname").value);if(!n){$("nickname").focus();return}state.nickname=n;memoryName=n;writeSaved(nameKey,n);state.phase="select";$("nameSelect").classList.add("hidden");$("classSelect").classList.remove("hidden")}
-function showRanking(){selectRankingView(false);let a=getRanks();$("rankingRows").innerHTML=a.length?'<table class="ranking"><thead><tr><th>#</th><th>Gracz</th><th>Postać</th><th>Runda</th><th>Lvl</th><th>PKT</th></tr></thead><tbody>'+a.map((r,i)=>'<tr><td>'+ (["🥇","🥈","🥉"][i]||i+1)+'</td><td>'+esc(r.name)+'</td><td>'+esc(rankingProfileName(r.classId,r.subclassId,r.subclassName))+'</td><td>'+r.round+'</td><td>'+r.level+'</td><td>'+r.score+'</td></tr>').join("")+'</tbody></table>':'<p>Brak zapisanych wyników. Ukończ pierwszą rozgrywkę!</p>';if(!storageAvailable)$("rankingRows").innerHTML+='<p class="small">Pamięć przeglądarki niedostępna. Wyniki mogą zniknąć po zamknięciu gry.</p>';$("rankingSelect").classList.remove("hidden")}
-function finishScore(){if(state.scoreSaved)return;state.scoreSaved=true;let p=scoreParts(),old=getRanks(),best=old.filter(r=>r.name===state.nickname).reduce((n,r)=>Math.max(n,r.score),-1);let entry={name:state.nickname,round:state.round,level:state.level,score:p.score,wins:p.wins,uncommon:p.uncommon,classId:state.classId,subclassId:state.subclassId,subclassName:selectedSubclass()?.name};memoryRanks=[...old,entry].sort((a,b)=>b.score-a.score||b.round-a.round||b.level-a.level).slice(0,10);let saved=writeSaved(rankKey,memoryRanks);$("scoreValue").textContent=p.score+" PKT";$("scoreDetails").textContent=[state.nickname,rankingProfileName(entry.classId,entry.subclassId,entry.subclassName),"Runda "+state.round,"Poziom "+p.level,"Wygrane "+p.wins,"Niepospolite i rzadkie "+p.uncommon].filter(Boolean).join(" · ");$("scoreMessage").textContent=(p.score>best?"🏆 Nowy rekord gracza! ":"")+(saved?"Ranking lokalny zaktualizowany.":"Pamięć niedostępna — wynik tylko w tej sesji.");$("finalScore").classList.remove("hidden");queueGlobalScore(entry)}
+function showStart(){
+  state.phase="start";
+  for(const id of ["nameSelect","classSelect","subclassSelect"])$(id).classList.add("hidden");
+  $("startScreen").classList.remove("hidden");
+  $("startMenu").hidden=false;
+  $("startPlay").focus?.();
+}
+function showName(){
+  state.phase="name";
+  $("startScreen").classList.remove("hidden");
+  $("startMenu").hidden=true;
+  $("classSelect").classList.add("hidden");
+  $("nameSelect").classList.remove("hidden");
+  $("nickname").value=cleanName(readName());
+}
+function confirmName(){if(state.phase!=="name")return;let n=cleanName($("nickname").value);if(!n){$("nickname").focus();return}state.nickname=n;writeName(n);state.phase="select";$("nameSelect").classList.add("hidden");$("classSelect").classList.remove("hidden")}
+function showRanking(){$("rankingSelect").classList.remove("hidden");void loadGlobalRanking(++globalRankingView)}
+const gameOverStatus={
+  sending:"Wysyłanie wyniku do rankingu globalnego…",
+  queued:"Brak połączenia z rankingiem globalnym. Wynik czeka w kolejce i zostanie wysłany automatycznie.",
+  sent:"Wynik wysłany. Oczekiwanie na aktualną pozycję w rankingu globalnym.",
+  unknown:"Wynik zapisany w rankingu globalnym. Nie udało się jeszcze ustalić pozycji.",
+  rejected:"Ranking globalny nie przyjął tego wyniku."
+};
+function showGameOverRank(status,rank){
+  $("gameOverRank").textContent=status==="ranked"?"Pozycja w rankingu globalnym: "+rank:gameOverStatus[status];
+  $("gameOverRank").classList.toggle("gold",status==="ranked");
+}
+function finishScore(){
+  if(state.scoreSaved)return;
+  state.scoreSaved=true;
+  const p=scoreParts();
+  const entry={name:state.nickname,round:state.round,level:state.level,score:p.score,wins:p.wins,uncommon:p.uncommon,classId:state.classId,subclassId:state.subclassId};
+  $("gameOverScore").textContent=p.score+" PKT";
+  $("gameOverRound").textContent=state.round;
+  $("gameOverLevel").textContent=state.level;
+  $("gameOverDetails").textContent=[state.nickname,rankingProfileName(entry.classId,entry.subclassId),"Wygrane walki "+p.wins,"Niepospolite i rzadkie "+p.uncommon].filter(Boolean).join(" · ");
+  showGameOverRank("sending");
+  state.runId=queueGlobalScore(entry,(status,rank)=>{if(state.phase==="dead"&&state.scoreSaved)showGameOverRank(status,rank)});
+  $("gameOver").classList.remove("hidden");
+  $("gameOverRetry").focus?.();
+}

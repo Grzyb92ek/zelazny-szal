@@ -54,10 +54,18 @@ function renderSkillDialog(focusId){
   if(focusId)$("skillWheel").querySelector('[data-node="'+focusId+'"]')?.focus();
 }
 
+let skillDialogReturnFocus="openSkills";
+
+// returnFocus: element, do którego wraca fokus po zamknięciu koła (ekran pod spodem się nie zmienia).
+function openSkillDialog(returnFocus="openSkills"){
+  if(!canSpendSkillPoints()||$("skillDialog").open)return false;
+  skillDialogReturnFocus=returnFocus;
+  $("skillDialog").showModal();
+  renderSkillDialog();
+  return true;
+}
+
 function initSkills(){
-  $("openSkills").onclick=()=>{
-    if(!canSpendSkillPoints())return;
-    $("skillDialog").showModal();
-    renderSkillDialog();
-  };
+  $("openSkills").onclick=()=>openSkillDialog();
+  $("skillDialog").onclose=()=>$(skillDialogReturnFocus)?.focus?.();
 }

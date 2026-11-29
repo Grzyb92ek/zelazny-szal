@@ -13,7 +13,8 @@ Uruchamianie: otwórz index.html w przeglądarce lub użyj GitHub Pages (Setting
 - js/classes.js — klasy i pasywki.
 - js/art.js — pikselowe SVG.
 - js/state.js — stan i statystyki postaci.
-- js/ranking.js — pseudonim i ranking lokalny.
+- js/ranking.js — pseudonim, ekran startowy i ekran końca gry.
+- js/global-ranking.js — ranking globalny i kolejka wysyłki wyników.
 - js/shop.js — sklep, ekwipunek, mikstury.
 - js/progression.js — doświadczenie i awans.
 - js/combat.js — walka.
@@ -22,8 +23,8 @@ Uruchamianie: otwórz index.html w przeglądarce lub użyj GitHub Pages (Setting
 - js/quests.js — tablica ogłoszeń, dziennik zadań i odbiór nagród.
 - js/game.js — inicjalizacja i przechodzenie między rundami.
 
-Skrypty klasyczne współdzielą zakres globalny. Nie zmieniaj kolejności ładowania bez sprawdzenia zależności. Ranking lokalny zależy od origin przeglądarki; wyniki z PlayDrop nie przechodzą automatycznie do GitHub Pages.
+Skrypty klasyczne współdzielą zakres globalny. Nie zmieniaj kolejności ładowania bez sprawdzenia zależności.
 
 PlayDrop: https://www.playdrop.ai/@grzyb92ek/iron-fury-autobattler
 
-Zasady dalszego rozwoju: AGENTS.md. Test: node tests/smoke.cjs (Node.js, bez zależności).
+Zasady dalszego rozwoju: AGENTS.md. Testy: node tests/smoke.cjs, node tests/effects.cjs, node tests/global-ranking.mjs (Node.js, bez zależności).

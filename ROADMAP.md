@@ -8,7 +8,8 @@ Stan na podstawie lokalnej wersji **1.7.1**. Reguły rozgrywki i lokalizacje dan
 - Trzy rzadkości przedmiotów, efekty wyposażenia i wspólny silnik modyfikatorów.
 - Barbarzyńca i podklasa Berserk, punkty rozwoju oraz osiem umiejętności.
 - Menu, Miasto i Przygoda, tablica zadań oraz dziennik. Domyślnie jedno zadanie poziomowe.
-- Ranking lokalny i globalny z obsługą podklas.
+- Ranking globalny TOP 100 z obsługą podklas i pozycją wyniku na ekranie końca gry.
+- Ekran startowy z animowanym tłem, ekran końca gry i okno awansu.
 - Osobne lokalne Studio do edycji katalogów świata, przedmiotów, efektów, rozwoju i sklepu.
 - Asset Studio do lokalnego zarządzania grafikami i przypisywania animacji walki.
 

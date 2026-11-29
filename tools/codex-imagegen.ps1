@@ -18,10 +18,10 @@
 #>
 [CmdletBinding()]
 param(
-  [Parameter(Mandatory)] [ValidateSet('items','subclasses','enemies','characters')] [string]$Category,
+  [Parameter(Mandatory)] [ValidateSet('items','subclasses','enemies','characters','backgrounds')] [string]$Category,
   [Parameter(Mandatory)] [ValidatePattern('^[a-z0-9_]+$')] [string]$Name,
   [Parameter(Mandatory)] [string]$Subject,
-  # Final edge length in px; 0 keeps the generated size. Default: 64 for items, 0 otherwise.
+  # Final edge length in px (backgrounds: width, aspect kept); 0 keeps the generated size. Default: 64 for items, 0 otherwise.
   [int]$Size = -1,
   [string]$Model,
   # pixel = matches the existing 64x64 item icons; painterly = larger illustrations.
@@ -35,7 +35,7 @@ $root = Split-Path -Parent $PSScriptRoot
 Add-Type -AssemblyName System.Drawing
 
 # --- target path (ART_STYLE.md) -------------------------------------------
-$folders = @{ items = 'assets\items'; subclasses = 'assets\subclasses'; enemies = 'assets\enemies'; characters = 'assets' }
+$folders = @{ items = 'assets\items'; subclasses = 'assets\subclasses'; enemies = 'assets\enemies'; characters = 'assets'; backgrounds = 'assets\backgrounds' }
 $targetDir = Join-Path $root $folders[$Category]
 $target = Join-Path $targetDir "$Name.png"
 if ($Size -lt 0) { $Size = if ($Category -eq 'items') { 64 } else { 0 } }
@@ -56,12 +56,15 @@ $styleByCategory = @{
   subclasses = 'a character portrait for a subclass selection screen and a round medallion'
   enemies    = 'a single enemy figure, full body, facing left toward the player'
   characters = 'a single hero figure, full body, facing right'
+  backgrounds = 'a wide horizontal landscape scene (16:9) that fills the whole frame edge to edge, used as a full-screen game menu background; keep the center calmer and darker so menu buttons and the title stay readable'
 }
-if (-not $Style) { $Style = if ($Category -eq 'items') { 'pixel' } else { 'painterly' } }
+if (-not $Style) { $Style = if ($Category -in 'items','backgrounds') { 'pixel' } else { 'painterly' } }
 $styleText = @{
   pixel     = 'grimdark fantasy PIXEL ART in the style of a 64x64 game sprite: large clean chunky pixels, crisp 1-pixel dark outline around the whole silhouette, limited palette, simple hard-edged shading, no blur, no anti-aliasing, no painterly detail; worn metal, leather and bone, muted colors with gold and blood-red accents'
   painterly = 'grimdark fantasy, painterly game art, dark worn metal, leather and bone, muted palette with gold and blood-red accents'
 }[$Style]
+if ($Category -eq 'backgrounds' -and $Style -eq 'pixel') { $styleText = 'grimdark fantasy PIXEL ART scene in the style of a 16-bit game background: chunky clearly visible pixels, limited muted palette of dark browns, cold greys and deep blood-red with a few warm ember highlights, hard-edged dithering, no blur, no anti-aliasing, no painterly detail' }
+$backgroundText = if ($Category -eq 'backgrounds') { 'Opaque full-bleed scene, no transparency, no frame, no text, no letters, no watermark, no UI.' } else { 'fully TRANSPARENT (alpha), no backdrop, no frame, no text, no letters, no watermark, no UI.' }
 $prompt = @"
 You are only an illustrator for the game "Zelazny Szal" (grimdark fantasy auto-battler).
 Use your built-in image generation tool to create exactly ONE image:
@@ -69,7 +72,7 @@ Use your built-in image generation tool to create exactly ONE image:
 Subject: $Subject
 Format: $($styleByCategory[$Category]).
 Style: $styleText.
-Background: fully TRANSPARENT (alpha), no backdrop, no frame, no text, no letters, no watermark, no UI.
+Background: $backgroundText
 
 Save the result as a PNG file named "$Name.png" in the current working directory.
 Rules: do not write or edit any code or other files, do not use any API key, SDK or paid API,
@@ -112,6 +115,7 @@ try {
   $edge = if ($Size -gt 0) { $Size } else { [Math]::Max($src.Width, $src.Height) }
   $w = $edge; $h = $edge
   if ($Size -eq 0) { $w = $src.Width; $h = $src.Height }
+  elseif ($Category -eq 'backgrounds') { $w = $Size; $h = [int][Math]::Round($src.Height * $Size / $src.Width) }
   $out = New-Object System.Drawing.Bitmap $w, $h, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
   $g = [System.Drawing.Graphics]::FromImage($out)
   $g.Clear([System.Drawing.Color]::Transparent)
@@ -132,5 +136,5 @@ if ($png.FullName -ne $raw) { Copy-Item $png.FullName $raw -Force }
 
 Write-Host "Saved:    $target ($w x $h)"
 Write-Host "Original: $raw"
-if (-not $transparent) { Write-Warning 'The generated image corners are not transparent - check the background before using the icon in game.' }
+if (-not $transparent -and $Category -ne 'backgrounds') { Write-Warning 'The generated image corners are not transparent - check the background before using the icon in game.' }
 [pscustomobject]@{ Target = $target; Original = $raw; Transparent = $transparent; CodexExit = $exit }

@@ -1,4 +1,19 @@
-<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Żelazny Szał</title><link rel="stylesheet" href="style.css?v=1.7.1&amp;rev=asset-studio"><link rel="stylesheet" href="skill-wheel.css?v=1.7.1"></head><body>
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Żelazny Szał</title><link rel="stylesheet" href="style.css?v=1.7.1&amp;rev=ekrany"><link rel="stylesheet" href="skill-wheel.css?v=1.7.1"></head><body>
+<div id="startScreen" class="start-screen">
+  <div class="start-bg" aria-hidden="true">
+    <div class="start-layer start-image"></div>
+    <div class="start-layer start-fog start-fog--far"></div>
+    <div class="start-layer start-fog start-fog--near"></div>
+    <div class="start-embers"><span style="--x:44%;--d:8.5s;--t:9.4s;--s:2px"></span><span style="--x:12%;--d:7.4s;--t:7.6s;--s:2px"></span><span style="--x:67%;--d:1.9s;--t:7.5s;--s:4px"></span><span style="--x:11%;--d:2.2s;--t:10.3s;--s:2px"></span><span style="--x:75%;--d:1.1s;--t:8.3s;--s:2px"></span><span style="--x:76%;--d:5.3s;--t:7.3s;--s:3px"></span><span style="--x:8%;--d:5.0s;--t:7.8s;--s:4px"></span><span style="--x:21%;--d:4.9s;--t:10.4s;--s:3px"></span><span style="--x:16%;--d:5.2s;--t:10.8s;--s:3px"></span><span style="--x:15%;--d:4.9s;--t:7.4s;--s:2px"></span><span style="--x:82%;--d:1.9s;--t:11.1s;--s:4px"></span><span style="--x:43%;--d:4.2s;--t:12.5s;--s:3px"></span><span style="--x:41%;--d:2.2s;--t:8.1s;--s:3px"></span><span style="--x:13%;--d:5.2s;--t:10.2s;--s:3px"></span><span style="--x:96%;--d:4.0s;--t:10.7s;--s:2px"></span><span style="--x:18%;--d:4.6s;--t:8.0s;--s:3px"></span></div>
+    <div class="start-layer start-vignette"></div>
+  </div>
+  <div id="startMenu" class="start-menu">
+    <h1 class="start-title">Żelazny Szał</h1>
+    <p class="start-subtitle" id="startVersion"></p>
+    <button type="button" class="btn start-btn" id="startPlay">Rozpocznij grę</button>
+    <button type="button" class="btn start-btn start-btn--secondary" id="startGlobalRanking">Ranking globalny</button>
+  </div>
+</div>
 <header class="game-header">
   <div class="game-brand"><h1 id="gameTitle">⚔️ ŻELAZNY SZAŁ</h1><span class="game-version" id="gameVersion" data-version="1.7.1">Wersja 1.7.1</span></div>
   <dl id="gameHud" class="game-hud hidden">
@@ -72,20 +87,16 @@
       <p id="shopNotice" class="shop-notice" role="status"></p>
       <div id="shop" class="grid shop"></div></section>
     </div>
-    <div id="combat" class="hidden"><section><h3 id="battleTitle"></h3><div class="battlefield"><div class="fighter"><div class="avatar" id="playerArt"><span class="barbarian-sprite" aria-hidden="true"></span></div><strong id="playerClassName">Barbarzyńca</strong><div class="bar"><div class="fill" id="playerBar"></div></div><span id="playerHP"></span><div class="small" id="playerDamage"></div><div class="small" id="battleSubclass"></div><div class="small active-effects" id="playerEffects" hidden></div></div><div class="fighter enemy"><div class="avatar" id="enemyArt"></div><strong id="enemyName"></strong><div class="bar"><div class="fill" id="enemyBar"></div></div><span id="enemyHP"></span><div class="small" id="enemyDamage"></div><div class="small" id="enemyAbility"></div><div class="small active-effects" id="enemyEffects" hidden></div></div></div></section><section><h3 id="outcome"></h3><div id="finalScore" class="hidden"><div class="score-big" id="scoreValue"></div><p id="scoreDetails"></p><p class="gold" id="scoreMessage"></p><button class="btn wide" id="endRanking">🏆 Ranking</button></div><div class="summary" id="report"></div><h3>Przebieg walki</h3><div class="log" id="battleText" role="log"></div><button class="btn wide hidden" id="continue">Kontynuuj</button><button class="btn wide hidden" id="retry">Spróbuj ponownie</button></section></div>
+    <div id="combat" class="hidden"><section><h3 id="battleTitle"></h3><div class="battlefield"><div class="fighter"><div class="avatar" id="playerArt"><span class="barbarian-sprite" aria-hidden="true"></span></div><strong id="playerClassName">Barbarzyńca</strong><div class="bar"><div class="fill" id="playerBar"></div></div><span id="playerHP"></span><div class="small" id="playerDamage"></div><div class="small" id="battleSubclass"></div><div class="small active-effects" id="playerEffects" hidden></div></div><div class="fighter enemy"><div class="avatar" id="enemyArt"></div><strong id="enemyName"></strong><div class="bar"><div class="fill" id="enemyBar"></div></div><span id="enemyHP"></span><div class="small" id="enemyDamage"></div><div class="small" id="enemyAbility"></div><div class="small active-effects" id="enemyEffects" hidden></div></div></div></section><section><h3 id="outcome"></h3><div class="summary" id="report"></div><h3>Przebieg walki</h3><div class="log" id="battleText" role="log"></div><button class="btn wide hidden" id="continue">Kontynuuj</button></section></div>
       <section id="arenaQuestLog" aria-labelledby="questLogTitle"></section>
       <button class="btn hidden" id="arenaToMenu">Wróć do menu głównego</button>
     </div>
   </div>
   <section id="equipmentPanel" class="equipment-panel" aria-labelledby="equipmentTitle"><h3 id="equipmentTitle">Wyposażenie</h3><fieldset id="inventoryControls" class="inventory-controls" aria-label="Wyposażenie i plecak"><div id="gear" class="grid gear"></div><h3>Plecak</h3><div id="backpack" class="grid backpack"></div><p id="backpackNotice" class="small backpack-notice" role="status"></p></fieldset></section>
 </main>
-<div id="nameSelect"><div class="overlay-box"><h1>Witaj, wojowniku!</h1><form id="nameForm"><label for="nickname">Podaj pseudonim gracza</label><input id="nickname" class="name-input" maxlength="24" required placeholder="Twój pseudonim" autocomplete="nickname"><button class="btn wide" type="submit">Dalej</button></form><button class="btn wide" id="startRanking">🏆 Ranking</button><p class="small" id="nameBest"></p><p class="small">Ranking osobisty jest zapisywany w tej przeglądarce. Pseudonim i wynik ukończonej gry pojawią się publicznie w rankingu globalnym.</p></div></div><div id="rankingSelect" class="hidden"><div class="overlay-box" id="rankingBox">
-<h1>🏆 Ranking</h1>
-<div class="ranking-tabs" role="group" aria-label="Rodzaj rankingu">
-  <button type="button" class="btn" id="rankingGlobalTab" aria-pressed="false">Ranking globalny</button>
-  <button type="button" class="btn" id="rankingPersonalTab" aria-pressed="true">Ranking osobisty</button>
-</div>
-<div id="rankingGlobalPanel" hidden>
+<div id="nameSelect" class="hidden"><div class="overlay-box"><h1>Witaj, wojowniku!</h1><form id="nameForm"><label for="nickname">Podaj pseudonim gracza</label><input id="nickname" class="name-input" maxlength="24" required placeholder="Twój pseudonim" autocomplete="nickname"><button class="btn wide" type="submit">Dalej</button></form><button type="button" class="btn wide" id="nameBack">Wróć</button><p class="small">Pseudonim i wynik ukończonej gry pojawią się publicznie w rankingu globalnym.</p></div></div><div id="rankingSelect" class="hidden"><div class="overlay-box" id="rankingBox">
+<h1>🏆 Ranking globalny</h1>
+<div id="rankingGlobalPanel">
   <h3>TOP 100</h3>
   <p class="small" id="globalRankingStatus" role="status"></p>
   <div class="ranking-scroll" tabindex="0" role="region" aria-label="Wyniki globalne">
@@ -95,13 +106,18 @@
     </table>
   </div>
 </div>
-<div id="rankingPersonalPanel">
-  <h3>TOP 10 na tym urządzeniu</h3>
-  <div id="rankingRows"></div>
-  <p class="small">100 pkt / wygrana · 50 pkt / awans · 25 pkt / wyposażony niepospolity lub rzadki przedmiot</p>
-</div>
+<p class="small">100 pkt / wygrana · 50 pkt / awans · 25 pkt / wyposażony niepospolity lub rzadki przedmiot</p>
 <button class="btn wide" id="closeRanking">Wróć</button>
 </div></div><div id="classSelect" class="hidden"><div class="overlay-box"><h1>Wybierz postać</h1><div class="small">Dostępne klasy</div><label id="classPicker" hidden>Klasa <select id="classChoice"></select></label><div class="class-card" id="classCard" role="button" tabindex="0"><div id="classChoiceArt" class="pixel-portrait barbarian-portrait" aria-hidden="true"></div><div><div class="class-name" id="classChoiceName">Barbarzyńca</div><div class="small" id="classDescription">Mocny wojownik walczący wręcz. Wysokie obrażenia i prosty styl gry.</div></div></div><button class="btn wide" id="startGame">Wybierz barbarzyńcę</button><button class="btn wide" id="changeName">Zmień pseudonim</button></div></div><div id="subclassSelect" class="hidden"><div class="overlay-box"><h1>Wybierz podklasę</h1><div class="small" id="subclassIntro"></div><div id="subclassChoices"></div></div></div><div id="handSelect" class="hidden"><div class="overlay-box"><h3 id="handTitle"></h3><p class="small" id="handHint"></p><div id="handChoices" class="grid"></div><button class="btn wide" id="cancelHand">Anuluj</button></div></div><div id="upgradeNotice" class="hidden" role="status"></div>
+<div id="gameOver" class="hidden" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle"><div class="overlay-box game-over-box">
+  <h1 id="gameOverTitle" class="game-over-title">Koniec gry</h1>
+  <div class="score-big" id="gameOverScore"></div>
+  <dl class="game-over-stats"><div><dt>Runda</dt><dd id="gameOverRound"></dd></div><div><dt>Poziom</dt><dd id="gameOverLevel"></dd></div></dl>
+  <p class="small" id="gameOverDetails"></p>
+  <p class="game-over-rank" id="gameOverRank" role="status" aria-live="polite"></p>
+  <button type="button" class="btn wide" id="gameOverRanking">🏆 Ranking globalny</button>
+  <button type="button" class="btn wide start-btn--secondary" id="gameOverRetry">Zagraj ponownie</button>
+</div></div>
 <div id="inventoryMenu" class="inventory-menu" aria-label="Opcje przedmiotu" hidden><div id="inventoryMenuItem" class="inventory-menu-item"></div><button type="button" class="btn" id="inventoryUse"></button><button type="button" class="btn" id="inventorySell"></button></div>
 <div id="equipmentTooltip" class="equipment-tooltip hidden" role="tooltip"></div>
 <dialog id="skillDialog" class="skill-window" aria-labelledby="skillHeading">
@@ -109,6 +125,13 @@
   <form method="dialog"><button class="btn" autofocus>Zamknij</button></form></div>
   <div id="skillWheel" class="skill-stage"></div>
   <p id="skillEmpty" class="small">Koło nie ma jeszcze umiejętności.</p>
+</dialog>
+<dialog id="levelUpDialog" class="overlay-box level-up-box" aria-labelledby="levelUpTitle">
+  <p class="level-up-kicker" aria-hidden="true">Awans</p>
+  <h2 id="levelUpTitle"></h2>
+  <p class="gold" id="levelUpPoints"></p>
+  <button type="button" class="btn wide" id="levelUpWheel">Przejdź do koła</button>
+  <button type="button" class="btn wide start-btn--secondary" id="levelUpSkip">Pomiń</button>
 </dialog>
 <dialog id="questBoard" class="overlay-box" aria-labelledby="questBoardTitle">
   <h2 id="questBoardTitle">Tablica ogłoszeń</h2>
@@ -130,18 +153,18 @@
 <script src="js/effect-rules.js?v=1.7.1"></script>
 <script src="js/skill-rules.js?v=1.7.1"></script>
 <script src="data/skills.js?v=1.7.1"></script>
-<script src="js/subclasses.js?v=1.7.1"></script>
-<script src="js/skills.js?v=1.7.1"></script>
+<script src="js/subclasses.js?v=1.7.1&amp;rev=ekrany"></script>
+<script src="js/skills.js?v=1.7.1&amp;rev=ekrany"></script>
 <script src="js/skill-wheel.js?v=1.7.1"></script>
 <script src="js/character-effects.js?v=1.7.1&amp;rev=asset-studio"></script>
 <script src="js/classes.js?v=1.7.1"></script>
 <script src="js/art.js?v=1.7.1"></script>
 <script src="js/inventory.js?v=1.7.1"></script>
-<script src="js/state.js?v=1.7.1&amp;rev=backpack"></script>
-<script src="js/ranking.js?v=1.7.1"></script>
-<script src="js/global-ranking.js?v=1.7.1"></script>
+<script src="js/state.js?v=1.7.1&amp;rev=ekrany"></script>
+<script src="js/ranking.js?v=1.7.1&amp;rev=ekrany"></script>
+<script src="js/global-ranking.js?v=1.7.1&amp;rev=ekrany"></script>
 <script src="js/shop.js?v=1.7.1&amp;rev=backpack"></script>
-<script src="js/progression.js?v=1.7.1"></script>
+<script src="js/progression.js?v=1.7.1&amp;rev=ekrany"></script>
 <script src="data/effects.js?v=1.7.1"></script>
 <script src="data/assets.js?v=1.7.1"></script>
 <script src="js/asset-rules.js?v=1.7.1"></script>
@@ -149,8 +172,8 @@
 <script src="js/game-assets.js?v=1.7.1"></script>
 <script src="data/modifiers.js?v=1.7.1"></script>
 <script src="js/effects.js?v=1.7.1"></script>
-<script src="js/combat.js?v=1.7.1&amp;rev=asset-studio"></script>
+<script src="js/combat.js?v=1.7.1&amp;rev=ekrany"></script>
 <script src="js/quests.js?v=1.7.1"></script>
 <script src="js/ui.js?v=1.7.1&amp;rev=asset-studio"></script>
 <script src="js/locations.js?v=1.7.1&amp;rev=backpack"></script>
-<script src="js/game.js?v=1.7.1&amp;rev=asset-studio"></script></body></html>
+<script src="js/game.js?v=1.7.1&amp;rev=ekrany"></script></body></html>

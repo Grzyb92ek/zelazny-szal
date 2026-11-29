@@ -4,6 +4,46 @@ const globalRankingOutboxPrefix = "iron-fury.global-score.v1.";
 const globalRankingOutbox = new Map();
 let globalRankingSending;
 let globalRankingView = 0;
+const globalScoreListeners = new Map();
+
+function notifyGlobalScore(runId, status, rank) {
+  globalScoreListeners.get(runId)?.(status, rank);
+}
+
+function sameGlobalScore(row, entry) {
+  return row?.nickname === entry.nickname && row.score === entry.score &&
+    new Date(row.ended_at).getTime() === new Date(entry.ended_at).getTime();
+}
+
+// Older server versions return no position. Then the client can still find
+// the result in TOP 100; a lower position needs the updated server function.
+async function resolveGlobalRank(entry) {
+  try {
+    const response = await requestGlobalRanking("GET");
+    if (!response.ok) throw new Error("Ranking load failed");
+    const rows = await response.json();
+    const index = Array.isArray(rows) ? rows.findIndex(row => sameGlobalScore(row, entry)) : -1;
+    notifyGlobalScore(entry.run_id, index >= 0 ? "ranked" : "unknown", index + 1);
+  } catch {
+    notifyGlobalScore(entry.run_id, "unknown");
+  }
+}
+
+async function acceptedGlobalScore(entry, response) {
+  if (!globalScoreListeners.has(entry.run_id)) return;
+  let rank;
+  try {
+    rank = (await response.json())?.rank;
+  } catch {
+    // Position stays unknown; the result is already stored.
+  }
+  if (Number.isSafeInteger(rank) && rank > 0) {
+    notifyGlobalScore(entry.run_id, "ranked", rank);
+    return;
+  }
+  notifyGlobalScore(entry.run_id, "sent");
+  await resolveGlobalRank(entry);
+}
 
 async function requestGlobalRanking(method, entry) {
   if (!globalRankingProjectUrl) throw new Error("Ranking endpoint unavailable");
@@ -38,8 +78,8 @@ function pendingGlobalScores() {
   return globalRankingOutbox.values().next().value;
 }
 
-function queueGlobalScore(entry) {
-  if (!globalRankingProjectUrl) return;
+function queueGlobalScore(entry, onStatus) {
+  if (!globalRankingProjectUrl) return null;
   try {
     const result = {
       run_id: crypto.randomUUID(),
@@ -55,14 +95,16 @@ function queueGlobalScore(entry) {
       ended_at: new Date().toISOString()
     };
     globalRankingOutbox.set(result.run_id, result);
+    if (onStatus) globalScoreListeners.set(result.run_id, onStatus);
     try {
       localStorage.setItem(globalRankingOutboxPrefix + result.run_id, JSON.stringify(result));
     } catch {
       // Sending can still succeed in this session.
     }
     void flushGlobalScores();
+    return result.run_id;
   } catch {
-    // The personal result has already been saved.
+    return null;
   }
 }
 
@@ -73,12 +115,21 @@ function flushGlobalScores() {
   return globalRankingSending;
 }
 
+function markQueuedGlobalScores() {
+  for (const runId of globalRankingOutbox.keys()) notifyGlobalScore(runId, "queued");
+}
+
 async function sendPendingGlobalScores() {
   try {
     let entry;
     while ((entry = pendingGlobalScores())) {
       const response = await requestGlobalRanking("POST", entry);
-      if (!response.ok && response.status !== 400) break;
+      if (!response.ok && response.status !== 400) {
+        markQueuedGlobalScores();
+        break;
+      }
+      if (response.ok) void acceptedGlobalScore(entry, response);
+      else notifyGlobalScore(entry.run_id, "rejected");
       try {
         localStorage.removeItem(globalRankingOutboxPrefix + entry.run_id);
       } catch {
@@ -90,16 +141,8 @@ async function sendPendingGlobalScores() {
     }
   } catch {
     // Retry on the next connection, game launch or ranking visit.
+    markQueuedGlobalScores();
   }
-}
-
-function selectRankingView(global) {
-  const view = ++globalRankingView;
-  $("rankingPersonalTab").setAttribute("aria-pressed", String(!global));
-  $("rankingGlobalTab").setAttribute("aria-pressed", String(global));
-  $("rankingPersonalPanel").hidden = global;
-  $("rankingGlobalPanel").hidden = !global;
-  if (global) void loadGlobalRanking(view);
 }
 
 async function loadGlobalRanking(view) {
@@ -133,7 +176,5 @@ async function loadGlobalRanking(view) {
   }
 }
 
-$("rankingPersonalTab").onclick = () => selectRankingView(false);
-$("rankingGlobalTab").onclick = () => selectRankingView(true);
 window.addEventListener?.("online", flushGlobalScores);
 void flushGlobalScores();

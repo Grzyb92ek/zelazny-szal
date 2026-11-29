@@ -67,6 +67,28 @@ async function rateBucket(request, secret) {
   return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
+// Position of a stored result in the global order (also beyond TOP 100).
+// Counts the rows sorted before it with the same order as the public list.
+async function scoreRank(fetchDb, database, headers, entry) {
+  const {run_id, score, round, level} = entry;
+  const before = "(score.gt." + score +
+    ",and(score.eq." + score + ",round.gt." + round + ")" +
+    ",and(score.eq." + score + ",round.eq." + round + ",level.gt." + level + ")" +
+    ",and(score.eq." + score + ",round.eq." + round + ",level.eq." + level + ",run_id.lt." + run_id + "))";
+  try {
+    const query = new URLSearchParams({select: "run_id", or: before});
+    const response = await fetchDb(database + "global_ranking_scores?" + query, {
+      method: "HEAD",
+      headers: {...headers, Prefer: "count=exact"},
+      signal: AbortSignal.timeout(5000)
+    });
+    const count = Number(/\/(\d+)$/.exec(response.headers.get("content-range") ?? "")?.[1]);
+    return response.ok && Number.isSafeInteger(count) ? count + 1 : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function createRankingHandler({projectUrl, serviceKey, rateSecret, fetchDb = fetch}) {
   return async request => {
     if (request.method === "OPTIONS") return new Response(null, {status: 204, headers: cors});
@@ -100,8 +122,10 @@ export function createRankingHandler({projectUrl, serviceKey, rateSecret, fetchD
       if (!response.ok) throw new Error("Ranking write failed");
       const result = await response.json();
       if (result === "rate_limited") return reply({error: result}, 429, {"Retry-After": String(3600 - Math.floor(Date.now() / 1000) % 3600)});
-      if (result === "created") return reply({status: result}, 201);
-      if (result === "duplicate") return reply({status: result});
+      if (result === "created" || result === "duplicate") {
+        const rank = await scoreRank(fetchDb, database, headers, entry);
+        return reply({status: result, ...(rank ? {rank} : {})}, result === "created" ? 201 : 200);
+      }
       throw new Error("Unknown ranking write result");
     } catch {
       return reply({error: "unavailable"}, 503);

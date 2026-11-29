@@ -4,6 +4,10 @@ Skrót wydań i istotnych etapów z lokalnej historii projektu. Aktualne reguły
 
 ## Nieopublikowane zmiany
 
+- Dodano ekran startowy z animowanym pixelartowym tłem pola bitwy oraz przyciskami **Rozpocznij grę** i **Ranking globalny**.
+- Usunięto ranking lokalny wraz z zapisem wyników w przeglądarce. Gra pokazuje tylko ranking globalny TOP 100.
+- Śmierć otwiera ekran **Koniec gry** z wynikiem, rundą, poziomem i pozycją w rankingu globalnym, także poza TOP 100. Funkcja rankingu zwraca pozycję po zapisie wyniku.
+- Po awansie pojawia się okno z poziomem i punktami umiejętności, z przejściem do koła albo pominięciem.
 - Dodano przeciwnika **Krokodyl** w kategorii 3. Korzysta z efektu „Ogłuszenie” przypisanego do przeciwnika i własnej grafiki `assets/enemies/crocodile.png`.
 - Dodano ikonę przedmiotu `assets/items/cursed_sword.png`. Nie jest jeszcze przypisana do żadnego przedmiotu w grze.
 

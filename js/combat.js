@@ -173,7 +173,7 @@ async function fight(){
   hideEquipmentTooltip();
   cancelInventoryPress();
   $("combat").classList.remove("hidden");
-  for(const id of ["continue","retry","finalScore"])$(id).classList.add("hidden");
+  $("continue").classList.add("hidden");
   $("battleText").replaceChildren();
   $("outcome").textContent="WALKA TRWA";
   const enemy=state.enemy,r=battleReport();
@@ -266,16 +266,16 @@ async function fight(){
     state.gold+=reward-effectGold;
     r.reward=reward;
     battleEffects=null;
-    if(!state.dead)awardSkillLevels();
+    const leveledUp=!state.dead&&awardSkillLevels();
     state.phase=state.dead?"dead":"result";
     renderLocationLinks();
     renderCharacter();
     bars();report(r);
     $("outcome").textContent=state.dead?"KONIEC GRY":"ZWYCIĘSTWO";
     addLog(state.dead?selectedClass().name+" poległ.":"Zwycięstwo! +"+r.reward+" złota, +"+r.exp+" EXP",true);
-    if(state.dead)finishScore();
     $("continue").classList.toggle("hidden",state.dead);
-    $("retry").classList.toggle("hidden",!state.dead);
+    if(state.dead)finishScore();
+    else if(leveledUp)showLevelUp();
   }finally{
     if(token===battleToken)battleEffects=null;
   }

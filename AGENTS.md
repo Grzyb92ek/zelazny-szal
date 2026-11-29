@@ -56,4 +56,4 @@ Ten plik jest głównym źródłem zasad dla obu agentów. [CLAUDE.md](CLAUDE.md
 ## Wersjonowanie i ranking
 
 - Zachowuj numer wersji przy drobnych zmianach. Zwiększaj go przy uzgodnionym wydaniu lub na polecenie użytkownika.
-- Ranking osobisty TOP 10: 100 pkt za wygraną walkę, 50 za awans, 25 za aktualnie wyposażony przedmiot niepospolity lub rzadki; broń dwuręczną licz raz. Pseudonim i ranking lokalny zapisuj bezpiecznie w localStorage.
+- Gra ma wyłącznie ranking globalny Supabase TOP 100. Nie dodawaj rankingu lokalnego. Punktacja: 100 pkt za wygraną walkę, 50 za awans, 25 za aktualnie wyposażony przedmiot niepospolity lub rzadki; broń dwuręczną licz raz. W localStorage zapisuj tylko pseudonim i kolejkę niewysłanych wyników.

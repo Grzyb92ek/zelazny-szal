@@ -16,6 +16,7 @@ function chooseSubclass(profile){
   state.hp=state.max;
   state.phase="main";
   $("subclassSelect").classList.add("hidden");
+  $("startScreen").classList.add("hidden");
   rollShop();enemySetup();render();changeLocation("menu");
 }
 

@@ -20,6 +20,8 @@ Jeśli projekt ma własną historię migracji, przed `db push` uzgodnij ją z lo
 
 Aktualizacja rankingu o podklasy wymaga migracji `20261127000200_global_ranking_subclasses.sql`, a następnie wdrożenia nowej funkcji `global-ranking`. Starsze wyniki zachowują pustą podklasę.
 
+POST po zapisie zwraca też `rank`, czyli pozycję wyniku w pełnym rankingu (także poza TOP 100). Ekran końca gry pokazuje ją od razu. Starsza wersja funkcji nie zwraca pozycji; wtedy gra odnajduje wynik tylko w TOP 100. Ta zmiana nie wymaga migracji, tylko ponownego wdrożenia funkcji `global-ranking`.
+
 Publiczna funkcja ma `verify_jwt = false` w konfiguracji. CORS dopuszcza także osadzone przeglądarki, które wysyłają origin `null`. Wysyłka nie wymaga rejestracji ani ciasteczek. [Wdrażanie funkcji](https://supabase.com/docs/guides/functions/deploy) · [Sekrety funkcji](https://supabase.com/docs/guides/functions/secrets).
 
 ## Testy i wydanie
@@ -33,8 +35,8 @@ node tests/global-ranking-db.mjs $testDeps
 ```
 
 1. Sprawdź, czy publiczne GET zwraca HTTP 200 i tablicę wyników. Sprawdź też błędny POST, który powinien zwrócić HTTP 400. Obie operacje nie dodają wyników testowych.
-2. Uruchom lokalną kopię gry przez HTTP. Zakończ nową rozgrywkę, sprawdź obie zakładki, a następnie odśwież globalny ranking. Użyj odrębnego projektu testowego albo ustalonego pseudonimu testowego, który właściciel projektu usunie po próbie.
-3. Sprawdź, że wyłączenie internetu nie blokuje lokalnego zapisu i że powrót internetu wysyła oczekujący wynik. Testy jednostkowe i migracji obejmują ponowienie z tym samym identyfikatorem.
+2. Uruchom lokalną kopię gry przez HTTP. Zakończ nową rozgrywkę, sprawdź pozycję na ekranie końca gry, a następnie odśwież globalny ranking. Użyj odrębnego projektu testowego albo ustalonego pseudonimu testowego, który właściciel projektu usunie po próbie.
+3. Sprawdź, że po wyłączeniu internetu ekran końca gry informuje o kolejce, a powrót internetu wysyła oczekujący wynik i pokazuje pozycję. Testy jednostkowe i migracji obejmują ponowienie z tym samym identyfikatorem.
 4. Po potwierdzeniu połączenia i zapisu podnieś wersję widoczną w `index.html`, jej atrybut `data-version` oraz wersje w adresach skryptów i arkusza stylów. Wdróż przez `main` i sprawdź publiczną stronę gry.
 
 ## Bezpieczeństwo i ograniczenia

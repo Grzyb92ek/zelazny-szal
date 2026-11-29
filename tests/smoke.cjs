@@ -9,12 +9,13 @@ for(const icon of icons){
 }
 const nodes=new Map(),mem=new Map();
 const node=id=>{if(!nodes.has(id)){const classes=new Set();nodes.set(id,{innerHTML:"",textContent:"",value:"",style:{},classList:{add:name=>classes.add(name),remove:name=>classes.delete(name),contains:name=>classes.has(name),toggle:(name,force)=>force?classes.add(name):classes.delete(name)},appendChild(child){child.parentNode=this},replaceChildren(...children){this.children=children},remove(){},setAttribute(name,value){this[name]=value},showModal(){this.open=true},close(){this.open=false},focus(){}})}return nodes.get(id)};
-const storage={getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,v)};
+const storage={getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,v),removeItem:k=>mem.delete(k)};
+mem.set("iron-fury.local-ranking.v1","[]");
 const doc={getElementById:node,createElement:()=>({style:{},setAttribute(name,value){this[name]=value},appendChild(){},remove(){}})};
 
 const test=new Function("document","window","setTimeout","clearTimeout","localStorage","icons",scripts+"\n"+`\nreturn (async()=>{
 function assert(v,m){if(!v)throw Error(m)}
-assert(state.phase==="name"&&baseItems.length===itemCatalog.length-1&&enemies.flat().length===7,"initial");
+assert(state.phase==="start"&&!$("startMenu").hidden&&!$("startScreen").classList.contains("hidden")&&localStorage.getItem("iron-fury.local-ranking.v1")===null&&baseItems.length===itemCatalog.length-1&&enemies.flat().length===7,"initial");
 assert(state.healOnHit===0,"default heal on hit without equipment");
 for(const item of itemCatalog){
   assert(/(?:\.|Regeneracja [\d,]+)$/.test(itemDescription(item)),"natural description for "+item.name);
@@ -123,6 +124,8 @@ try {
   worldCatalog.classes.pop();
   state=beforeReflectTests;
 }
+$("startPlay").onclick();
+assert(state.phase==="name"&&$("startMenu").hidden&&!$("nameSelect").classList.contains("hidden"),"start screen opens the existing name flow");
 $("nickname").value="Crom";confirmName();startGame();
 assert(state.phase==="subclass"&&state.classId==="barbarian","choose Barbarian before subclass");
 const barbarianBase=classBase(selectedClass());
@@ -131,6 +134,7 @@ assert(state.subclassId==="berserk"&&state.skillPoints===1&&state.passive===null
 assert(state.max===barbarianBase.hp&&state.dmg===barbarianBase.dmg,"default Berserk keeps Barbarian base stats");
 assert(state.phase==="main"&&state.hp===120&&state.gold===20,"start");
 const visible=id=>!$(id).hidden&&!$(id).classList.contains("hidden");
+assert($("startScreen").classList.contains("hidden"),"start screen closes when the game begins");
 assert(state.location==="menu"&&visible("gameScreen")&&visible("menuPanel")&&!visible("arenaPanel"),"start in menu");
 assert(visible("gameHud")&&$("stats").innerHTML&&$("gear").innerHTML&&!$("inventoryControls").disabled,"menu shows stats, equipment and backpack");
 assert(!visible("questEntry")&&visible("emptyQuestLog")&&$("questLog").parentNode===$("menuQuestLog"),"quest log starts empty in main menu");
@@ -257,12 +261,23 @@ nextRound();
 assert(state.round===finishedRound+1&&state.phase==="main"&&state.rerollsUsed===0,"next round resets reroll normally");
 state.wins=15;state.round=16;state.level=5;
 const queuedScores=[];
-queueGlobalScore=entry=>queuedScores.push(entry);
-state.phase="dead";finishScore();finishScore();assert(getRanks().length===1&&getRanks()[0].score===1825&&getRanks()[0].subclassId==="berserk","save subclass and score once");
-showRanking();
-assert($("rankingRows").innerHTML.includes("Barbarzyńca – Berserk")&&rankingProfileName()==="Barbarzyńca","current and legacy ranking labels");
-assert(queuedScores.length===1&&queuedScores[0].score===1825&&queuedScores[0].uncommon===5,"submit the same score automatically once");retry();assert(state.phase==="name"&&$("nickname").value==="Crom"&&!state.location&&!visible("gameScreen")&&!visible("town")&&questState(worldCatalog.quests[0])==="available"&&visible("emptyQuestLog"),"retry");
-$("nickname").value="<img>";confirmName();state.phase="dead";state.wins=1;finishScore();showRanking();assert($("rankingRows").innerHTML.includes("&lt;img&gt;"),"escape");
+queueGlobalScore=(entry,onStatus)=>{queuedScores.push({entry,onStatus});return "run-"+queuedScores.length};
+loadGlobalRanking=async()=>{};
+state.phase="dead";finishScore();finishScore();
+assert(queuedScores.length===1&&queuedScores[0].entry.score===1825&&queuedScores[0].entry.uncommon===5&&queuedScores[0].entry.subclassId==="berserk","submit the same score automatically once");
+assert(visible("gameOver")&&$("gameOverRound").textContent===16&&$("gameOverLevel").textContent===5&&$("gameOverScore").textContent==="1825 PKT"&&$("gameOverDetails").textContent.includes("Barbarzyńca – Berserk"),"game over shows score, round and level");
+assert($("gameOverRank").textContent.startsWith("Wysyłanie"),"global position is pending");
+queuedScores[0].onStatus("queued");assert($("gameOverRank").textContent.includes("kolejce"),"offline result waits in the queue without a fake position");
+queuedScores[0].onStatus("sent");assert($("gameOverRank").textContent==="Wynik wysłany. Oczekiwanie na aktualną pozycję w rankingu globalnym.","waiting for the position");
+queuedScores[0].onStatus("ranked",137);assert($("gameOverRank").textContent==="Pozycja w rankingu globalnym: 137","position beyond TOP 100");
+assert(localStorage.getItem("iron-fury.local-ranking.v1")===null&&JSON.parse(localStorage.getItem("iron-fury.nickname.v1"))==="Crom","only the nickname is stored locally");
+$("gameOverRanking").onclick();assert(visible("rankingSelect"),"game over opens the global ranking");$("closeRanking").onclick();
+const staleStatus=queuedScores[0].onStatus;
+playAgain();assert(state.phase==="name"&&$("nickname").value==="Crom"&&!state.location&&!visible("gameScreen")&&!visible("town")&&!visible("gameOver")&&visible("startScreen")&&$("startMenu").hidden&&questState(worldCatalog.quests[0])==="available"&&visible("emptyQuestLog"),"play again");
+$("gameOverRank").textContent="";staleStatus("ranked",1);assert($("gameOverRank").textContent==="","a previous run does not update the new game");
+$("nameBack").onclick();assert(state.phase==="start"&&!$("startMenu").hidden,"name screen returns to the start menu");
+$("startGlobalRanking").onclick();assert(visible("rankingSelect"),"start menu opens the global ranking");$("closeRanking").onclick();
+$("startPlay").onclick();$("nickname").value="Crom";confirmName();
 const originalFinishScore=finishScore;
 finishScore=()=>{};
 try {
@@ -273,8 +288,17 @@ try {
     await fight();
     assert(state.enemyHp===0&&$("report").innerHTML.includes("Ataki przeciwnika<b>1"),"lethal reflection stops extra attacks");
     if(hp===5)assert(state.hp===0&&state.dead&&state.phase==="dead"&&state.wins===0&&state.gold===20&&state.exp===0,"simultaneous death is a defeat without rewards");
-    else assert(state.hp===15&&state.phase==="result"&&state.wins===1&&state.gold===27,"lethal reflection wins if the player is alive");
+    else assert(state.hp===15&&state.phase==="result"&&state.wins===1&&state.gold===27&&!$("levelUpDialog").open,"lethal reflection wins if the player is alive");
   }
+  state=fresh();
+  Object.assign(state,{phase:"main",location:"arena",speed:.25,hp:20,regen:0,damageReflect:4,exp:205,
+    enemy:{name:"Cel",hp:3,damage:5,armor:100,art:"monkey",skill:"extra",power:100,gold:7,category:2},enemyHp:3});
+  await fight();
+  assert(state.level===3&&$("levelUpDialog").open&&$("levelUpTitle").textContent==="Osiągnięto poziom 3"&&
+    $("levelUpPoints").textContent==="Dostępne punkty umiejętności: "+state.skillPoints,"one level-up window shows the final level after several levels");
+  assert($("levelUpWheel").hidden,"no wheel button without a skill wheel");
+  $("levelUpSkip").onclick();
+  assert(!$("levelUpDialog").open&&state.phase==="result"&&visible("continue"),"skipping keeps the game going");
   state=fresh();
   Object.assign(state,{phase:"main",location:"arena",speed:2,hp:3,dmg:10,
     enemy:{name:"Cel",hp:2,damage:5,armor:0,art:"monkey",skill:"extra",power:100,gold:7,category:2,damageReflect:8},enemyHp:2});
@@ -471,6 +495,13 @@ state.phase="result";state.exp=470;
 assert(!unlockSkill("first"),"unresolved result blocks spending");
 awardSkillLevels();
 assert(state.level===4&&state.exp===20&&state.skillPoints===4,"multi-level XP grants every point without consuming banked points");
+showLevelUp();
+assert($("levelUpDialog").open&&$("levelUpTitle").textContent==="Osiągnięto poziom 4"&&$("levelUpPoints").textContent==="Dostępne punkty umiejętności: 4"&&!$("levelUpWheel").hidden,"level-up window");
+const realRenderSkillDialog=renderSkillDialog;renderSkillDialog=()=>{};
+$("levelUpWheel").onclick();
+assert(!$("levelUpDialog").open&&$("skillDialog").open,"level-up opens the skill wheel");
+$("skillDialog").close();$("skillDialog").onclose();renderSkillDialog=realRenderSkillDialog;
+assert(!$("levelUpDialog").open&&!$("skillDialog").open&&state.phase==="result","closing the wheel does not reopen the level-up window");
 assert(!unlockSkill("second")&&unlockSkill("first")&&!unlockSkill("first"),"link requirements and duplicate protection");
 assert(state.max===hpBeforeSkill+5&&state.hp===state.max&&state.dmg===dmgBeforeSkill+3,"immediate stat recalculation");
 assert(!unlockSkill("all")&&unlockSkill("any")&&unlockSkill("second")&&unlockSkill("all")&&state.skillPoints===2,

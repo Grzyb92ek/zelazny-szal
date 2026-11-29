@@ -4,12 +4,14 @@ Stan lokalnego kodu w wersji **1.7.1**. Żelazny Szał to turowy autobattler fan
 
 ## Przebieg rozgrywki i lokacje
 
-1. Podaj pseudonim, wybierz klasę i dostępną podklasę. W aktualnym katalogu jest Barbarzyńca z podklasą Berserk. Wybór podklasy obowiązuje do końca rozgrywki.
+1. Na ekranie startowym wybierz **Rozpocznij grę** albo **Ranking globalny**. Start prowadzi do podania pseudonimu oraz wyboru klasy i dostępnej podklasy. W aktualnym katalogu jest Barbarzyńca z podklasą Berserk. Wybór podklasy obowiązuje do końca rozgrywki.
 2. Z **Menu głównego** przejdź do **Miasta** albo **Przygody**. Powrót między tymi lokacjami prowadzi przez menu.
 3. W **Mieście** przyjmij zadanie z tablicy. Obecne zadanie wymaga zdobycia 3. poziomu i daje 10 złota. Nagrodę po spełnieniu warunku odbierasz z dziennika w Menu głównym lub Przygodzie.
 4. **Przygoda** zawiera sklep, podgląd przeciwnika, walkę i dziennik. Po zwycięstwie przycisk „Kontynuuj” rozpoczyna kolejną rundę. HP, wyposażenie, plecak i postęp rozwoju przechodzą dalej. Odwiedziny w Mieście nie zużywają rundy ani nie odnawiają ofert.
 
-[Katalog świata](data/world.js) · [Lokacje](js/locations.js) · [Zadania](js/quests.js) · [Rundy](js/game.js)
+5. Śmierć otwiera ekran **Koniec gry** z wynikiem, rundą, poziomem i pozycją w rankingu globalnym. Stamtąd można otworzyć ranking albo zagrać ponownie od podania pseudonimu.
+
+[Katalog świata](data/world.js) · [Lokacje](js/locations.js) · [Zadania](js/quests.js) · [Rundy i ekrany](js/game.js)
 
 ## Walka, statystyki i awans
 
@@ -17,6 +19,7 @@ Stan lokalnego kodu w wersji **1.7.1**. Żelazny Szał to turowy autobattler fan
 - Przebicie zmniejsza efektywny pancerz do minimum 0. Zwykły wzór ataku stosuje dolny próg 1 obrażenia po odjęciu pancerza, przed mnożnikiem obrażeń trafienia i redukcją otrzymywanych obrażeń. Krytyk mnoży obrażenia i zaokrągla je w dół przed pancerzem. Unik pomija trafienie i jego skutki.
 - Przywracanie zdrowia po trafieniu leczy do maksymalnego HP, także przy krytycznym, dodatkowym lub zabijającym trafieniu. Odbicie zadaje stałe obrażenia omijające pancerz. Obrażenia bezpośrednie z efektów i odbicie mogą podlegać redukcji otrzymywanych obrażeń. Dodatkowe ataki i kontrataki korzystają z reguł zwykłego trafienia, ale nie uruchamiają kolejnych dodatkowych ataków ani kontrataków. Gdy obie strony zginą przy tym samym rozliczeniu, gracz przegrywa.
 - Zwycięstwo daje złoto, EXP i jednorazowe leczenie o wartość regeneracji, do limitu maksymalnego HP. Wymagane EXP to `50 × (poziom + 1)`. Nagroda za walkę to `50 + 5 × floor(poziom / 5)` plus bonus przeciwnika. Nadwyżka EXP zostaje, więc jedna walka może dać kilka poziomów.
+- Po walce z awansem pojawia się jedno okno z osiągniętym poziomem i liczbą dostępnych punktów umiejętności, także po kilku awansach naraz. **Przejdź do koła** otwiera koło umiejętności, a jego zamknięcie wraca do wyniku walki bez ponownego okna. **Pomiń** zamyka okno i gra toczy się dalej.
 
 **Barbarzyńca** zaczyna ze 120 HP, 0 pancerza, 10 obrażeń, szybkością 1, 5% szansy na krytyk, 150% obrażeń krytycznych, regeneracją 6 i 20 złota. Bonus złota, leczenie przy trafieniu, odbicie i przebicie zaczynają od 0. Gra sumuje statystyki klasy, podklasy, odblokowanych umiejętności i założonych przedmiotów. Efekty mogą też dodawać premie warunkowe i trwałe, np. redukcję obrażeń lub minimalną szansę na krytyk.
 
@@ -70,9 +73,11 @@ Opisy w grze i w Studio powstają ze wspólnych reguł na podstawie aktualnych w
 
 ## Ranking
 
-Po śmierci wynik trafia do lokalnego TOP 10 i do kolejki wysyłki do globalnego TOP 100 w Supabase. Kolejka ponawia wysyłkę po odzyskaniu połączenia. Oba rankingi wyświetlają klasę z podklasą, jeśli wynik ją zawiera. Za zwycięstwo gracz otrzymuje 100 pkt, za awans 50 pkt, a za aktualnie założony przedmiot niepospolity lub rzadki 25 pkt. Broń dwuręczna liczy się raz. Remisy rozstrzyga najpierw runda, a potem poziom. Pseudonim i lokalne wyniki są zapisywane osobno dla każdego adresu gry.
+Gra ma wyłącznie ranking globalny TOP 100 w Supabase. Po śmierci wynik trafia do kolejki wysyłki, która ponawia próbę po odzyskaniu połączenia, przy starcie gry i przy otwarciu rankingu. Ranking pokazuje klasę z podklasą, jeśli wynik ją zawiera. Za zwycięstwo gracz otrzymuje 100 pkt, za awans 50 pkt, a za aktualnie założony przedmiot niepospolity lub rzadki 25 pkt. Broń dwuręczna liczy się raz. Remisy rozstrzyga najpierw runda, a potem poziom.
 
-[Ranking lokalny](js/ranking.js) · [Klient rankingu globalnego](js/global-ranking.js) · [Supabase](supabase/README.md)
+Ekran końca gry pokazuje rzeczywistą pozycję wyniku w rankingu globalnym, także poza TOP 100, gdy serwer ją zwróci. Do tego czasu wyświetla stan wysyłki, oczekiwania na pozycję albo kolejki przy braku połączenia i nigdy nie podaje pozycji szacunkowej. W przeglądarce zapisywane są tylko pseudonim i niewysłane wyniki.
+
+[Pseudonim i ekran końca gry](js/ranking.js) · [Klient rankingu globalnego](js/global-ranking.js) · [Supabase](supabase/README.md)
 
 ## Game Designer Studio
 
