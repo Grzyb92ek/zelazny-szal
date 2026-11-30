@@ -20,7 +20,7 @@ const requests=[];
 function browser(input) {
   const nodes=new Map(), memory=new Map();
   function element(){
-    return {dataset:{version:"1.8.0"},style:{setProperty(){}},classList:{add(){},remove(){},toggle(){},contains(){return false}},
+    return {dataset:{version:"1.8.1"},style:{setProperty(){}},classList:{add(){},remove(){},toggle(){},contains(){return false}},
       value:"",children:[],setAttribute(){},prepend(){},replaceChildren(...children){this.children=children},
       appendChild(child){this.children.push(child);child.parentNode=this},focus(){},remove(){},
       showModal(){this.open=true},close(){this.open=false}};

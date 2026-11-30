@@ -35,7 +35,8 @@ function reset(player=[],enemy=[],own={},foe={}){
   return report;
 }
 const never=()=>0.999;
-const rage=(fields={})=>configured("rage","onDamaged","stat",{stat:"speed",value:.05,duration:"attacks",attacks:3,stack:true,maxStacks:5,...fields});
+const rage=(fields={})=>configured("rage","onDamaged","stat",{stat:"speed",value:.05,duration:"attacks",attacks:3,stack:true,maxStacks:5,sharedDuration:true,...fields});
+const independentRage=()=>rage({sharedDuration:undefined});
 const bigRage=[configured("wielki-gniew-premia","whileCondition","amplifyStat",{stat:"speed",value:100,sourceEffectId:"rage"}),
   configured("wielki-gniew-obrazenia","onDamaged","damagePerStack",{stat:"speed",value:1,sourceEffectId:"rage"})];
 const dance=()=>configured("taniec-ostrzy","onHit","stat",{stat:"speed",value:.05,duration:"battle",stack:true,maxStacks:5});
@@ -123,7 +124,7 @@ const layersOf=()=>battleEffects.layers.filter(layer=>layer.stat==="speed");
   assert.equal(generateEffectDescription({...cry,skips:undefined}),"Na początku walki ogłusza przeciwnika, powodując pominięcie jego następnego ataku.");
 }
 
-// Rage: +0,05 szybkości na 3 własne ataki, do 5 kumulacji z niezależnymi licznikami, nowa kumulacja zastępuje najstarszą.
+// Rage: +0,05 szybkości na kumulację (do 5), wspólny licznik 3 własnych ataków odświeżany każdą aktywacją.
 {
   let r=reset([rage()]);
   const cues=[];
@@ -136,22 +137,44 @@ const layersOf=()=>battleEffects.layers.filter(layer=>layer.stat==="speed");
   assert.equal(cues[0][2].bonus,.05,"zdarzenie niesie premię szybkości");
   battleStrike("player",r);
   battleStrike("enemy",r);
-  assert.deepEqual(layersOf().map(layer=>layer.untilAttack),[3,4],"niezależne liczniki");
+  assert.deepEqual(layersOf().map(layer=>layer.untilAttack),[4,4],"wspólny licznik: druga aktywacja odświeżyła pierwszą kumulację");
   assert.equal(speedOf(),1.1);
   battleStrike("player",r);battleStrike("player",r);
-  assert.equal(speedOf(),1.05,"pierwsza kumulacja wygasła po trzech atakach");
+  assert.equal(speedOf(),1.1,"po dwóch atakach obie kumulacje nadal działają");
   battleStrike("player",r);
-  assert.equal(speedOf(),1,"druga kumulacja wygasła osobno");
+  assert.equal(speedOf(),1,"wszystkie kumulacje wygasły jednocześnie po trzecim ataku");
+  assert.equal(layersOf().length,0);
+  // Pełny limit: kolejne aktywacje nie zwiększają liczby kumulacji, ale odświeżają wspólny licznik do 3 ataków.
   r=reset([rage()],[],{hp:1000,max:1000});
   for(let index=0;index<5;index++)battleStrike("enemy",r);
   assert.equal(layersOf().length,5);
   assert.equal(speedOf(),1.25);
+  battleStrike("player",r);battleStrike("player",r);
+  battleStrike("enemy",r);
+  assert.equal(layersOf().length,5,"limit pięciu kumulacji");
+  assert.deepEqual(layersOf().map(layer=>layer.untilAttack),Array(5).fill(5),"odświeżenie przy pełnym limicie");
+  assert.equal(speedOf(),1.25);
+  battleStrike("player",r);battleStrike("player",r);
+  assert.equal(speedOf(),1.25,"dwa ataki po odświeżeniu: nadal pięć kumulacji");
+  battleStrike("player",r);
+  assert.equal(speedOf(),1,"trzeci atak kończy wszystkie kumulacje naraz");
+  // Niezależne liczniki pozostają dla efektów bez sharedDuration.
+  r=reset([independentRage()]);
+  battleStrike("enemy",r);battleStrike("player",r);battleStrike("enemy",r);
+  assert.deepEqual(layersOf().map(layer=>layer.untilAttack),[3,4],"niezależne liczniki bez trybu wspólnego");
+  battleStrike("player",r);battleStrike("player",r);
+  assert.equal(speedOf(),1.05,"pierwsza kumulacja wygasła osobno");
+  r=reset([independentRage()],[],{hp:1000,max:1000});
+  for(let index=0;index<5;index++)battleStrike("enemy",r);
   battleStrike("player",r);
   const before=layersOf().map(layer=>layer.untilAttack);
   battleStrike("enemy",r);
-  assert.equal(layersOf().length,5,"limit pięciu kumulacji");
-  assert.deepEqual(layersOf().map(layer=>layer.untilAttack),[...before.slice(1),4],"nowa kumulacja zastąpiła najstarszą");
-  assert.equal(speedOf(),1.25);
+  assert.deepEqual(layersOf().map(layer=>layer.untilAttack),[...before.slice(1),4],"bez trybu wspólnego nowa kumulacja zastępuje najstarszą");
+  // Dwa różne efekty: tryb wspólny nie dotyka licznika drugiego efektu.
+  r=reset([rage(),rage({id:"rage-inny",sharedDuration:undefined})],[],{hp:1000,max:1000});
+  battleStrike("enemy",r);battleStrike("player",r);battleStrike("enemy",r);
+  assert.deepEqual(layersOf().filter(layer=>layer.effect.id==="rage").map(layer=>layer.untilAttack),[4,4]);
+  assert.deepEqual(layersOf().filter(layer=>layer.effect.id==="rage-inny").map(layer=>layer.untilAttack),[3,4]);
   r=reset([rage()],[],{dodgeChance:50});
   enemyStrike(r,()=>0.1);
   assert.equal(layersOf().length,0,"unik nie daje Rage");
@@ -160,7 +183,74 @@ const layersOf=()=>battleEffects.layers.filter(layer=>layer.stat==="speed");
   assert.equal(layersOf().length,0,"nowa walka zaczyna bez kumulacji");
   const text=generateEffectDescription(rage());
   assert.ok(text.startsWith("Po otrzymaniu obrażeń zwiększasz szybkość ataku o 0,05 na 3 własne ataki."),text);
-  assert.ok(text.includes("kumuluje się do 5 razy")&&text.includes("zastępuje najstarszą"),text);
+  assert.ok(text.includes("kumuluje się do 5 razy")&&text.includes("wspólny czas trwania")&&!text.includes("zastępuje najstarszą"),text);
+  assert.ok(generateEffectDescription(independentRage()).includes("zastępuje najstarszą"),"opis niezależnych liczników bez zmian");
+}
+
+// Rage: źródła aktywacji i zużycie licznika (odbicie, dodatkowe ataki, kontrataki, unik, ogłuszenie, blok).
+{
+  // Odbicie podczas własnego ataku aktywuje Rage; atak, w którym doszło do odbicia, nie liczy się do 3.
+  let r=reset([rage()],[],{},{damageReflect:5,hp:1000});
+  state.enemyHp=1000;
+  battleEffects.runtime={random:never};
+  battleStrike("player",r);
+  assert.equal(state.hp,95,"odbicie zadało obrażenia");
+  assert.equal(speedOf(),1.05,"odbicie aktywuje Rage");
+  assert.deepEqual(layersOf().map(layer=>layer.untilAttack),[4]);
+  battleStrike("player",r);
+  assert.deepEqual(layersOf().map(layer=>layer.untilAttack),[5,5],"kolejne odbicie dodaje kumulację i odświeża licznik");
+  // Dodatkowy atak i kontratak zużywają licznik tak samo jak zwykły atak.
+  r=reset([rage()],[],{hp:1000,max:1000});
+  battleEffects.runtime={random:never};
+  battleStrike("enemy",r);
+  battleStrike("player",r,"extra");
+  battleStrike("player",r,"counter");
+  assert.equal(speedOf(),1.05,"dwa dodatkowe ataki to jeszcze nie trzy");
+  battleStrike("player",r);
+  assert.equal(speedOf(),1,"dodatkowe ataki i kontrataki zużyły licznik");
+  // Ataki przeciwnika nie zużywają licznika gracza.
+  r=reset([rage()],[],{hp:1000,max:1000});
+  battleStrike("enemy",r);battleStrike("enemy",r,"bonus");battleStrike("enemy",r);
+  assert.equal(layersOf().length,3);
+  assert.equal(battleEffects.attacks.player,0,"ataki przeciwnika nie liczą się do licznika gracza");
+  // Unik przeciwnika: wykonany atak zużywa licznik.
+  r=reset([rage()],[],{hp:1000,max:1000},{skill:"dodge",power:100,hp:1000});
+  state.enemyHp=1000;
+  battleEffects.runtime={random:()=>0.1};
+  battleStrike("enemy",r);
+  battleStrike("player",r);battleStrike("player",r);
+  assert.equal(speedOf(),1.05);
+  battleStrike("player",r);
+  assert.equal(r.dealt,0,"wszystkie ataki zostały uniknięte");
+  assert.equal(speedOf(),1,"atak zakończony unikiem zużywa licznik");
+  // Ogłuszenie: pominięty atak nie zużywa licznika.
+  r=reset([rage()],[],{hp:1000,max:1000});
+  battleEffects.runtime={random:never};
+  battleStrike("enemy",r);
+  battleEffects.skips.player=2;
+  battleStrike("player",r);battleStrike("player",r);
+  assert.equal(battleEffects.attacks.player,0,"pominięte ataki nie są liczone");
+  assert.equal(speedOf(),1.05,"ogłuszenie nie zużywa licznika Rage");
+  battleStrike("player",r);battleStrike("player",r);
+  assert.equal(speedOf(),1.05);
+  battleStrike("player",r);
+  assert.equal(speedOf(),1,"po trzech wykonanych atakach Rage wygasa");
+  // Blok: zablokowane trafienie z realnymi obrażeniami aktywuje Rage, całkowicie zablokowane nie.
+  r=reset([rage()],[],{blockChance:100,blockPower:50});
+  battleEffects.runtime={random:()=>0};
+  battleStrike("enemy",r);
+  assert.ok(state.hp>90&&state.hp<100,"blok zmniejszył obrażenia, ale część przeszła: "+state.hp);
+  assert.equal(speedOf(),1.05,"zablokowane trafienie z obrażeniami aktywuje Rage");
+  r=reset([rage()],[],{damageReduction:100});
+  battleEffects.runtime={random:()=>0};
+  battleStrike("enemy",r);
+  assert.equal(state.hp,100,"obrażenia zredukowane do zera");
+  assert.equal(speedOf(),1,"brak realnych obrażeń: brak Rage");
+  // Komunikaty: licznik kumulacji rośnie do pięciu i pozostaje pięć przy odświeżeniu.
+  r=reset([rage()],[],{hp:1000,max:1000});
+  const seen=[];battleEffects.runtime={view:{cue:(...args)=>seen.push(args[2].stacks)}};
+  for(let index=0;index<7;index++)battleStrike("enemy",r);
+  assert.deepEqual(seen,[1,2,3,4,5,5,5],"komunikaty: licznik kumulacji z limitem 5");
 }
 
 // Wielki gniew: premia Rage +100% (0,1 na kumulację) i 1 obrażenie za każdą aktywną kumulację, bez rekurencji.
@@ -234,6 +324,8 @@ const layersOf=()=>battleEffects.layers.filter(layer=>layer.stat==="speed");
   assert.equal(battleEffects.skips.enemy,cryConfig.skips,"liczba pominięć z konfiguracji efektu");
   for(let index=0;index<cryConfig.skips+5;index++)battleStrike("enemy",r);
   assert.equal(layersOf().filter(layer=>layer.effect.id==="berserk-rage").length,5,"limit pięciu kumulacji");
+  assert.equal(real("berserk-rage").sharedDuration,true,"Rage w katalogu ma wspólny czas trwania");
+  assert.equal(new Set(layersOf().map(layer=>layer.untilAttack)).size,1,"wszystkie kumulacje Rage z danych gry mają wspólny licznik");
   assert.deepEqual(cues.map(cue=>cue[0]),["battleCry",...Array(5).fill("rage")],"pominięte ataki nie dają Rage; pięć ataków daje pięć zdarzeń");
   assert.deepEqual(cues.slice(1).map(cue=>[cue[2],cue[3]]),[[1,.1],[2,.2],[3,.3],[4,.4],[5,.5]],"Wielki gniew: 0,1 na kumulację");
   assert.equal(cues[0][4],cryConfig.skips,"licznik ogłuszenia z konfiguracji");
@@ -343,4 +435,11 @@ invalid({...good[1],target:"opponent"},"wzmocnienie dotyczy właściciela");
 assert.deepEqual(validateEffectDefinitions([{...good[1],sourceEffectId:"rage"},{...good[2],id:"gniew-c",sourceEffectId:"rage"}]),[],"filtr po ID efektu");
 invalid({...good[1],sourceEffectId:"Zły ID"},"niepoprawne ID efektu źródłowego");
 invalid({...good[0],sourceEffectId:"rage"},"filtr dotyczy tylko wzmocnienia i obrażeń za kumulacje");
+// Wspólny czas trwania kumulacji (sharedDuration): tylko z kumulowaniem i czasem w turach lub atakach.
+assert.deepEqual(validateEffectDefinitions([{...good[0],sharedDuration:true}]),[],"wspólny czas w atakach");
+assert.deepEqual(validateEffectDefinitions([{...good[0],duration:"turns",turns:2,attacks:undefined,sharedDuration:true}].map(row=>JSON.parse(JSON.stringify(row)))),[],"wspólny czas w turach");
+invalid({...good[0],sharedDuration:true,stack:false,maxStacks:undefined},"wspólny czas wymaga kumulowania");
+invalid({...good[0],sharedDuration:true,duration:"battle",attacks:undefined},"wspólny czas wymaga tur lub ataków");
+invalid({...good[0],sharedDuration:"tak"},"sharedDuration jest wartością logiczną");
+invalid({...good[3],sharedDuration:true},"sharedDuration nie dotyczy ogłuszenia");
 console.log("PASS: walidacja schematu efektów dla nowych mechanik");

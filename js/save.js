@@ -50,20 +50,22 @@ function saveHash(text){
 }
 
 // ---- Kodowanie stanu: Map, Set, współdzielona broń dwuręczna i identyfikatory przedmiotów w efektach ----
-function saveEncode(value){
+// Błąd serializacji podaje ścieżkę pola, żeby odróżnić go od błędu pamięci przeglądarki.
+function saveEncode(value,path="state",depth=0){
   if(value===null||typeof value==="boolean"||typeof value==="string")return value;
   if(typeof value==="number"){
-    if(!Number.isFinite(value))throw new Error("Nieskończona wartość w stanie gry");
+    if(!Number.isFinite(value))throw new Error("Nieskończona lub niepoprawna liczba w polu "+path);
     return value;
   }
   if(value===undefined)return undefined;
-  if(typeof value!=="object")throw new Error("Nieobsługiwany typ w stanie gry");
-  if(value instanceof Map)return {$map:[...value].map(([key,entry])=>[saveEncode(key),saveEncode(entry)])};
-  if(value instanceof Set)return {$set:[...value].map(entry=>saveEncode(entry))};
-  if(Array.isArray(value))return value.map(entry=>saveEncode(entry)??null);
+  if(typeof value!=="object")throw new Error("Nieobsługiwany typ ("+typeof value+") w polu "+path);
+  if(depth>40)throw new Error("Zbyt głębokie zagnieżdżenie (pętla odwołań?) w polu "+path);
+  if(value instanceof Map)return {$map:[...value].map(([key,entry])=>[saveEncode(key,path+".key",depth+1),saveEncode(entry,path+"."+String(key),depth+1)])};
+  if(value instanceof Set)return {$set:[...value].map(entry=>saveEncode(entry,path+"[]",depth+1))};
+  if(Array.isArray(value))return value.map((entry,index)=>saveEncode(entry,path+"["+index+"]",depth+1)??null);
   const out={};
   for(const [key,entry] of Object.entries(value)){
-    const encoded=saveEncode(entry);
+    const encoded=saveEncode(entry,path+"."+key,depth+1);
     if(encoded!==undefined)out[key]=encoded;
   }
   // Klucze trwałych efektów zawierają numer przedmiotu (effectGearKey); zapisujemy go razem z przedmiotem.
@@ -94,7 +96,7 @@ function saveEncodeState(){
   for(const slot of Object.keys(state.gear)){
     const item=state.gear[slot];
     // Broń dwuręczna zajmuje obie ręce jako ten sam obiekt; zachowujemy tożsamość.
-    encoded.gear[slot]=slot==="right"&&item&&item===state.gear.left?{$same:"left"}:saveEncode(item);
+    encoded.gear[slot]=slot==="right"&&item&&item===state.gear.left?{$same:"left"}:saveEncode(item,"state.gear."+slot);
   }
   return encoded;
 }
@@ -159,21 +161,44 @@ function saveProbe(){
   if(env.schema!==saveSchema)return {status:"version",message:"Zapis ma inny format niż obsługuje ta wersja gry."};
   if(env.version!==saveGameVersion())return {status:"version",message:"Zapis pochodzi z wersji "+String(env.version).slice(0,16)+" gry, a uruchomiona jest "+saveGameVersion()+"."};
   if(env.sum!==saveHash(env.payload))return {status:"corrupt"};
+  const checked=saveInspectPayload(env.payload);
+  if(checked.error)return {status:"corrupt"};
+  return {status:checked.restored.phase==="dead"?"ended":"ok",env,data:checked.data,restored:checked.restored,gearSeq:checked.data.gearSeq};
+}
+// Kontrola ładunku zapisu: ta sama przy odczycie i (przed nadpisaniem) przy zapisie. Zwraca {data,restored} albo {error}.
+function saveInspectPayload(payload){
   try{
-    const data=JSON.parse(env.payload);
+    const data=JSON.parse(payload);
     const restored=saveRestoreState(data.state);
     const ended=restored.phase==="dead";
     const error=ended?null:saveStateError(restored,saveStablePhases);
-    if(error||(data.battle&&(restored.phase!=="main"||restored.location!=="arena"||!restored.enemy||!Number.isInteger(data.battle.seed))))return {status:"corrupt"};
-    return {status:ended?"ended":"ok",env,data,restored,gearSeq:data.gearSeq};
-  }catch(e){return {status:"corrupt"}}
+    if(error)return {error};
+    if(data.battle&&(restored.phase!=="main"||restored.location!=="arena"||!restored.enemy||!Number.isInteger(data.battle.seed)))return {error:"niepoprawna walka w toku"};
+    return {data,restored};
+  }catch(e){return {error:"błąd odczytu: "+(e?.message??e)}}
 }
 function saveSummary(restored){
   const subclass=skillCatalog.subclasses.find(row=>row.id===restored.subclassId)?.name;
   return [restored.nickname,rankingProfileName(restored.classId,restored.subclassId,subclass),"Poziom "+restored.level,"Runda "+restored.round].join(" · ");
 }
-function saveWarn(visible){
-  try{$("saveWarning").classList.toggle("hidden",!visible)}catch(e){}
+// Rodzaje błędów zapisu: "storage" (pamięć przeglądarki), "serialize" (stan nie daje się zapisać), "invalid" (stan nie przeszedł kontroli),
+// "size" (za duży zapis). Przy każdym z nich ostatni poprawny zapis w pamięci zostaje nietknięty.
+const saveWarnings={
+  storage:"Nie można zapisać postępu: pamięć przeglądarki jest niedostępna lub pełna. Odświeżenie strony zakończy tę rozgrywkę.",
+  serialize:"Nie można zapisać postępu: stan gry zawiera dane, których nie da się zapisać. Ostatni poprawny zapis został zachowany.",
+  invalid:"Nie można zapisać postępu: stan gry nie przeszedł kontroli zapisu. Ostatni poprawny zapis został zachowany.",
+  size:"Nie można zapisać postępu: zapis jest zbyt duży. Ostatni poprawny zapis został zachowany."
+};
+const saveMaxPayload=1000000;
+let saveLastFailure=null;
+function saveWarn(visible,kind="storage",detail=""){
+  saveLastFailure=visible?{kind,detail}:null;
+  if(visible&&typeof console!=="undefined")console.warn?.("Autozapis nie powiódł się ("+kind+")"+(detail?": "+detail:""));
+  try{
+    const node=$("saveWarning");
+    if(visible)node.textContent=saveWarnings[kind]??saveWarnings.storage;
+    node.classList.toggle("hidden",!visible);
+  }catch(e){}
 }
 
 // ---- Zapis (porównaj i zapisz: jedna karta jest właścicielem zapisu) ----
@@ -186,14 +211,18 @@ function saveBuildPayload(){
 // Zwraca "ok", "conflict" albo "error". Konflikt oznacza, że pamięć zmieniła inna karta.
 function saveWriteRaw(payload){
   if(saveLocked)return "conflict";
+  if(payload.length>saveMaxPayload){saveWarn(true,"size",payload.length+" znaków");return "error"}
+  // Nigdy nie nadpisujemy ostatniego poprawnego zapisu stanem, którego nie dałoby się wczytać.
+  const checked=saveInspectPayload(payload);
+  if(checked.error){saveWarn(true,"invalid",checked.error);return "error"}
   const read=saveReadRaw();
-  if(!read.ok){saveWarn(true);return "error"}
+  if(!read.ok){saveWarn(true,"storage","odczyt niedostępny");return "error"}
   const stored=read.raw===null?null:saveLooseEnvelope(read.raw);
   if(saveHeld?(!stored||stored.saveId!==saveHeld.saveId||stored.revision!==saveHeld.revision):read.raw!==null)return "conflict";
   const env={app:saveFormat,schema:saveSchema,version:saveGameVersion(),saveId:saveHeld?.saveId??saveRandomId(),
     revision:(saveHeld?.revision??0)+1,owner:saveTabId,savedAt:Date.now(),sum:saveHash(payload),payload};
   try{localStorage.setItem(saveKey,JSON.stringify(env))}
-  catch(e){saveWarn(true);return "error"}
+  catch(e){saveWarn(true,"storage",String(e?.name??e));return "error"}
   saveHeld={saveId:env.saveId,revision:env.revision};
   saveLastPayload=payload;
   saveWarn(false);
@@ -201,7 +230,7 @@ function saveWriteRaw(payload){
 }
 function saveCommit(){
   let payload;
-  try{payload=saveBuildPayload()}catch(e){saveWarn(true);return "error"}
+  try{payload=saveBuildPayload()}catch(e){saveWarn(true,"serialize",e?.message??String(e));return "error"}
   const result=saveWriteRaw(payload);
   if(result==="conflict")saveConflict();
   return result;
@@ -217,8 +246,9 @@ function saveFlush(){
   if(!saveEnabled||saveLocked||saveMeta.battle||!saveStablePhases.includes(state.phase)||!state.location||!state.nickname)return false;
   if(state.phase==="main")saveMeta.result=null;
   let payload;
-  try{payload=saveBuildPayload()}catch(e){saveWarn(true);return false}
-  if(saveHeld&&payload===saveLastPayload)return true;
+  try{payload=saveBuildPayload()}catch(e){saveWarn(true,"serialize",e?.message??String(e));return false}
+  // Stan wrócił do ostatnio zapisanego: pamięć jest aktualna, więc dawne ostrzeżenie przestaje być prawdziwe.
+  if(saveHeld&&payload===saveLastPayload){if(saveLastFailure)saveWarn(false);return true}
   const result=saveWriteRaw(payload);
   if(result==="conflict")saveConflict();
   return result==="ok";
@@ -253,7 +283,7 @@ function saveClear(){
   saveHeld=null;
   saveLastPayload="";
   saveMeta={battle:null,result:null,levelUp:false};
-  try{localStorage.removeItem(saveKey)}catch(e){saveWarn(true)}
+  try{localStorage.removeItem(saveKey)}catch(e){saveWarn(true,"storage",String(e?.name??e))}
 }
 // Śmierć kończy aktywny zapis; wynik czeka w kolejce rankingu globalnego (js/global-ranking.js).
 function saveEndRun(){

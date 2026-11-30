@@ -16,7 +16,7 @@ const catalog = pure.catalog();
 const requests = [], memory = new Map();
 function element() {
   const classes = new Set();
-  return {style:{setProperty(){}},value:"",dataset:{version:"1.8.0"},children:[],classList:{
+  return {style:{setProperty(){}},value:"",dataset:{version:"1.8.1"},children:[],classList:{
     add:(...names)=>names.forEach(name=>classes.add(name)),remove:(...names)=>names.forEach(name=>classes.delete(name)),
     contains:name=>classes.has(name),toggle:(name,force=!classes.has(name))=>force?classes.add(name):classes.delete(name)
   },setAttribute(name,value){this[name]=value},prepend(child){this.children.unshift(child)},

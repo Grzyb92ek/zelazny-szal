@@ -61,14 +61,15 @@ function renderCharacter(){
   $("subclassTitle").textContent=selectedSubclass()?.name??"";
   renderCharacterEffects();
   syncSkillControls();
+  const st=playerStatSummary();
   $("stats").innerHTML=[
-    ["🛡️ Pancerz",battleStat("player","armor")],["⚔️ DMG",battleStat("player","dmg")],
-    ["⚡ Szybkość",Math.max(.25,battleStat("player","speed")).toFixed(2)],["🎯 Krytyk",battleCriticalChance("player")+"%"],
-    ["💥 Kryt. obrażenia",battleStat("player","critD")+"%"],["💚 Regeneracja",battleStat("player","regen")+" HP"],
-    ["💚 Przywracanie zdrowia",battleStat("player","healOnHit")+" HP / trafienie"],
-    ["🛡️ Odbicie obrażeń",battleStat("player","damageReflect")+" / otrzymane trafienie"],
-    ["⚔️ Przebicie pancerza",battleStat("player","armorPenetration")],
-    ["🛡️ Szansa na blok",num(battleBlockChance("player"))+"%"],["🛡️ Siła bloku",num(battleBlockPower("player"))+"%"]
+    ["🛡️ Pancerz",st.armor],["⚔️ DMG",st.dmg],
+    ["⚡ Szybkość",Math.max(.25,st.speed).toFixed(2)],["🎯 Krytyk",st.crit+"%"],
+    ["💥 Kryt. obrażenia",st.critD+"%"],["💚 Regeneracja",st.regen+" HP"],
+    ["💚 Przywracanie zdrowia",st.healOnHit+" HP / trafienie"],
+    ["🛡️ Odbicie obrażeń",st.damageReflect+" / otrzymane trafienie"],
+    ["⚔️ Przebicie pancerza",st.armorPenetration],
+    ["🛡️ Szansa na blok",st.blockChance+"%"],["🛡️ Siła bloku",st.blockPower+"%"]
   ].map(([label,value])=>'<div class="stat"><b>'+label+'</b><br>'+value+'</div>').join("");
   $("xpValue").textContent=state.exp+"/"+xpNeed()+" EXP";
   $("xpBar").style.width=Math.min(100,100*state.exp/xpNeed())+"%";

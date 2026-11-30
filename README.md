@@ -30,9 +30,10 @@ Node.js, bez zależności; uruchamiaj z katalogu gry.
 | `node tests/effects.cjs` | Silnik efektów |
 | `node tests/general-wheel.cjs` | Zatwierdzone koło ogólne: rangi, efekty każdej rangi, pule punktów, ścieżki, Odsetki ze Szczęściem |
 | `node tests/mechanics.cjs` | Mechaniki koła ogólnego: unik, rangi efektów, złoto, ekonomia sklepu, ogłuszenie, kumulacje, duże koło |
-| `node tests/berserker-mechanics.cjs` | Mechaniki Berserka: damageTaken, konwersja statystyk, ogłuszenie na wiele ataków, czas w atakach (Rage), Wielki gniew, walidacja schematu |
+| `node tests/berserker-mechanics.cjs` | Mechaniki Berserka: damageTaken, konwersja statystyk, ogłuszenie na wiele ataków, czas w atakach i wspólny licznik kumulacji (Rage: odbicie, dodatkowe ataki, kontrataki, unik, ogłuszenie, blok), Wielki gniew, walidacja schematu |
 | `node tests/berserk-wheel.cjs` | Koło Berserka na prawdziwych danych: progi Żądzy krwi, Berserkerski szał, sumowanie, furia, współdziałanie, opisy i panel |
 | `node tests/hp-damage-mechanics.cjs` | Premie do obrażeń zależne od HP przeciwnika (progi) i własnego (kroki), sumowanie, wartości graniczne, warunkowy dodatkowy atak, walidacja i opisy |
+| `node tests/stat-panel.cjs` | Panel statystyk postaci a silnik walki: Hartowana stal, Najemnik, Złota zbroja, Brutalna siła, Siła w cierpieniu, Krwawa przemiana |
 | `node tests/skills.cjs` | Koła umiejętności: rangi, koszty, ścieżki od centrum, ANY/ALL, cykle, dwie pule punktów |
 | `node tests/save.cjs` | Autozapis i kontynuacja: odświeżenie przed walką, w walce, po zwycięstwie, awansie i śmierci, uszkodzone zapisy, wersje, błędy pamięci, wiele kart |
 | `node tests/builds.cjs` | Buildy startowe koła ogólnego: zapis, lista, nazwy, wczytanie tylko przy przygotowaniu, wersje, koszty, wymagania, niezależność od autozapisu |

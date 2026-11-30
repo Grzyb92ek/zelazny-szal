@@ -129,7 +129,7 @@ function battleStat(side,key,mechanical=true){
           continue;
         }
         modifier+=effect.value;
-        if(!context.conditionalActive.has(id))battleView().log?.(effectOwnerName(side)+" · "+effect.name,true);
+        if(!context.preview&&!context.conditionalActive.has(id))battleView().log?.(effectOwnerName(side)+" · "+effect.name,true);
         context.conditionalActive.add(id);
         if(mechanical&&context.conditionalObserved&&!context.conditionalObserved.has(id)){
           context.conditionalObserved.add(id);
@@ -144,6 +144,33 @@ function battleStat(side,key,mechanical=true){
   const value=modifier?Math.max(0,num(base+modifier)):base;
   if(mechanical&&!Number.isFinite(value))context?.runtime?.observe?.("invalidStat",{side,stat:key,value});
   return value;
+}
+
+// Podgląd statystyk poza walką: te same efekty warunkowe i zależne od statystyk lub złota co w walce, bez logów i bez zmiany stanu.
+// Efekty zdarzeniowe (Rage, Nieustępliwość itd.) nie mają jeszcze kumulacji, więc nie są liczone.
+function withStatPreview(read){
+  if(battleEffects)return read();
+  battleEffects=createEffectContext({player:playerEquipmentEffects(),enemy:[]},null,"battle");
+  battleEffects.preview=true;
+  try{return read()}finally{battleEffects=null}
+}
+
+// Wspólny kalkulator statystyk gracza dla panelu postaci: korzysta z battleStat, więc zgadza się z silnikiem walki.
+// DMG uwzględnia procentową premię do obrażeń ataku w kolejności z walki (obrażenia × (1 + premia/100)).
+function playerStatSummary(){
+  return withStatPreview(()=>({
+    armor:battleStat("player","armor"),
+    dmg:num(battleStat("player","dmg")*(1+battleStat("player","attackDamageBonus")/100)),
+    speed:battleStat("player","speed"),
+    crit:battleCriticalChance("player"),
+    critD:battleStat("player","critD"),
+    regen:battleStat("player","regen"),
+    healOnHit:battleStat("player","healOnHit"),
+    damageReflect:battleStat("player","damageReflect"),
+    armorPenetration:battleStat("player","armorPenetration"),
+    blockChance:num(battleBlockChance("player")),
+    blockPower:num(battleBlockPower("player"))
+  }));
 }
 
 // Filtr sourceEffectId wskazuje efekt, który nałożył kumulację (efekty z modyfikatorów mają prefiks „advanced:”).
@@ -427,6 +454,9 @@ function applyBattleEffect(instance,owner,details={},measured){
       const layer={side:target,owner,key,stat,value,until,untilAttack,name:effect.name,permanent,clearOn:effect.clearOn,
         stacking:Boolean(effect.stack&&!permanent),source:instance.source,origin:instance.origin,effect};
       layers.push(layer);
+      // Wspólny czas trwania (sharedDuration): każda nowa aktywacja odświeża licznik wszystkich kumulacji tego efektu,
+      // także gdy limit kumulacji jest pełny. Bez tej flagi każda kumulacja zachowuje niezależny licznik.
+      if(effect.sharedDuration&&effect.stack&&!permanent)for(const row of matches){row.until=until;row.untilAttack=untilAttack}
       observeBattleLayer(layer,"added");
       // Napis informacji pojawia się wyłącznie po faktycznym nałożeniu warstwy.
       if(effect.duration==="attacks"){

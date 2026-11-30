@@ -149,6 +149,9 @@ function effectCombinationIssue(effect){
   if(effect.duration==="attacks"&&(!timedEffect(effect.action)||!Number.isSafeInteger(effect.attacks)||effect.attacks<1||effect.attacks>1000))
     return "Czas w atakach wymaga liczby własnych ataków z zakresu 1–1000.";
   if(effect.duration!=="attacks"&&effect.attacks!==undefined)return "Liczba ataków dotyczy wyłącznie czasu trwania w atakach.";
+  if(effect.sharedDuration!==undefined&&(typeof effect.sharedDuration!=="boolean"||
+      (effect.sharedDuration&&(!effect.stack||!["turns","attacks"].includes(effect.duration)))))
+    return "Wspólny czas trwania kumulacji wymaga kumulowania i czasu w turach lub atakach.";
   if(effect.sourceEffectId!==undefined&&(!["amplifyStat","damagePerStack"].includes(effect.action)||
       typeof effect.sourceEffectId!=="string"||!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(effect.sourceEffectId)))
     return "Efekt źródłowy kumulacji dotyczy wzmocnienia i obrażeń za kumulacje i wymaga poprawnego ID efektu.";
@@ -428,6 +431,7 @@ function generateEffectDescription(effect){
     effect.stack?(effect.maxStacks?"Efekt kumuluje się do "+skillAmount(effect.maxStacks)+" razy":
       !(regularHit||receivedHit)&&!effect.totalCap?"Premie się sumują":null):null,
     effect.totalCap&&!goldScaledAction(effect.action)?(effect.value<0?"Łączny spadek to najwyżej ":"Łącznie najwyżej +")+skillAmount(effect.totalCap)+unit(effect.totalCap):null,
+    effect.sharedDuration&&effect.stack?"Wszystkie kumulacje mają wspólny czas trwania, a każde kolejne zadziałanie odświeża go także przy pełnym limicie, po czym kumulacje wygasają razem":
     effect.duration==="attacks"&&effect.stack&&effect.maxStacks?"Każda kumulacja ma własny czas trwania, a nowa ponad limit zastępuje najstarszą":null,
     effect.runCap?"Łączny bonus to najwyżej "+skillAmount(effect.runCap)+" HP":null,
     effect.clearOn?"Premia znika "+effectPlayerTriggers[effect.clearOn]:null,

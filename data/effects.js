@@ -717,7 +717,8 @@ const effectCatalog = {
       "duration": "attacks",
       "attacks": 3,
       "stack": true,
-      "maxStacks": 5
+      "maxStacks": 5,
+      "sharedDuration": true
     },
     {
       "id": "berserk-wielki-gniew-1",

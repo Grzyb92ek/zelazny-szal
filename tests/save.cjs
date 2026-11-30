@@ -38,7 +38,7 @@ function openPage(mem,flags={}){
     }
     return nodes.get(id);
   };
-  node("gameVersion").dataset.version="1.8.0";node("gameVersion").textContent="Wersja 1.8.0";
+  node("gameVersion").dataset.version="1.8.1";node("gameVersion").textContent="Wersja 1.8.1";
   const document={getElementById:node,createElement:()=>({style:{},setAttribute(){},appendChild(){},remove(){}}),
     addEventListener:(type,fn)=>{listeners[type]=fn},visibilityState:"visible"};
   const window={scrollTo(){},addEventListener:(type,fn)=>{listeners[type]=fn}};
@@ -89,7 +89,7 @@ const finalSnapshot=page=>page("saveBuildPayload()");
     await startRun(page);
     assert.ok(mem.has(key),"autosave after the subclass choice");
     assert.deepEqual(Object.keys(stored(mem)).sort(),["app","owner","payload","revision","saveId","savedAt","schema","sum","version"]);
-    assert.equal(stored(mem).version,"1.8.0");
+    assert.equal(stored(mem).version,"1.8.1");
     assert.equal(stored(mem).schema,1);
     // Różne operacje: przelosowanie sklepu, zakup, plecak, dwuręczna broń, trwałe klucze efektów.
     page("state.gold=500;render()");
@@ -337,6 +337,57 @@ const finalSnapshot=page=>page("saveBuildPayload()");
     flaky("state.gold+=1;render()");await tick();
     assert.ok(hidden(flaky,"saveWarning"));
     assert.equal(storedPayload(mem).state.gold,flaky("state.gold"));
+  }
+
+  // 9b. Rodzaje błędów zapisu: pamięć, serializacja, kontrola stanu i rozmiar. Ostatni poprawny zapis zostaje nietknięty,
+  // a po usunięciu przyczyny kolejny zapis go zastępuje i ostrzeżenie znika.
+  {
+    const mem=new Map(),page=openPage(mem);
+    await startRun(page);
+    const good=mem.get(key),text=()=>page("$('saveWarning').textContent");
+    const expectFailure=async(label,breakIt,repair,pattern)=>{
+      page(breakIt);page("render()");await tick();
+      assert.ok(!hidden(page,"saveWarning"),label+": warning shown");
+      assert.match(text(),pattern,label+": message names the cause");
+      assert.equal(mem.get(key),good,label+": last good save untouched");
+      page(repair);page("render()");await tick();
+      assert.ok(hidden(page,"saveWarning"),label+": warning cleared after repair");
+      assert.equal(page("saveInspectPayload(saveBuildPayload()).error"),undefined);
+    };
+    await expectFailure("non-finite number","state.goldCarry=NaN","state.goldCarry=0",/dane, których nie da się zapisać/);
+    assert.match(page("saveLastFailure===null?'ok':'bad'"),/ok/);
+    // Stan, którego nie dałoby się wczytać (np. brak koła umiejętności), nie nadpisuje zapisu.
+    const good2=mem.get(key);
+    page("globalThis.__sr=state.skillRanks;state.skillRanks=null;persist()");await tick();
+    assert.match(text(),/nie przeszedł kontroli/);
+    assert.equal(mem.get(key),good2,"invalid state does not overwrite the save");
+    page("state.skillRanks=globalThis.__sr;persist()");await tick();
+    assert.ok(hidden(page,"saveWarning"));
+    // Funkcja lub pętla odwołań w stanie to błąd serializacji z nazwą pola.
+    const good3=mem.get(key);
+    page("state.questStates.loop=state.questStates;render()");await tick();
+    assert.equal(mem.get(key),good3);
+    assert.match(page("saveLastFailure.detail"),/state\.questStates/);
+    page("delete state.questStates.loop;render()");await tick();
+    assert.ok(hidden(page,"saveWarning"));
+    // Za duży zapis.
+    const good4=mem.get(key);
+    page("state.questStates.big='x'.repeat(saveMaxPayload);render()");await tick();
+    assert.match(text(),/zbyt duży/);
+    assert.equal(mem.get(key),good4);
+    page("delete state.questStates.big;render()");await tick();
+    // Pełna pamięć: komunikat o pamięci i zachowany zapis.
+    const good5=mem.get(key);
+    page.flags.failWrite=true;
+    page("state.gold+=1;render()");await tick();
+    assert.match(text(),/pamięć przeglądarki jest niedostępna lub pełna/);
+    assert.equal(mem.get(key),good5);
+    page.flags.failWrite=false;
+    // Po tych awariach odświeżenie wczytuje ostatni poprawny zapis.
+    page("state.gold+=1;render()");await tick();
+    const refreshed=openPage(mem);
+    assert.equal(refreshed("continueSavedGame()"),true);
+    assert.equal(refreshed("state.gold"),page("state.gold"));
   }
 
   // 10. Wiele kart: zapis ma jednego właściciela, druga karta jest blokowana.

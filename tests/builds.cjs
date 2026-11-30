@@ -35,7 +35,7 @@ function openPage(mem,flags={}){
     }
     return nodes.get(id);
   };
-  node("gameVersion").dataset.version="1.8.0";node("gameVersion").textContent="Wersja 1.8.0";
+  node("gameVersion").dataset.version="1.8.1";node("gameVersion").textContent="Wersja 1.8.1";
   const document={getElementById:node,createElement:()=>({style:{},setAttribute(){},appendChild(){},remove(){}}),
     addEventListener:(type,fn)=>{listeners[type]=fn},visibilityState:"visible"};
   const window={scrollTo(){},addEventListener:(type,fn)=>{listeners[type]=fn}};
@@ -69,7 +69,7 @@ const json=(page,code)=>JSON.parse(page("JSON.stringify("+code+")"));
   const saved=json(page,"buildsSaveCurrent('  Mój   start  ')");
   assert.equal(saved.ok,true);
   assert.equal(saved.build.name,"Mój start");
-  assert.equal(saved.build.game,"1.8.0");
+  assert.equal(saved.build.game,"1.8.1");
   assert.equal(saved.build.schema,1);
   assert.equal(saved.build.order.length,page("[...state.skillRanks.general.values()].reduce((a,b)=>a+b,0)"));
   assert.ok(saved.build.cost>0&&saved.build.cost<=5);

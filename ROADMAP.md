@@ -1,6 +1,6 @@
 # Żelazny Szał — stan i plan rozwoju
 
-Stan na podstawie wersji **1.8.0**. Reguły rozgrywki i lokalizacje danych opisuje [GAME_DESIGN.md](GAME_DESIGN.md), a historię zmian [CHANGELOG.md](CHANGELOG.md).
+Stan na podstawie wersji **1.8.1**. Reguły rozgrywki i lokalizacje danych opisuje [GAME_DESIGN.md](GAME_DESIGN.md), a historię zmian [CHANGELOG.md](CHANGELOG.md).
 
 ## Wdrożone
 
