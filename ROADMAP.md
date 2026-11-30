@@ -1,6 +1,6 @@
 # Żelazny Szał — stan i plan rozwoju
 
-Stan na podstawie lokalnej wersji **1.7.1**. Reguły rozgrywki i lokalizacje danych opisuje [GAME_DESIGN.md](GAME_DESIGN.md), a historię zmian [CHANGELOG.md](CHANGELOG.md).
+Stan na podstawie wersji **1.8.0**. Reguły rozgrywki i lokalizacje danych opisuje [GAME_DESIGN.md](GAME_DESIGN.md), a historię zmian [CHANGELOG.md](CHANGELOG.md).
 
 ## Wdrożone
 
@@ -11,6 +11,7 @@ Stan na podstawie lokalnej wersji **1.7.1**. Reguły rozgrywki i lokalizacje dan
 - Menu, Miasto i Przygoda, tablica zadań oraz dziennik. Domyślnie jedno zadanie poziomowe.
 - Ranking globalny TOP 100 z obsługą podklas i pozycją wyniku na ekranie końca gry.
 - Ekran startowy z animowanym tłem, ekran końca gry i okno awansu.
+- Automatyczny lokalny zapis i kontynuacja jednej aktywnej rozgrywki (w tym wznowienie tej samej walki po odświeżeniu).
 - Osobne lokalne Studio do edycji katalogów świata, przedmiotów, efektów, rozwoju i sklepu.
 - Asset Studio do lokalnego zarządzania grafikami i przypisywania animacji walki.
 - [Simulation Studio, etap I](tools/simulation-studio/README.md) do testowania pojedynczych walk na wspólnym silniku, porównywania seedów i pomiaru wydajności.
@@ -19,11 +20,12 @@ Stan na podstawie lokalnej wersji **1.7.1**. Reguły rozgrywki i lokalizacje dan
 
 - Kolekcjoner i edytowalne planowanie ulepszeń dla strategii oraz ewolucji w Simulation Studio. Raporty obejmują połączenia, cele i pary rzadkich efektów.
 
+- CLI Game Designer Studio dla agentów AI (Claude Code, Codex, GDS Work): edycja katalogów i operacje Asset Studio z walidacją, kopiami, blokadą zapisu i testem balansu przed zmianą i po niej.
 - CLI Simulation Studio dla agentów AI: wszystkie tryby bez panelu, flagi i pliki JSON, porównania wariantów na wspólnych seedach, katalog wyników z ostatnim raportem i pełne pokrycie katalogów w JSON.
 
 ## Kierunki przewidziane przez obecną konfigurację
 
-- Kolejne umiejętności, pierścienie, ścieżki i podklasy można dodać w Studio. Aktualny katalog zawiera wyłącznie koło Berserka. [Katalog rozwoju](data/skills.js)
+- Kolejne umiejętności, pierścienie, ścieżki i podklasy można dodać w Studio. Aktualny katalog zawiera koło Berserka i przykładowe koło ogólne do testów rang, wymagań i cykli; pełną zawartość oraz balans koła ogólnego zaplanowano osobno. [Katalog rozwoju](data/skills.js)
 - Edytory pozwalają tworzyć warianty istniejących typów zadań i lokacji. Dostępne są nagrody w złocie, warunek poziomu oraz najwyżej jedno aktywne Miasto i jedna aktywna Przygoda. Reguły walidacji są lokalnie w `tools/game-designer/world-schema.cjs`. [Katalog świata](data/world.js)
 - Silnik obsługuje własne modyfikatory bez edycji nazwanych efektów. Katalog przypisań jest pusty i gotowy do uzupełnienia. [Modyfikatory](data/modifiers.js)
 - Kolejny etap może objąć kontrolowane testy buildów i porównania A/B sprawdzające kandydatów z raportu synergii.

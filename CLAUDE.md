@@ -2,39 +2,19 @@
 
 @AGENTS.md
 
-Ten plik zawiera tylko instrukcje specyficzne dla Claude Code. Wspólne zasady są w [AGENTS.md](AGENTS.md), który jest importowany powyżej.
+Wspólne zasady są w AGENTS.md (importowanym wyżej). Tu tylko instrukcje specyficzne dla Claude Code.
 
-## Rola Claude Code
+## Grafiki przez Codex CLI
 
-- Programujesz kod, dane, testy i dokumentację. Grafiki zamawiasz wyłącznie u Codex CLI przez poniższą procedurę.
-
-## Generowanie grafik przez Codex CLI
-
-Skrypt [`tools/codex-imagegen.ps1`](tools/codex-imagegen.ps1) korzysta z logowania kontem ChatGPT. Nigdy nie używa płatnego API.
+Zamawiaj wyłącznie przez [`tools/codex-imagegen.ps1`](tools/codex-imagegen.ps1) (logowanie kontem ChatGPT, nigdy płatne API):
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\codex-imagegen.ps1 -Category items -Name nazwa_pliku -Subject "opis przedmiotu po angielsku"
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\codex-imagegen.ps1 -Category items -Name nazwa_pliku -Subject "opis po angielsku"
 ```
 
-- `-Category`: `items` → `assets/items/` (64 × 64, pixel art), `subclasses` → `assets/subclasses/`, `enemies` → `assets/enemies/`, `characters` → `assets/`, `backgrounds` → `assets/backgrounds/` (szeroka, nieprzezroczysta scena; `-Size` oznacza szerokość), `ui` → `assets/ui/` (ramki, przyciski, ornamenty; `-Size` oznacza dłuższy bok, proporcje zostają).
-- `-Name`: nazwa pliku PNG (małe litery, cyfry, `_`). Istniejący plik zostaje nadpisany tylko z `-Force`.
-- Opcjonalnie: `-Size` (0 = rozmiar oryginalny), `-Style pixel|painterly`, `-Opaque` (wypełniony obraz, np. tekstura), `-Model`.
-- Codex pracuje w pustym folderze tymczasowym bez dostępu do kodu gry. Skrypt zapisuje pomniejszoną kopię z przezroczystością w assets, a oryginał zostaje w folderze tymczasowym (ścieżka jest w wyniku).
-- Po wygenerowaniu obejrzyj grafikę obok istniejących (ciemna karta, skala sklepu).
-- Podpięcie grafiki do przedmiotu (`image` w `js/items.js`) to zmiana kodu. Wykonuj ją tylko na polecenie użytkownika.
-- Nie ustawiaj `OPENAI_API_KEY` ani nie konfiguruj płatnego API. Jeśli Codex zgłosi brak generowania obrazów, zgłoś to użytkownikowi i nie szukaj płatnej alternatywy.
-
-## Optymalizacja zużycia tokenów
-
-* Używaj Graphify, jeśli jest dostępne, do lokalizowania odpowiednich modułów i zależności.
-* Wyszukuj konkretne funkcje i odczytuj wyłącznie potrzebne zakresy plików.
-* Nie wczytuj całych dużych plików bez uzasadnienia.
-* Grupuj powiązane odczyty, zmiany i testy.
-* Unikaj ponownego odczytywania niezmienionych fragmentów.
-* Nie analizuj modułów niezwiązanych z zadaniem.
-* Nie wykonuj niezamówionego refaktoringu.
-* Dostosuj zakres testów i symulacji do skali zmian.
-* Ogranicz komunikaty pośrednie oraz raport końcowy do istotnych informacji.
-* Przy dużych, niezależnych zadaniach rekomenduj rozpoczęcie nowej sesji.
-* Przy zadaniach wieloetapowych pozostaw zwięzłą notatkę techniczną umożliwiającą kontynuację w nowej sesji.
-* Oszczędność tokenów nie może odbywać się kosztem poprawności implementacji.
+- `-Category`: `items` → `assets/items/` (64×64, pixel art), `subclasses` → `assets/subclasses/`, `enemies` → `assets/enemies/`, `characters` → `assets/`, `backgrounds` → `assets/backgrounds/` (szeroka, nieprzezroczysta; `-Size` = szerokość), `ui` → `assets/ui/` (`-Size` = dłuższy bok).
+- `-Name`: PNG (małe litery, cyfry, `_`); nadpisanie tylko z `-Force`. Opcje: `-Size` (0 = oryginał), `-Style pixel|painterly`, `-Opaque`, `-Model`.
+- Codex pracuje w pustym folderze tymczasowym bez dostępu do kodu. W `assets` ląduje pomniejszona kopia z przezroczystością, oryginał zostaje w folderze tymczasowym (ścieżka w wyniku).
+- Po wygenerowaniu porównaj grafikę z istniejącymi (ciemna karta, skala sklepu).
+- Przypisanie grafiki wykonuj przez GDS CLI i tylko na zgodę użytkownika; wygenerowanie jej nie jest zgodą. Gdy CLI nie obsługuje operacji lub GDS jest niedostępny, zgłoś to.
+- Nie ustawiaj `OPENAI_API_KEY`. Jeśli Codex nie generuje obrazów, zgłoś to i nie szukaj płatnej alternatywy.

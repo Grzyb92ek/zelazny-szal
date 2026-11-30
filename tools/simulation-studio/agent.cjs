@@ -11,8 +11,9 @@ const usageError = message => Object.assign(new Error(message),{code:"usage"});
 const shortcuts = {
   seed:["config.seed","int"], count:["config.count","int"], profile:["config.profile","string"], workers:["config.workers","int"],
   class:["config.classId","string"], subclass:["config.subclassId","nullable"], enemy:["config.enemyId","string"],
-  round:["config.round","int"], level:["config.level","int"], exp:["config.exp","int"], hp:["config.hp","nullableNumber"],
-  passive:["config.passiveId","nullable"], skills:["config.skills","list"], strategies:["config.strategies","list"],
+  round:["config.round","int"], level:["config.level","int"], exp:["config.exp","int"], hp:["config.hp","nullableNumber"], gold:["config.gold","nullableNumber"],
+  passive:["config.passiveId","nullable"], skills:["config.skills","list"], "general-skills":["config.generalSkills","list"], strategies:["config.strategies","list"],
+  "start-general":["config.opening.general","list"], "start-subclass":["config.opening.subclass","list"],
   "max-rounds":["config.maxRounds","int"], "max-turns":["config.maxTurns","int"], "max-events":["config.maxEvents","int"],
   "max-actions":["config.maxActions","int"], "min-group":["config.minGroup","int"],
   "log-index":["config.logIndex","int"], "trace-index":["config.traceIndex","int"],
@@ -111,11 +112,13 @@ const pick = (stats,keys=["mean","median","p10","p90"]) => stats?Object.fromEntr
 function campaignBrief(results) {
   return {completed:results.completed,outcomes:results.outcomes,reached:pick(results.reached),maxRound:results.maxRound,
     death:pick(results.death),levels:pick(results.levels,["mean","median"]),scores:pick(results.scores,["mean","median"]),
-    rareCreated:results.rare?.created,anomalies:Object.fromEntries(Object.entries(results.anomalies??{}).map(([key,row])=>[key,row.count]))};
+    rareCreated:results.rare?.created,goldLedger:results.goldLedger,interestGold:results.economy?.interestGold,
+    openings:results.openings?.slice(0,3).map(({label,runs,meanRound,meanScore})=>({label,runs,meanRound,meanScore})),
+    anomalies:Object.fromEntries(Object.entries(results.anomalies??{}).map(([key,row])=>[key,row.count]))};
 }
 function fightBrief(results) {
   return {outcomes:results.outcomes,winRate:results.winRate,unresolved:results.unresolved,turns:pick(results.length,["mean","median","p90","p99"]),
-    hp:results.hp,anomalies:Object.fromEntries(Object.entries(results.anomalies??{}).map(([key,row])=>[key,row.count]))};
+    hp:results.hp,economy:results.economy,anomalies:Object.fromEntries(Object.entries(results.anomalies??{}).map(([key,row])=>[key,row.count]))};
 }
 
 function summary(report,id) {
@@ -134,13 +137,9 @@ function summary(report,id) {
 
 // ---------- Pełne pokrycie katalogów ----------
 function sumBy(rows,filter,key) {return rows.filter(filter).reduce((total,row)=>total+(row[key]??0),0)}
-function uniqueSkills(catalog) {
-  const map=new Map();
-  for(const wheel of catalog.wheels)for(const node of wheel.nodes){
-    const row=map.get(node.id)??{id:node.id,name:node.name,cost:node.cost,level:node.level,wheels:[]};
-    row.wheels.push(wheel.id);map.set(node.id,row);
-  }
-  return [...map.values()];
+function catalogSkills(catalog) {
+  return catalog.wheels.flatMap(wheel=>wheel.nodes.map(({id,name,cost,level,maxRank})=>
+    ({id,name,cost,level,maxRank,wheel:wheel.id,wheels:[wheel.id]})));
 }
 
 function campaignCoverage(results,catalog) {
@@ -165,14 +164,17 @@ function campaignCoverage(results,catalog) {
       const rows=items.filter(entry=>entry.id===id);
       return {id,name:rows[0].name,slot:null,observed:true,byRarity:Object.fromEntries(rows.map(row=>[row.rarity,itemStats(row)]))};
     })],
-    skills:uniqueSkills(catalog).map(skill=>{
-      const row=skillRows?.find(entry=>entry.id===skill.id);
+    skills:catalogSkills(catalog).map(skill=>{
+      const row=skillRows?.find(entry=>entry.id===skill.id&&(!entry.wheel||entry.wheel===skill.wheel));
       return {...skill,observed:skillRows?Boolean(row):null,runs:row?.runs??(skillRows?0:null),meanRound:row?.meanRound??null,
+        ranks:results.skillRanks?.filter(entry=>entry.id===skill.id&&entry.wheel===skill.wheel),
         meanFirstRound:row?.meanFirstRound??null,meanExposure:row?.meanExposure??null,cappedRate:row?.cappedRate??null};
     }),
     effects:catalog.effects.map(effect=>{
       effectNames.add(effect.name);effectNames.add(effect.name+" (wykorzystana premia)");
-      const player=effects[effect.name]??0, bonus=effects[effect.name+" (wykorzystana premia)"]??0;
+      const byId=results.effectActivations?.filter(row=>row.id===effect.id);
+      const player=byId?sumBy(byId,()=>true,"activations"):effects[effect.name]??0;
+      const bonus=byId?sumBy(byId,()=>true,"consumed"):effects[effect.name+" (wykorzystana premia)"]??0;
       const enemy=sumBy(abilities,row=>row.name===effect.name,"activations");
       return {id:effect.id,name:effect.name,observed:Boolean(player||bonus||enemy),playerActivations:player,playerBonusUsed:bonus,
         enemyBattlesWithActivation:enemy};
@@ -185,13 +187,13 @@ function campaignCoverage(results,catalog) {
 function fightCoverage(report,catalog) {
   const rows=report.results.effects??[], build=report.meta.build;
   const equipped=new Set(build.equipment.map(({id})=>id)), skills=new Set(build.skills.map(({id})=>id));
-  const side=(effect,name)=>rows.filter(row=>row.side===name&&(row.id===effect.id||row.name===effect.name));
+  const side=(effect,name)=>rows.filter(row=>row.side===name&&(row.id?row.id===effect.id:row.name===effect.name));
   return {
     enemies:catalog.enemies.map(enemy=>({id:enemy.id,name:enemy.name,category:enemy.category,observed:enemy.id===build.enemy?.id,
       ...(enemy.id===build.enemy?.id?{fights:report.results.processed,outcomes:report.results.outcomes,winRate:report.results.winRate}:{})})),
     items:catalog.items.map(item=>({id:item.id,name:item.name,slot:item.slot,observed:equipped.has(item.id),
       equipped:build.equipment.filter(({id})=>id===item.id)})),
-    skills:uniqueSkills(catalog).map(skill=>({...skill,observed:skills.has(skill.id)})),
+    skills:catalogSkills(catalog).map(skill=>({...skill,observed:skills.has(skill.id)})),
     effects:catalog.effects.map(effect=>{
       const player=side(effect,"player"), enemy=side(effect,"enemy");
       return {id:effect.id,name:effect.name,observed:Boolean(player.length||enemy.length),

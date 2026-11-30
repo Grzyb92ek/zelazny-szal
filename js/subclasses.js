@@ -11,7 +11,7 @@ function chooseSubclass(profile){
   const available=subclassesFor(state.classId);
   if(profile?!available.includes(profile):available.length>0)return;
   state.subclassId=profile?.id??null;
-  state.skillPoints=skillCatalog.settings.startingPoints;
+  state.skillPoints.subclass=profile?skillCatalog.settings.subclass.startingPoints:0;
   recalc();
   state.hp=state.max;
   state.phase="main";

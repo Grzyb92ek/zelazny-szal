@@ -49,8 +49,8 @@ function rarePlanner(strategy,valueOf) {
     if(target&&context.ownedRare.has(target.id))end(round,emit,"completed");
     if(dangerous){end(round,emit,"danger");return}
     const options=context.options.map(option=>{
-      const gearValue=Math.min(...option.displaced.map(list=>list.reduce((sum,entry)=>sum+valueOf(entry,state.enemy),0)));
-      const finalGain=valueOf(option.rare,state.enemy)-gearValue+synergy(option.rare,context)*strategy.rareSynergy;
+      const gearValue=Math.min(...option.displaced.map(list=>list.reduce((sum,entry)=>sum+valueOf(entry,state.enemy,state),0)));
+      const finalGain=valueOf(option.rare,state.enemy,state)-gearValue+synergy(option.rare,context)*strategy.rareSynergy;
       const reserve=Math.max(strategy.reserve,state.potions===0?3:0);
       const cost=option.price*option.missing;
       const opportunity=cost*.18+(option.requiresSpace&&space<=strategy.rarePackSlots?2:0);

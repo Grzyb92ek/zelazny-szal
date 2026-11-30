@@ -2,7 +2,7 @@ const {performance} = require("node:perf_hooks");
 const {CombatPool} = require("./runner.cjs");
 const {hardware} = require("./config.cjs");
 const {seededRandom} = require("./engine.cjs");
-const {normalize,presets,statKeys,actionKeys,controls} = require("./strategy.cjs");
+const {normalize,presets,statKeys,statWeightBounds,actionKeys,controls,skillPreference} = require("./strategy.cjs");
 const {campaignSummary,campaignResult,mergeCampaign} = require("./campaign-stats.cjs");
 
 async function withPool(input,config,signal,callback) {
@@ -61,6 +61,7 @@ function evaluation(results,planned,limit) {
   return {score:((mean??0)*.5+(median??0)*.25+(p10??0)*.25-(sd??0)*.15+capped/planned*limit*.05)*yieldRate,
     reached:results.reached,death:results.death,completed:results.completed,planned,capped,
     maxRound:results.maxRound,anomalies:results.anomalies,outcomes:results.outcomes,
+    openings:results.openings,
     rare:{created:results.rare.created,average:results.rare.average,withRare:results.rare.withRare,firstRound:results.rare.firstRound.median}};
 }
 
@@ -69,31 +70,47 @@ const round=value=>Number(value.toFixed(4));
 const better=(a,b)=>b.training.score-a.training.score||a.id.localeCompare(b.id);
 const clone=value=>structuredClone(value);
 
-function genes(catalog) {
-  const skills=[...new Set(catalog.wheels.flatMap(wheel=>wheel.nodes.map(({id})=>id)))].sort();
-  const effectIds=[...new Set([...actionKeys,...(catalog.effects??[]).map(({id})=>id)])].sort();
+function genes(catalog,config) {
+  const subclass=catalog.subclasses.find(row=>row.id===config.subclassId);
+  const wheels=catalog.wheels.filter(wheel=>[catalog.points.generalWheelId,subclass?.wheelId].includes(wheel.id));
+  const ranks=(wheel,node)=>Array.from({length:node.maxRank},(_,index)=>wheel.id+"/"+node.id+":"+(index+1));
+  const skills=wheels.flatMap(wheel=>wheel.nodes.flatMap(node=>ranks(wheel,node))).sort();
+  const starts=wheels.flatMap(wheel=>wheel.nodes.filter(node=>node.level<=1).flatMap(node=>ranks(wheel,node))).sort();
+  const effectActions=new Map((catalog.effects??[]).map(({id,action})=>[id,action]));
+  const effectIds=[...new Set([...actionKeys,...effectActions.keys()])].sort();
   return [
-    ...statKeys.map(key=>["weights",key,0,100]),
-    ...effectIds.map(key=>["effects",key,-50,100]),
+    ...statKeys.map(key=>["weights",key,...statWeightBounds(key)]),
+    ...effectIds.map(key=>["effects",key,-50,100,effectActions.get(key)]),
     ...skills.map(key=>["skills",key,-50,100]),
+    ...starts.map(key=>["startSkills",key,-50,100]),
     ...Object.entries(controls).map(([key,[min,max]])=>[null,key,min,max])
   ];
 }
-const get=(params,group,key)=>group?(params[group][key]??(group==="effects"?1.5:0)):params[key];
+function get(params,group,key,action){
+  if(group==="skills"||group==="startSkills"){
+    const colon=key.lastIndexOf(":"), scoped=key.slice(0,colon), id=scoped.slice(scoped.indexOf("/")+1), rank=key.slice(colon+1);
+    return skillPreference(params[group],scoped,id,rank)??skillPreference(params.skills,scoped,id,rank)??0;
+  }
+  return group?(params[group]?.[key]??(group==="effects"?params.effects?.[action]??1.5:0)):params[key];
+}
 const set=(params,group,key,value)=>{
-  const destination=group?params[group]:params;
+  const destination=group?(params[group]??={}):params;
   destination[key]=["potionStock","rarePatience","rarePackSlots"].includes(key)?Math.round(value):round(value);
 };
 
 function vary(base,other,genes,random,protocol,immigrant=false) {
   const output=clone(base);
   output.random=false;
-  for(const [group,key,min,max] of genes){
-    const a=get(base,group,key), b=get(other,group,key);
+  output.opening=Object.fromEntries(["general","subclass"].map(pool=>[pool,
+    immigrant||random()<protocol.mutationChance?[]:[...((random()<.5?base:other).opening?.[pool]??[])]]));
+  for(const [group,key,min,max,action] of genes){
+    const a=get(base,group,key,action), b=get(other,group,key,action);
     const blend=random();
     let value=a*blend+b*(1-blend);
-    if(immigrant||random()<protocol.mutationChance){
-      const span=group==="weights"?Math.max(4,value*1.2):group?8:(max-min);
+    const mutate=immigrant||random()<protocol.mutationChance;
+    if(action&&!mutate&&base.effects?.[key]===undefined&&other.effects?.[key]===undefined)continue;
+    if(mutate){
+      const span=group==="weights"?Math.max(4,Math.abs(value)*1.2):group?8:(max-min);
       value+=(random()+random()-1)*span*(immigrant ? .9 : protocol.mutationPower)*2;
     }
     set(output,group,key,clamp(value,min,max));
@@ -115,7 +132,7 @@ function initialPopulation(config,protocol,list) {
 function diversity(population,list) {
   let distance=0,pairs=0;
   for(let i=0;i<population.length;i++)for(let j=i+1;j<population.length;j++){
-    for(const [group,key,min,max] of list)distance+=Math.abs(get(population[i].params,group,key)-get(population[j].params,group,key))/(max-min);
+    for(const [group,key,min,max,action] of list)distance+=Math.abs(get(population[i].params,group,key,action)-get(population[j].params,group,key,action))/(max-min);
     pairs++;
   }
   return pairs?distance/(pairs*list.length):0;
@@ -140,7 +157,7 @@ function nextPopulation(ranking,config,protocol,list,generation) {
 
 async function discover(input,config,build,protocol,catalog,{signal,onProgress,onCheckpoint,resume,experimentId}={}) {
   const meta={...input.meta,date:new Date().toISOString(),hardware,config,build};
-  const list=genes(catalog);
+  const list=genes(catalog,config);
   const state=resume?clone(resume):{id:experimentId,version:1,config,protocol,codeHash:input.meta.codeHash,catalogHash:input.meta.catalogHash,
     generations:[],nextPopulation:initialPopulation(config,protocol,list),status:"running"};
   state.config={...state.config,workers:config.workers,profile:config.profile};

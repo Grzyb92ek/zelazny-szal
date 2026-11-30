@@ -1,66 +1,54 @@
-# Żelazny Szał — wspólne zasady pracy (Claude Code i Codex)
+# Żelazny Szał — zasady pracy agentów AI
 
-Ten plik jest głównym źródłem zasad dla obu agentów. [CLAUDE.md](CLAUDE.md) importuje go i dodaje tylko instrukcje specyficzne dla Claude Code. Reguły gry: [GAME_DESIGN.md](GAME_DESIGN.md). Grafika: [ART_STYLE.md](ART_STYLE.md). Świat: [LORE.md](LORE.md).
+Jedyne źródło wspólnych zasad; [CLAUDE.md](CLAUDE.md) importuje je i dodaje tylko instrukcje Claude Code. Reguły gry: [GAME_DESIGN.md](GAME_DESIGN.md), grafika: [ART_STYLE.md](ART_STYLE.md), świat: [LORE.md](LORE.md), testy i struktura: [README.md](README.md).
 
-## Podział pracy
+## Role
 
-- Claude Code programuje: kod, dane, testy i dokumentację.
-- Codex CLI tylko generuje grafiki, przez [`tools/codex-imagegen.ps1`](tools/codex-imagegen.ps1). Wywołany w tej roli nie zmienia kodu, nie instaluje pakietów i nie korzysta z płatnego API ani klucza `OPENAI_API_KEY`.
+- **Claude Code** i **Codex**: kod, silnik, narzędzia, poprawki, testy. Dane gry edytują wg GDS-first.
+- **Codex jako generator grafik**: tylko przez [`tools/codex-imagegen.ps1`](tools/codex-imagegen.ps1) (procedura w CLAUDE.md). Nie zmienia kodu, nie instaluje pakietów, nie używa płatnego API.
+- **GDS Work** (np. ChatGPT Work): pracuje na danych wyłącznie przez GDS CLI lub Studio (treść, przypisania grafik, `sim`). Nie zmienia kodu, mechanik ani wyglądu.
+- Claude Code, Codex i GDS Work nie modyfikują równocześnie tych samych plików ani danych. Przy konflikcie zatrzymaj pracę i zgłoś go.
 
-## Praca lokalna i oszczędzanie limitów AI
+## GDS-first
 
-- Pracuj domyślnie lokalnie, na aktualnym kodzie projektu.
-- Ogranicz analizę do plików związanych z zadaniem, ich niezbędnych zależności i testów. Nie analizuj kodu niezwiązanego z zadaniem i przy drobnych zmianach pomiń pełny audyt repozytorium.
-- Wyszukuj konkretne funkcje i odczytuj tylko potrzebne fragmenty plików. Unikaj wczytywania całych dużych plików oraz ponownego odczytu niezmienionego kodu.
-- Grupuj powiązane odczyty, edycje i testy. Ogranicz liczbę zbędnych wywołań narzędzi.
-- Wprowadzaj minimalne zmiany potrzebne do zadania. Nie odtwarzaj całej gry przy małych aktualizacjach i nie wykonuj niezamówionego refaktoringu.
-- Zachowuj interfejs, grafikę i balans poza zakresem zadania. Istniejące mechaniki zmieniaj wyłącznie na polecenie użytkownika.
-- Uruchamiaj testy adekwatne do zakresu zmian. Przy małych zadaniach pomiń rozbudowane plany i dokumentację.
-- Oszczędzaj tokeny bez pogarszania poprawności kodu, testów i weryfikacji balansu.
-- Przy niezależnych zadaniach rekomenduj nową sesję. Przy dużych zadaniach wieloetapowych przygotuj krótką notatkę techniczną, która pozwoli kontynuować pracę w nowej sesji.
-- Ogranicz komunikaty pośrednie i końcowy raport do istotnych informacji: zmiany, wynik testów i ewentualne problemy.
+- Zawartość (przedmioty, klasy, przeciwnicy, podklasy, modyfikatory, przypisania grafik itd.) twórz i edytuj przez `node tools/game-designer/cli.cjs` ([CLI.md](tools/game-designer/CLI.md); obowiązuje każdego agenta). Nie edytuj ręcznie `data/*.js`, jeśli CLI obsługuje operację. Jeśli nie obsługuje albo GDS jest niedostępny, zgłoś to użytkownikowi.
+- Używaj filtrów, dry-run, walidacji i `sim` (test przed zapisem). Nowe mechaniki i moduły udostępniaj także w GDS CLI.
+- Kod edytuj bezpośrednio tylko przy rozbudowie silnika i narzędzi.
+- GDS, GDS CLI, Asset Studio i `start-game.bat` są prywatne i lokalne: `tools/game-designer/` i `start-game.bat` są celowo poza GitHubem i PlayDrop (`.gitignore`). Zachowaj to i nie proponuj ich publikacji. Brak GDS po sklonowaniu repo jest normalny: zgłoś to, nie odtwarzaj narzędzia. Gra i `tests/` nie wymagają GDS.
 
-## Współpraca równoległa
+## Oszczędność zasobów
 
-- Claude i Codex nie mogą równocześnie modyfikować tych samych plików. Przed edycją pliku upewnij się, że drugi agent nie pracuje nad nim w tym samym czasie. Przy konflikcie zatrzymaj pracę i zgłoś to użytkownikowi.
+- Pracuj lokalnie, ograniczaj się do plików zadania, ich zależności i testów. Przy drobiazgach pomiń audyt repo, plany i dokumentację.
+- Do lokalizacji kodu używaj Graphify (jeśli dostępne i aktualne) lub wyszukiwania tekstu. Czytaj tylko potrzebne zakresy. Plików >300 linii nie czytaj w całości bez uzasadnienia (np. przegląd struktury). Nie czytaj ponownie niezmienionego kodu. Grupuj odczyty, edycje i testy. Wyniki poleceń ograniczaj do końcówki lub błędów.
+- Wprowadzaj minimalne zmiany: bez niezamówionego refaktoringu; interfejs, grafikę, balans i istniejące mechaniki zmieniaj tylko na polecenie.
+- Raport: zmiany, wynik testów, problemy. Przy niezależnych zadaniach rekomenduj nową sesję; przy dużych zostaw krótką notatkę techniczną.
+- Oszczędność nie może obniżać poprawności kodu, testów ani weryfikacji balansu.
 
 ## Zakazy bez zgody użytkownika
 
-- Nie publikuj niczego: ani na GitHubie, ani na PlayDrop, ani w GitHub Pages.
-- GitHub jest docelowym źródłem kodu. Wysyłaj zmiany wyłącznie na wyraźne polecenie. Wysłanie do gałęzi `main` może uruchomić publikację w GitHub Pages.
-- PlayDrop aktualizuj wyłącznie wtedy, gdy użytkownik wprost zleci publikację na PlayDrop. Ogólna prośba o publikację albo wdrożenie na GitHubie nie jest na to zgodą. Zachowaj istniejącą grę 80949 i jej adres https://www.playdrop.ai/@grzyb92ek/iron-fury-autobattler. Zgłoś problem, jeśli zleconej publikacji nie da się wykonać.
-- Nie konfiguruj ani nie używaj płatnego API (w tym `OPENAI_API_KEY`) bez zgody użytkownika. Dotyczy to każdego agenta, Claude Code i Codex, bez względu na to, który z nich pracuje.
-- Nie dodawaj sekretów, tokenów ani danych prywatnych do publicznego repozytorium.
+- Nic nie publikuj (GitHub, PlayDrop, GitHub Pages). Na GitHub wysyłaj tylko na wyraźne polecenie; push do `main` może uruchomić GitHub Pages.
+- PlayDrop aktualizuj tylko na wprost zlecenie publikacji na PlayDrop (zgoda na GitHub jej nie obejmuje). Zachowaj grę 80949 i adres https://www.playdrop.ai/@grzyb92ek/iron-fury-autobattler. Jeśli publikacja się nie da, zgłoś to.
+- Nie konfiguruj ani nie używaj płatnego API (w tym `OPENAI_API_KEY`).
+- Nie dodawaj sekretów, tokenów ani danych prywatnych do publicznego repo.
 
 ## Asset Studio
 
-- Lokalne przetwarzanie grafik (import, obróbka, przypisania, animacje) wykonuj w istniejącym Asset Studio, zamiast pisać nowe narzędzia lub skrypty.
-- Asset Studio jest wdrożone i opisane w [GAME_DESIGN.md](GAME_DESIGN.md). Skanuje `assets/`, pokazuje miniatury, parametry i przypisania oraz importuje i przetwarza grafiki lokalnie.
-- Przypisania zapisuj w dotychczasowych katalogach, a profile importu, metadane i animacje trzymaj w `data/assets.js`. Logika grafik jest w `js/asset-rules.js`, a odtwarzacz animacji w `js/sprite-animation.js`.
-- Animacje przygotowuj zgodnie z [ART_STYLE.md](ART_STYLE.md): przezroczysty arkusz PNG z równymi klatkami, czytany od lewej do prawej. Obróbka zapisuje osobną kopię obrazu, a grafika statyczna pozostaje zastępczą.
+Grafiki przetwarzaj w Asset Studio, bez nowych narzędzi i skryptów (opis: [GAME_DESIGN.md](GAME_DESIGN.md), [tools/game-designer/README.md](tools/game-designer/README.md)). Profile importu, metadane i animacje: `data/assets.js`; logika: `js/asset-rules.js`, `js/sprite-animation.js`. Przypisania zapisuj w dotychczasowych katalogach. Animacje wg [ART_STYLE.md](ART_STYLE.md): przezroczysty arkusz PNG, równe klatki od lewej do prawej; obróbka zapisuje osobną kopię, grafika statyczna zostaje zastępcza.
 
-## Modułowość mechanik
+## Mechaniki, moduły i testy
 
-- Każda nowa uniwersalna statystyka bojowa powinna być domyślnie dostępna dla przedmiotów, klas postaci i przeciwników oraz obsługiwana przez Game Designer Studio.
-- Wszystkie przyszłe efekty specjalne podłączaj do wspólnego systemu zdarzeń i udostępniaj w Game Designer Studio dla wszystkich kompatybilnych elementów gry.
-- Gra i [Simulation Studio](tools/simulation-studio/README.md) współdzielą sekwencję walki i rozliczenie efektów. Po zmianie mechaniki uruchom istniejące testy gry oraz `node tools/simulation-studio/test.cjs`. Ranking i renderowanie obsługuje interfejs gry. Symulacje bez panelu uruchamiaj przez CLI opisane w sekcji „Dla agentów AI” README Simulation Studio.
-- Efekty i modyfikatory zaawansowane współdzielą mechaniki, schemat walidacji i formularz Studio. Definicje modyfikatorów zapisuj niezależnie w `data/modifiers.js`, z własnymi parametrami, licznikami i powiązaniem z elementem gry.
-- Definicje podklas, kół i punktów umiejętności zapisuj w `data/skills.js`. Gra i Studio współdzielą reguły i renderer z `js/skill-rules.js` oraz `js/skill-wheel.js`. Moduły podklas i odblokowywania umiejętności to `js/subclasses.js` i `js/skills.js`.
-- Połączenia koła definiują wymagania węzłów. Nowe statystyki, efekty podklas i umiejętności podłączaj do wspólnych rejestrów, walidacji Studio i panelu efektów postaci.
-- Używaj lekkiego HTML, CSS i JavaScript bez zbędnych bibliotek. Projekt ma działać na telefonach i komputerach.
-- Docelowy podział plików: index.html, style.css, js/items.js, js/enemies.js, js/classes.js, js/combat.js, js/shop.js, js/progression.js, js/ranking.js, js/game.js. Unikaj zbędnego rozdrobnienia i zależności cyklicznych.
-- Wersja bazowa do migracji: PlayDrop 1.0.16. Nie nazywaj migracji ukończoną, dopóki pełny kod gry nie trafi do repozytorium i nie zostanie sprawdzony.
+- Nowa uniwersalna statystyka bojowa jest domyślnie dostępna dla przedmiotów, klas postaci i przeciwników oraz obsługiwana w Studio. Efekty specjalne podłączaj do wspólnego systemu zdarzeń i udostępniaj w Studio. Efekty i modyfikatory współdzielą mechanikę, walidację i formularz (`data/modifiers.js`, edycja przez GDS CLI).
+- Podklasy, koła i punkty umiejętności: `data/skills.js` (GDS CLI); wspólne reguły i renderer w `js/skill-rules.js`, `js/skill-wheel.js`; moduły `js/subclasses.js`, `js/skills.js`. Nowe statystyki, efekty podklas i umiejętności podłączaj do wspólnych rejestrów, walidacji Studio i panelu efektów postaci.
+- Gra i [Simulation Studio](tools/simulation-studio/README.md) współdzielą sekwencję walki i rozliczenie efektów. Po zmianie mechaniki uruchom `tests/` oraz `node tools/simulation-studio/test.cjs`; dla handlu, ekwipunku, rozwoju i przejść między rundami także `test-campaign.cjs`, dla rozliczenia złota `test-economy.cjs` (wszystkie w `tools/simulation-studio/`). Symulacje bez panelu: sekcja „Dla agentów AI” w README Simulation Studio. Pełny wykaz testów: [README.md](README.md).
+- Lekki HTML/CSS/JS bez zbędnych bibliotek, działanie na telefonach i komputerach. Struktura plików: [GAME_DESIGN.md](GAME_DESIGN.md). Unikaj rozdrobnienia i zależności cyklicznych; kolejność skryptów w `index.html` zmieniaj po sprawdzeniu zależności.
 
 ## Dokumentacja
 
-- Zmiany handlu, ekwipunku, rozwoju lub przejścia między rundami sprawdzaj także poleceniem `node tools/simulation-studio/test-campaign.cjs`. Autonomiczny gracz wykonuje akcje przez wspólne funkcje gry.
-
-- Po każdej istotnej zmianie mechaniki zaktualizuj w tym samym zadaniu [GAME_DESIGN.md](GAME_DESIGN.md) i wpis w [CHANGELOG.md](CHANGELOG.md). W regułach podawaj aktualne wartości i wskazuj plik, w którym są konfigurowane.
-- Aktualizuj [ROADMAP.md](ROADMAP.md), gdy zmieni się status planu lub funkcja wejdzie do gry. [ART_STYLE.md](ART_STYLE.md) i [LORE.md](LORE.md) aktualizuj przy zmianach grafiki i ustalonych elementów świata.
-- Opisuj wdrożone funkcje na podstawie kodu i danych. Plany oznaczaj osobno. Zachowuj zwięzłość.
-- Opisy mechanik dla graczy pisz krótko i naturalnie po polsku, z użyciem wspólnego generatora i aktualnych wartości. Pomijaj identyfikatory, nazwy pól i żargon techniczny.
+- Po istotnej zmianie mechaniki zaktualizuj w tym samym zadaniu [GAME_DESIGN.md](GAME_DESIGN.md) i [CHANGELOG.md](CHANGELOG.md): aktualne wartości, plik konfiguracji, bez zbędnych liczebności katalogów. [ROADMAP.md](ROADMAP.md) aktualizuj przy zmianie statusu planu; ART_STYLE.md i LORE.md przy zmianach grafiki i świata.
+- Opisuj wdrożone funkcje na podstawie kodu i danych, plany osobno, zwięźle. Opisy dla graczy: krótko, naturalnie po polsku, wspólnym generatorem, bez identyfikatorów i żargonu.
 
 ## Wersjonowanie i ranking
 
-- Zachowuj numer wersji przy drobnych zmianach. Zwiększaj go przy uzgodnionym wydaniu lub na polecenie użytkownika.
-- Gra ma wyłącznie ranking globalny Supabase TOP 100. Nie dodawaj rankingu lokalnego. Punktacja: 100 pkt za wygraną walkę, 50 za awans, 25 za aktualnie wyposażony przedmiot niepospolity lub rzadki; broń dwuręczną licz raz. W localStorage zapisuj tylko pseudonim i kolejkę niewysłanych wyników.
+- Numer wersji zmieniaj tylko przy uzgodnionym wydaniu lub na polecenie.
+- Tylko ranking globalny Supabase TOP 100, bez lokalnego. Punkty: 100 za wygraną walkę, 50 za awans, 25 za wyposażony przedmiot niepospolity lub rzadki (broń dwuręczna raz).
+- localStorage: tylko pseudonim, kolejka niewysłanych wyników i jeden automatyczny zapis rozgrywki (`js/save.js`: bez slotów, z blokadą innych wersji). Po zmianie `fresh()` w `js/state.js` zaktualizuj walidację w `js/save.js`; przy zmianie niezgodnej z zapisami podnieś `saveSchema`.

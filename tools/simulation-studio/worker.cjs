@@ -18,7 +18,7 @@ parentPort.on("message", ({start,end,traceIndex,strategy,seedBase=config.seed,de
       const seed=(seedBase+index-1)>>>0;
       const meter=campaignTelemetry(total,index,seed,{detail,trace:traceIndex===index});
       meter.finish(engine.runCampaign(build,seed,reusable??player(strategy),{observe:meter.observe,trace:meter.trace,stop:stopped,
-        onRare:meter.onRare,onPlan:meter.onPlan}));
+        onRare:meter.onRare,onPlan:meter.onPlan,onOpening:meter.onOpening}));
     }
     parentPort.postMessage(total);
     return;

@@ -10,7 +10,7 @@ function playSprite(element,sheet,src,{done}={}){
   canvas.className="asset-sprite";
   canvas.setAttribute("aria-hidden","true");
   const context=canvas.getContext("2d");
-  if(!context)return;
+  if(!context){done?.();return}
   let timer;
   const stop=()=>{
     clearTimeout(timer);

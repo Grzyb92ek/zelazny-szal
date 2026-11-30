@@ -15,17 +15,27 @@ const metrics = {attempts:"Próby ataku",skipped:"Pominięte ataki",hits:"Trafie
   bonus:"Dodatkowe ataki wbudowane",extra:"Dodatkowe ataki z efektów",counters:"Kontrataki po otrzymaniu obrażeń",stuns:"Otrzymane ogłuszenia",
   armorIgnored:"Ataki ignorujące pancerz",damage:"Obrażenia zadane",prevented:"Obrażenia zatrzymane przez pancerz celu",
   recovered:"Obrażenia odzyskane dzięki przebiciu",effectiveArmor:"Suma efektywnego pancerza celu na trafienie",
-  penetration:"Suma punktów przebicia na trafienie",healing:"Przywrócone HP",reflected:"Odbite obrażenia"};
+  penetration:"Suma punktów przebicia na trafienie",healing:"Efektywne leczenie (HP)",reflected:"Odbite obrażenia"};
 const rewards = {reward:"Złoto",purse:"Złoto z sakiewki (przed mnożnikiem)",exp:"EXP",maxHpGain:"Trwały przyrost maks. HP",
-  levelGain:"Zdobyte poziomy",skillPoints:"Zdobyte punkty umiejętności",permanentLayers:"Trwałe warstwy statystyk"};
+  levelGain:"Zdobyte poziomy",skillPoints:"Zdobyte punkty umiejętności",generalPoints:"Punkty ogólne z nagrody przeciwnika",subclassPoints:"Punkty podklasy z nagrody przeciwnika",permanentLayers:"Trwałe warstwy statystyk"};
+function economyLines(e) {
+  const s = e.steal, per = (value,unit="") => value == null ? "—" : n(value)+unit;
+  return [
+    `- Złoto początkowe: łącznie ${n(e.goldStart.total)}, średnio ${per(e.goldStart.mean)} na walkę. Złoto końcowe: łącznie ${n(e.goldEnd.total)}, średnio ${per(e.goldEnd.mean)}. Bilans ${n(e.net)} (średnio ${per(e.meanNet)}).`,
+    `- Przychody ${n(e.gains.total)}: nagrody ${n(e.gains.rewards)}, inne ${n(e.gains.other)}.`,
+    `- Straty ${n(e.losses.total)}: kradzieże ${n(e.losses.stolen)}, inne ${n(e.losses.other)}.`,
+    `- Kradzież złota: próby ${n(s.attempts)}, udane ${n(s.successes)} (${s.successRate == null ? "—" : n(100*s.successRate)+"%"}), w tym puste (bez złota do zabrania) ${n(s.empty)}.`,
+    `- Skradzione złoto ${n(s.stolen)}: średnio ${per(s.meanStolenPerEncounter)} na spotkanie z przeciwnikiem, ${per(s.meanStolenPerSuccess)} na udaną kradzież. Próby na spotkanie ${per(s.meanAttemptsPerEncounter)}.`
+  ].join("\n");
+}
 const stats = {hp:"HP",dmg:"Obrażenia",armor:"Pancerz",speed:"Szybkość",crit:"Szansa krytyka",critD:"Obrażenia krytyczne",regen:"Regeneracja",
   goldBonus:"Bonus złota",armorPenetration:"Przebicie",healOnHit:"Leczenie przy trafieniu",damageReflect:"Odbicie",critFloor:"Minimum krytyka",
-  damageReduction:"Redukcja obrażeń",attackDamageBonus:"Premia obrażeń",blockChance:"Szansa na blok",blockPower:"Siła bloku"};
-const changeNames = {hp:"Δ HP",maxHp:"Δ maks. HP",gold:"Δ złoto",attackMultiplier:"Δ mnożnik ataku",hitMultiplier:"Δ mnożnik trafienia",
+  damageReduction:"Redukcja obrażeń",attackDamageBonus:"Premia obrażeń",blockChance:"Szansa na blok",blockPower:"Siła bloku",dodgeChance:"Szansa na unik",damageTaken:"Otrzymywane obrażenia"};
+const changeNames = {hp:"Δ HP",effectiveHealing:"Efektywne leczenie (HP)",maxHp:"Δ maks. HP",gold:"Δ złoto",attackMultiplier:"Δ mnożnik ataku",hitMultiplier:"Δ mnożnik trafienia",damageBonus:"Δ premia obrażeń (%)",
   hitHeal:"Δ leczenie na trafienie",reflectAmount:"Δ wartość odbicia",reflectMultiplier:"Δ mnożnik odbicia",rewardMultiplier:"Δ mnożnik nagrody"};
 const layerNames = {added:"dodano",stacked:"skumulowano",expired:"wygasło",replaced:"zastąpiono",onCrit:"usunięto po krytyku",
   onHit:"usunięto po trafieniu",consumed:"wykorzystano premię",
-  afterAttackRoll:"usunięto po rzucie",conditionEnded:"koniec warunku",battleEnded:"koniec walki"};
+  afterAttackRoll:"usunięto po rzucie",conditionEnded:"koniec warunku",battleEnded:"koniec walki",read:"suma premii z odczytów bojowych"};
 const names = {player:"Gracz",enemy:"Przeciwnik"};
 function changeName(key) {
   const [,stat,reason] = key.split(":");
@@ -70,14 +80,15 @@ function markdown(report) {
   const {results:r,performance:p,meta:{config}} = report;
   const totals = [...Object.entries(r.outcomes).map(([key,value]) => `${outcomes[key]} ${n(value)}`),`Nierozstrzygnięte ${n(r.unresolved)}`,`Nieuruchomione ${n(r.unstarted)}`];
   const duration = r.length;
-  const effects = r.effects.map(({name,id,source,origin,side,activations,executed,uses,changes}) => [names[side],origin??source,name??id,n(activations),n(executed),
+  const effects = r.effects.map(({name,id,source,origin,side,activations,fightsWithActivation,eligibleEvents,attacksWithStacks,stacksOnAttacks,executed,uses,changes}) => [
+    names[side],origin??source,name??id,n(activations),n(fightsWithActivation),n(eligibleEvents),n(executed),n(attacksWithStacks),n(stacksOnAttacks),
     Object.entries(uses).map(([key,value]) => `${layerNames[key] ?? key} ${n(value)}`).join(", ") || "—",
     Object.entries(changes).map(([key,value]) => `${changeName(key)} ${n(value)}`).join(", ") || "—"]);
   const anomalies = Object.entries(r.anomalies).map(([key,{count,samples}]) => `- ${anomalyNames[key] ?? key} ${n(count)}. Seedy ${samples.map(({seed,index,message}) => `\`${seed}\` (#${index}${message?`, ${message}`:""})`).join(", ")}.`);
   const hp = r.hp.player ? rows([["Pozostałe HP","Średnia","Minimum","Maksimum"],Array(4).fill("---"),
     ...Object.entries(r.hp).map(([side,row]) => [names[side],n(row.mean),n(row.min),n(row.max)])]) : "Brak pomiaru końcowego HP.";
   return `# Simulation Studio – raport walk\n\n${intro}\n- Zlecone walki ${n(config.count)}. Workery ${n(config.workers)}.\n\n## Wyniki pomiaru\n\n- ${totals.join(" · ")}.\n- Wygrane ${r.winRate == null ? "—" : `${n(r.winRate)}%`} z walk doprowadzonych do końca (jednoczesna śmierć jest w mianowniku).\n- Tury: średnia ${n(duration.mean)}, mediana ${n(duration.median)}, P05 ${n(duration.p05)}, P90 ${n(duration.p90)}, P95 ${n(duration.p95)}, P99 ${n(duration.p99)}.\n\n${hp}\n\n${rows([["Zdarzenia bojowe","Gracz","Przeciwnik"],["---","---","---"],
-    ...Object.entries(metrics).map(([key,label]) => [label,n(r.combat.player[key]),n(r.combat.enemy[key])])])}\n\n### Efekty i źródła\n\n${effects.length ? rows([["Strona","Źródło","Efekt","Aktywacje","Wykonane próby ataku","Warstwy i warunki","Zmierzony wkład"],Array(7).fill("---"),...effects]) : "Brak aktywacji zapisanych w tej serii."}\n\n### Nagrody i trwałe efekty\n\n${Object.entries(rewards).map(([key,label]) => `- ${label} ${n(r.rewards[key])}.`).join("\n")}\n\n## Anomalie\n\n${anomalies.join("\n") || "- Brak anomalii zaobserwowanych w tej serii."}${report.failure?`\n- Błąd puli: ${report.failure}`:""}\n- ${parityText(report.parity)}\n${r.trace?`- Szczegółowy ślad walki #${r.trace.index}, seed \`${r.trace.seed}\`; pominięte wpisy ${n(r.trace.omitted)}.\n`:""}\n## Wydajność\n\n- Obliczenia i agregacja ${n(p.seconds)} s. Z uruchomieniem puli ${n(p.wallSeconds)} s.\n- ${n(p.fightsPerSecond)} walk/s i ${n(p.attacksPerSecond)} ataków/s. Rozliczono ${n(r.attacks)} ataków i ${n(r.events)} zdarzeń budżetu.\n- RSS procesu ${ram(p.peakRssBytes)} w szczycie, ${ram(p.startRssBytes)} na początku pomiaru.\n\nDługość, końcowe HP i nagrody obejmują walki doprowadzone do końca. Zdarzenia bojowe obejmują też częściowe przebiegi z limitów i zatrzymania. Wkład efektów pokazuje bezpośrednie zmiany HP, parametrów i warstw. Wpływ pancerza i przebicia obliczono dla tego samego trafienia z uwzględnieniem limitu HP celu.\n`;
+    ...Object.entries(metrics).map(([key,label]) => [label,n(r.combat.player[key]),n(r.combat.enemy[key])])])}\n\n### Efekty i źródła\n\n${effects.length ? rows([["Strona","Źródło","Efekt","Aktywacje","Walki z aktywacją","Zdarzenia kwalifikujące","Wykonane próby ataku","Ataki z kumulacjami","Suma kumulacji na atakach","Warstwy i warunki","Zmierzony wkład"],Array(11).fill("---"),...effects]) : "Brak aktywacji zapisanych w tej serii."}\n\n### Nagrody i trwałe efekty\n\n${Object.entries(rewards).map(([key,label]) => `- ${label} ${n(r.rewards[key])}.`).join("\n")}\n\n### Rozliczenie złota\n\n${r.economy ? economyLines(r.economy) : "Brak danych o złocie."}\n\n## Anomalie\n\n${anomalies.join("\n") || "- Brak anomalii zaobserwowanych w tej serii."}${report.failure?`\n- Błąd puli: ${report.failure}`:""}\n- ${parityText(report.parity)}\n${r.trace?`- Szczegółowy ślad walki #${r.trace.index}, seed \`${r.trace.seed}\`; pominięte wpisy ${n(r.trace.omitted)}.\n`:""}\n## Wydajność\n\n- Obliczenia i agregacja ${n(p.seconds)} s. Z uruchomieniem puli ${n(p.wallSeconds)} s.\n- ${n(p.fightsPerSecond)} walk/s i ${n(p.attacksPerSecond)} ataków/s. Rozliczono ${n(r.attacks)} ataków i ${n(r.events)} zdarzeń budżetu.\n- RSS procesu ${ram(p.peakRssBytes)} w szczycie, ${ram(p.startRssBytes)} na początku pomiaru.\n\nDługość, końcowe HP i nagrody obejmują walki doprowadzone do końca. Zdarzenia bojowe obejmują też częściowe przebiegi z limitów i zatrzymania. Wkład efektów pokazuje bezpośrednie zmiany HP, parametrów i warstw. Wpływ pancerza i przebicia obliczono dla tego samego trafienia z uwzględnieniem limitu HP celu.\n`;
 }
 
 function csv(report) {
@@ -113,11 +124,21 @@ function csv(report) {
     for(const [side,data] of Object.entries(r.hp)) if(data) put("Końcowe HP",data,names[side]);
     for(const row of r.effects) {
       const source = `${names[row.side]} / ${row.origin ?? row.source} / ${row.name ?? row.id}`;
-      put("Efekty",{Aktywacje:row.activations,"Wykonane próby ataku":row.executed},source);
+      put("Efekty",{Aktywacje:row.activations,"Walki z aktywacją":row.fightsWithActivation,"Zdarzenia kwalifikujące":row.eligibleEvents,
+        "Wykonane próby ataku":row.executed,"Ataki z kumulacjami":row.attacksWithStacks,"Suma kumulacji na atakach":row.stacksOnAttacks},source);
       put("Warstwy",row.uses,source,layerNames);
       for(const [key,value] of Object.entries(row.changes)) lines.push(["Wkład efektu",changeName(key),source,value]);
     }
     put("Nagrody",r.rewards,"",rewards);
+    if(r.economy) {
+      const e = r.economy;
+      put("Złoto",{walki:e.fights,"początkowe łącznie":e.goldStart.total,"początkowe średnio":e.goldStart.mean,"końcowe łącznie":e.goldEnd.total,
+        "końcowe średnio":e.goldEnd.mean,bilans:e.net,"przychody":e.gains.total,"przychody z nagród":e.gains.rewards,"przychody inne":e.gains.other,
+        "straty":e.losses.total,"straty z kradzieży":e.losses.stolen,"straty inne":e.losses.other});
+      put("Kradzież złota",{"próby":e.steal.attempts,"udane":e.steal.successes,"puste":e.steal.empty,"skuteczność":e.steal.successRate,
+        "skradzione złoto":e.steal.stolen,"średnio na spotkanie":e.steal.meanStolenPerEncounter,"średnio na udaną":e.steal.meanStolenPerSuccess,
+        "próby na spotkanie":e.steal.meanAttemptsPerEncounter});
+    }
     for(const [key,row] of Object.entries(r.anomalies)) {
       lines.push(["Anomalie",anomalyNames[key] ?? key,"",row.count]);
       for(const {index,seed} of row.samples) lines.push(["Seed anomalii",anomalyNames[key] ?? key,index,seed]);
@@ -128,7 +149,7 @@ function csv(report) {
 }
 
 function exportReport(report,format) {
-  if(["campaign","evolution"].includes(report.kind))return campaignExport(report,format);
+  if(["campaign","evolution"].includes(report.kind))return require("./campaign-report.cjs").campaignExport(report,format);
   if(format === "json") return JSON.stringify({...report,slownik:{statuses,outcomes,metrics,rewards,stats,changeNames,layerNames}},null,2)+"\n";
   if(format === "csv") return csv(report);
   if(format === "trace") return report.results?.trace ? JSON.stringify(report.results.trace,null,2)+"\n" : null;
@@ -136,5 +157,4 @@ function exportReport(report,format) {
   return null;
 }
 
-module.exports = {exportReport};
-const {campaignExport} = require("./campaign-report.cjs");
+module.exports = {exportReport,changeName};

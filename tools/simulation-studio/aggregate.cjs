@@ -1,7 +1,9 @@
 const sides = ["player","enemy"];
 const amountFields = new Set(["damage","prevented","recovered","effectiveArmor","penetration","healing","reflected","blockPrevented"]);
 const metricKeys = ["attempts","skipped","hits","crits","dodges","blockAttempts","blocks","bonus","extra","counters","stuns","armorIgnored",...amountFields];
-const moneyKeys = ["reward","purse","exp","maxHpGain","levelGain","skillPoints","permanentLayers"];
+const moneyKeys = ["reward","purse","exp","maxHpGain","levelGain","skillPoints","generalPoints","subclassPoints","permanentLayers"];
+// Rozliczenie złota na poziomie walki. Pola są kwotami (w setnych) lub licznikami i sumują się liniowo między workerami.
+const economyKeys = ["fights","goldStart","goldEnd","rewardGold","stolenGold","otherGold","stealAttempts","stealSuccesses","stealEmpty","stolenFights"];
 const baseMetrics = () => Object.fromEntries(metricKeys.map(key => [key,0]));
 const outcomes = ["win","loss","doubleDeath","turnLimit","eventLimit","engineError","invalidStat","stopped"];
 const complete = new Set(outcomes.slice(0,3));
@@ -30,7 +32,7 @@ function summary() {
   return {done:0, events:0, outcomes:Object.fromEntries(outcomes.map(key => [key,0])), turns:new Map(),
     hp:{player:{sum:0,min:Infinity,max:-Infinity},enemy:{sum:0,min:Infinity,max:-Infinity}},
     sides:{player:baseMetrics(),enemy:baseMetrics()}, effects:new Map(), rewards:Object.fromEntries(moneyKeys.map(key => [key,0])),
-    anomalies:new Map(), trace:null};
+    economy:Object.fromEntries(economyKeys.map(key => [key,0])), anomalies:new Map(), trace:null};
 }
 
 function telemetry(trace) {
@@ -38,8 +40,10 @@ function telemetry(trace) {
   const effects = new Map(), guards = new Map(), log = trace ? [] : null;
   let omitted = 0;
   function effect(data) {
-    const {id,side,source,origin} = data;
-    return group(effects,JSON.stringify([side,source,id]),() => ({id,side,source,origin, activations:0, executed:0, uses:{}, changes:{}}));
+    const {id,side,source,origin,name,action,trigger} = data;
+    return group(effects,JSON.stringify([side,source,id]),() => ({id,side,source,origin,name,action,trigger,
+      activations:0, fightsWithActivation:0, eligibleEvents:0, attacksWithStacks:0, stacksOnAttacks:0,
+      executed:0, uses:{}, changes:{}}));
   }
   function observe(type,data) {
     if(log) {
@@ -66,15 +70,23 @@ function telemetry(trace) {
     else if(type === "skip") stats.skipped++;
     else if(type === "heal") increment(stats,"healing",cents(data.amount));
     else if(type === "reflect") increment(stats,"reflected",cents(data.amount));
-    else if(type === "effect") {
+    else if(type === "effectEligible") effect(data).eligibleEvents++;
+    else if(type === "attackStacks") {
       const row = effect(data);
-      row.name = data.name;
-      row.action = data.action;
-      row.trigger = data.trigger;
-      row.activations++;
-      if(data.action === "skipAttack") sides[data.target].stuns++;
-      for(const [key,value] of Object.entries(data.changes ?? {})) if(value) increment(row.changes,key,cents(value));
-      if(data.stat) increment(row.changes,`stat:${data.stat}`,cents(data.value));
+      row.attacksWithStacks++;
+      row.stacksOnAttacks += data.stacks;
+    } else if(type === "effect" || type === "effectContribution") {
+      const row = effect(data);
+      if(type === "effect"){
+        row.name = data.name;
+        row.action = data.action;
+        row.trigger = data.trigger;
+        row.activations++;
+        row.fightsWithActivation = 1;
+        if(data.action === "skipAttack") sides[data.target].stuns++;
+        if(data.stat && data.value !== undefined) increment(row.changes,`stat:${data.stat}`,cents(data.value));
+      }
+      for(const [key,value] of Object.entries(data.changes ?? {})) if(value !== 0) increment(row.changes,key,cents(value));
     } else if(type === "layer") {
       const row = effect(data);
       increment(row.uses,data.reason);
@@ -86,12 +98,12 @@ function telemetry(trace) {
 }
 
 function mergeEffect(map,key,data) {
-  const row = group(map,key,() => ({...data,activations:0,executed:0,uses:{},changes:{}}));
+  const counters = ["activations","fightsWithActivation","eligibleEvents","attacksWithStacks","stacksOnAttacks","executed"];
+  const row = group(map,key,() => ({...data,...Object.fromEntries(counters.map(field=>[field,0])),uses:{},changes:{}}));
   row.name ??= data.name;
   row.action ??= data.action;
   row.trigger ??= data.trigger;
-  row.activations += data.activations;
-  row.executed += data.executed;
+  for(const field of counters)row[field] += data[field];
   for(const field of ["uses","changes"]) for(const [name,value] of Object.entries(data[field])) increment(row[field],name,value);
 }
 
@@ -99,6 +111,24 @@ function anomaly(map,key,count,samples) {
   const row = group(map,key,() => ({count:0,samples:[]}));
   row.count += count;
   row.samples = row.samples.concat(samples).sort((a,b) => a.index-b.index).slice(0,maxSamples);
+}
+
+// Księguje złoto jednej walki. Nagroda i kradzież pochodzą z raportu walki, a „inne” to reszta
+// zmiany stanu złota (np. efekty), więc suma pozycji zawsze zgadza się ze stanem początkowym i końcowym.
+function ledger(economy,fight) {
+  const {report} = fight;
+  if(!Number.isFinite(fight.goldStart) || !Number.isFinite(fight.goldEnd)) return;
+  const reward = cents(report.reward ?? 0), stolen = cents(report.stolen ?? 0);
+  increment(economy,"fights");
+  increment(economy,"goldStart",cents(fight.goldStart));
+  increment(economy,"goldEnd",cents(fight.goldEnd));
+  increment(economy,"rewardGold",reward);
+  increment(economy,"stolenGold",stolen);
+  increment(economy,"otherGold",cents(fight.goldEnd)-cents(fight.goldStart)-reward+stolen);
+  increment(economy,"stealAttempts",report.stealAttempts ?? 0);
+  increment(economy,"stealSuccesses",report.stealSuccesses ?? 0);
+  if((report.stealSuccesses ?? 0) > 0 && !stolen) increment(economy,"stealEmpty",report.stealSuccesses);
+  if(stolen) increment(economy,"stolenFights");
 }
 
 function record(total,fight,metrics,index,seed) {
@@ -121,6 +151,7 @@ function record(total,fight,metrics,index,seed) {
       row.max = Math.max(row.max,hp);
     }
     for(const key of moneyKeys) increment(total.rewards,key,cents(report[key] ?? fight[key]));
+    ledger(total.economy,fight);
   } else if(outcome !== "stopped") anomaly(total.anomalies,outcome,1,[{index,seed,message:fight.message}]);
   for(const [kind,count] of metrics.guards) anomaly(total.anomalies,`guard:${kind}`,count,[{index,seed}]);
   if(metrics.log) total.trace = {index,seed,outcome,events:metrics.log,omitted:metrics.omitted,state:fight.state,message:fight.message};
@@ -138,6 +169,7 @@ function merge(target, part) {
     for(const key of metricKeys) increment(target.sides[side],key,part.sides[side][key]);
   }
   for(const key of moneyKeys) increment(target.rewards,key,part.rewards[key]);
+  for(const key of economyKeys) increment(target.economy,key,part.economy[key]);
   for(const [key,data] of part.effects) mergeEffect(target.effects,key,data);
   for(const [key,{count,samples}] of part.anomalies) anomaly(target.anomalies,key,count,samples);
   target.trace ??= part.trace;
@@ -146,6 +178,19 @@ function merge(target, part) {
 function outcomesResolved(total) {return [...complete].reduce((sum,key) => sum+total.outcomes[key],0)}
 function resolvedAttacks(total) {return sides.reduce((sum,side) => sum+total.sides[side].attempts-total.sides[side].skipped,0)}
 const human = value => Number(value)/100;
+
+function economyResult(total) {
+  const e = total.economy, fights = Number(e.fights), per = value => fights ? human(value)/fights : null;
+  const gains = human(e.rewardGold) + Math.max(0,human(e.otherGold)), losses = human(e.stolenGold) + Math.max(0,-human(e.otherGold));
+  return {fights, goldStart:{total:human(e.goldStart),mean:per(e.goldStart)}, goldEnd:{total:human(e.goldEnd),mean:per(e.goldEnd)},
+    gains:{total:gains,rewards:human(e.rewardGold),other:Math.max(0,human(e.otherGold))},
+    losses:{total:losses,stolen:human(e.stolenGold),other:Math.max(0,-human(e.otherGold))},
+    net:human(e.goldEnd)-human(e.goldStart), meanNet:per(e.goldEnd-e.goldStart),
+    steal:{attempts:Number(e.stealAttempts), successes:Number(e.stealSuccesses), empty:Number(e.stealEmpty), fightsWithTheft:Number(e.stolenFights),
+      successRate:Number(e.stealAttempts) ? Number(e.stealSuccesses)/Number(e.stealAttempts) : null,
+      stolen:human(e.stolenGold), meanStolenPerEncounter:per(e.stolenGold), meanAttemptsPerEncounter:fights ? Number(e.stealAttempts)/fights : null,
+      meanStolenPerSuccess:Number(e.stealSuccesses) ? human(e.stolenGold)/Number(e.stealSuccesses) : null}};
+}
 
 function result(total, count) {
   const resolved = outcomesResolved(total);
@@ -166,7 +211,7 @@ function result(total, count) {
     effects:[...total.effects.entries()].sort(([a],[b]) => a.localeCompare(b)).map(([,row]) => ({...row,
       uses:Object.fromEntries(Object.entries(row.uses).sort()),
       changes:Object.fromEntries(Object.entries(row.changes).sort().map(([key,value]) => [key,human(value)]))})),
-    rewards:Object.fromEntries(moneyKeys.map(key => [key,human(total.rewards[key])])), events:total.events, attacks:resolvedAttacks(total),
+    rewards:Object.fromEntries(moneyKeys.map(key => [key,human(total.rewards[key])])), economy:economyResult(total), events:total.events, attacks:resolvedAttacks(total),
     anomalies:Object.fromEntries([...total.anomalies.entries()].sort()), trace:total.trace
   };
 }

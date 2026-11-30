@@ -1,4 +1,4 @@
-<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Żelazny Szał</title><link rel="stylesheet" href="style.css?v=1.7.1&amp;rev=blok2"><link rel="stylesheet" href="skill-wheel.css?v=1.7.1&amp;rev=blok2"></head><body>
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Żelazny Szał</title><link rel="stylesheet" href="style.css?v=1.8.0&amp;rev=r1"><link rel="stylesheet" href="skill-wheel.css?v=1.8.0&amp;rev=r1"></head><body>
 <div id="startScreen" class="start-screen">
   <div class="start-bg" aria-hidden="true">
     <div class="start-layer start-image"></div>
@@ -10,13 +10,16 @@
   <div id="startMenu" class="start-menu">
     <h1 class="start-title">Żelazny Szał</h1>
     <p class="start-subtitle" id="startVersion"></p>
-    <button type="button" class="btn start-btn" id="startPlay">Rozpocznij grę</button>
+    <button type="button" class="btn start-btn" id="startContinue" hidden>Kontynuuj grę</button>
+    <button type="button" class="btn start-btn" id="startPlay">Rozpocznij nową grę</button>
     <button type="button" class="btn start-btn start-btn--secondary" id="startGlobalRanking">Ranking globalny</button>
+    <p class="small start-save-note" id="startSaveNote" role="status" hidden></p>
   </div>
 </div>
 <header class="game-header">
-  <div class="game-brand"><h1 id="gameTitle">ŻELAZNY SZAŁ</h1><span class="game-version" id="gameVersion" data-version="1.7.1">Wersja 1.7.1</span></div>
+  <div class="game-brand"><h1 id="gameTitle">ŻELAZNY SZAŁ</h1><span class="game-version" id="gameVersion" data-version="1.8.0">Wersja 1.8.0</span></div>
   <span class="game-crest" aria-hidden="true"></span>
+  <button type="button" class="btn game-menu-button" id="gameMenuButton" aria-haspopup="dialog" hidden>Menu</button>
   <dl id="gameHud" class="game-hud hidden">
     <div><dt>Runda</dt><dd id="round"></dd></div>
     <div><dt>Złoto</dt><dd id="hudGold" class="gold"></dd></div>
@@ -110,7 +113,7 @@
 </div>
 <p class="small">100 pkt / wygrana · 50 pkt / awans · 25 pkt / wyposażony niepospolity lub rzadki przedmiot</p>
 <button class="btn wide" id="closeRanking">Wróć</button>
-</div></div><div id="classSelect" class="hidden"><div class="overlay-box"><h1>Wybierz postać</h1><div class="small">Dostępne klasy</div><label id="classPicker" hidden>Klasa <select id="classChoice"></select></label><div class="class-card" id="classCard" role="button" tabindex="0"><div id="classChoiceArt" class="pixel-portrait barbarian-portrait" aria-hidden="true"></div><div><div class="class-name" id="classChoiceName">Barbarzyńca</div><div class="small" id="classDescription">Mocny wojownik walczący wręcz. Wysokie obrażenia i prosty styl gry.</div></div></div><button class="btn btn-main wide" id="startGame">Wybierz barbarzyńcę</button><button class="btn wide" id="changeName">Zmień pseudonim</button></div></div><div id="subclassSelect" class="hidden"><div class="overlay-box"><h1>Wybierz podklasę</h1><div class="small" id="subclassIntro"></div><div id="subclassChoices"></div></div></div><div id="handSelect" class="hidden"><div class="overlay-box"><h3 id="handTitle"></h3><p class="small" id="handHint"></p><div id="handChoices" class="grid"></div><button class="btn wide" id="cancelHand">Anuluj</button></div></div><div id="upgradeNotice" class="hidden" role="status"></div>
+</div></div><div id="classSelect" class="hidden"><div class="overlay-box"><h1>Wybierz postać</h1><div class="small">Dostępne klasy</div><label id="classPicker" hidden>Klasa <select id="classChoice"></select></label><div class="class-card" id="classCard" role="button" tabindex="0"><div id="classChoiceArt" class="pixel-portrait barbarian-portrait" aria-hidden="true"></div><div><div class="class-name" id="classChoiceName">Barbarzyńca</div><div class="small" id="classDescription">Mocny wojownik walczący wręcz. Wysokie obrażenia i prosty styl gry.</div></div></div><button class="btn btn-main wide" id="startGame">Wybierz barbarzyńcę</button><button class="btn wide" id="prepOpenWheel" aria-haspopup="dialog">Koło ogólne i buildy</button><button class="btn wide" id="changeName">Zmień pseudonim</button></div></div><div id="subclassSelect" class="hidden"><div class="overlay-box"><h1>Wybierz podklasę</h1><div class="small" id="subclassIntro"></div><div id="subclassChoices"></div><button class="btn wide" id="prepOpenWheelSub" aria-haspopup="dialog">Koło ogólne i buildy</button></div></div><div id="handSelect" class="hidden"><div class="overlay-box"><h3 id="handTitle"></h3><p class="small" id="handHint"></p><div id="handChoices" class="grid"></div><button class="btn wide" id="cancelHand">Anuluj</button></div></div><div id="upgradeNotice" class="hidden" role="status"></div><div id="newGameConfirm" class="hidden" role="dialog" aria-modal="true" aria-labelledby="newGameConfirmTitle"><div class="overlay-box"><h1 id="newGameConfirmTitle">Nowa gra</h1><p id="newGameConfirmText"></p><button type="button" class="btn btn-main wide" id="newGameConfirmYes">TAK</button><button type="button" class="btn wide" id="newGameCancel">NIE</button></div></div><div id="gameMenu" class="hidden" role="dialog" aria-modal="true" aria-labelledby="gameMenuTitle"><div class="overlay-box"><h1 id="gameMenuTitle">Menu</h1><button type="button" class="btn btn-main wide" id="gameMenuResume">Wróć do rozgrywki</button><button type="button" class="btn wide" id="gameMenuRanking">Ranking globalny</button><button type="button" class="btn wide" id="gameMenuStart">Wróć do ekranu startowego</button><button type="button" class="btn wide" id="gameMenuNew">Rozpocznij nową grę</button><p class="small">Gra zapisuje się automatycznie po każdej operacji.</p></div></div><div id="saveConflict" class="hidden" role="alertdialog" aria-modal="true" aria-labelledby="saveConflictTitle"><div class="overlay-box"><h1 id="saveConflictTitle">Gra otwarta w innej karcie</h1><p>Ta rozgrywka została zmieniona lub zastąpiona w innej karcie przeglądarki. Ta karta jest zablokowana, żeby nie nadpisać zapisu.</p><button type="button" class="btn btn-main wide" id="saveConflictReload">Odśwież kartę</button></div></div><div id="saveWarning" class="hidden" role="alert">Nie można zapisać postępu: pamięć przeglądarki jest niedostępna lub pełna. Odświeżenie strony zakończy tę rozgrywkę.</div>
 <div id="gameOver" class="hidden" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle"><div class="overlay-box game-over-box">
   <h1 id="gameOverTitle" class="game-over-title">Koniec gry</h1>
   <div class="score-big" id="gameOverScore"></div>
@@ -123,10 +126,25 @@
 <div id="inventoryMenu" class="inventory-menu" aria-label="Opcje przedmiotu" hidden><div id="inventoryMenuItem" class="inventory-menu-item"></div><button type="button" class="btn" id="inventoryUse"></button><button type="button" class="btn" id="inventoryUnequip">Zdejmij</button><button type="button" class="btn" id="inventorySell"></button></div>
 <div id="equipmentTooltip" class="equipment-tooltip hidden" role="tooltip"></div>
 <dialog id="skillDialog" class="skill-window" aria-labelledby="skillHeading">
-  <div class="skill-header"><div><h2 id="skillHeading">Koło umiejętności</h2><p class="gold" id="skillDialogPoints"></p></div>
+  <div class="skill-header"><div><h2 id="skillHeading">Koła umiejętności</h2><p class="gold" id="skillDialogPoints"></p></div>
   <form method="dialog"><button class="btn" autofocus>Zamknij</button></form></div>
+  <div id="skillTabs" class="skill-tabs" role="tablist" aria-label="Koła umiejętności"></div>
   <div id="skillWheel" class="skill-stage"></div>
   <p id="skillEmpty" class="small">Koło nie ma jeszcze umiejętności.</p>
+  <section id="buildsPanel" class="builds-panel" aria-labelledby="buildsTitle" hidden>
+    <h3 id="buildsTitle">Buildy startowe</h3>
+    <p class="small" id="buildsHint"></p>
+    <div class="build-save"><label>Nazwa builda <input id="buildName" type="text" maxlength="32" autocomplete="off"></label><button type="button" class="btn btn-main" id="buildSave">Zapisz aktualny build</button><button type="button" class="btn" id="buildsReset" hidden>Wyczyść rozdział punktów</button></div>
+    <p class="small" id="buildsStatus" role="status"></p>
+    <ul id="buildsList" class="builds-list"></ul>
+    <p class="small" id="buildsEmpty">Brak zapisanych buildów.</p>
+  </section>
+  <section class="skill-legend" aria-labelledby="skillLegendTitle"><h3 id="skillLegendTitle">Widoczność węzłów i połączeń</h3><ul>
+    <li><span class="legend-sample" aria-hidden="true"><i class="locked"></i><span class="wheel-node locked">♥</span><span class="wheel-rank locked">0/5</span></span><span><b>Zablokowany</b><span class="note">Brak spełnionych wymagań</span></span></li>
+    <li><span class="legend-sample" aria-hidden="true"><i class="available"></i><span class="wheel-node available">♥</span><span class="wheel-rank available">0/5</span></span><span><b>Dostępny</b><span class="note">Można zainwestować punkt</span></span></li>
+    <li><span class="legend-sample" aria-hidden="true"><i class="progress"></i><span class="wheel-node progress">♥</span><span class="wheel-rank progress">2/5</span></span><span><b>Rozwijany</b><span class="note">Posiada rangi, można rozwijać dalej</span></span></li>
+    <li><span class="legend-sample" aria-hidden="true"><i class="maxed"></i><span class="wheel-node maxed">♥</span><span class="wheel-rank maxed">5/5</span></span><span><b>Maksymalny</b><span class="note">Wszystkie rangi wykupione</span></span></li>
+  </ul></section>
 </dialog>
 <dialog id="levelUpDialog" class="overlay-box level-up-box" aria-labelledby="levelUpTitle">
   <p class="level-up-kicker" aria-hidden="true">Awans</p>
@@ -147,35 +165,37 @@
   <form method="dialog"><button class="btn" autofocus>Zamknij</button></form>
 </dialog>
 <!-- Classic scripts share the same scope; preserve this loading order. -->
-<script src="data/items.js?v=1.7.1"></script>
-<script src="data/shop.js?v=1.7.1"></script>
-<script src="js/items.js?v=1.7.1&amp;rev=blok2"></script>
-<script src="data/world.js?v=1.7.1"></script>
-<script src="js/enemies.js?v=1.7.1&amp;rev=blok2"></script>
-<script src="js/effect-rules.js?v=1.7.1&amp;rev=blok2"></script>
-<script src="js/skill-rules.js?v=1.7.1&amp;rev=blok2"></script>
-<script src="data/skills.js?v=1.7.1"></script>
-<script src="js/subclasses.js?v=1.7.1&amp;rev=blok2"></script>
-<script src="js/skills.js?v=1.7.1&amp;rev=blok2"></script>
-<script src="js/skill-wheel.js?v=1.7.1&amp;rev=blok2"></script>
-<script src="js/character-effects.js?v=1.7.1&amp;rev=blok2"></script>
-<script src="js/classes.js?v=1.7.1&amp;rev=blok2"></script>
-<script src="js/art.js?v=1.7.1&amp;rev=blok2"></script>
-<script src="js/inventory.js?v=1.7.1&amp;rev=blok2"></script>
-<script src="js/state.js?v=1.7.1&amp;rev=blok2"></script>
-<script src="js/ranking.js?v=1.7.1&amp;rev=blok2"></script>
-<script src="js/global-ranking.js?v=1.7.1&amp;rev=blok2"></script>
-<script src="js/shop.js?v=1.7.1&amp;rev=blok2"></script>
-<script src="js/progression.js?v=1.7.1&amp;rev=blok2"></script>
-<script src="data/effects.js?v=1.7.1"></script>
-<script src="data/assets.js?v=1.7.1&amp;rev=blok2"></script>
-<script src="js/asset-rules.js?v=1.7.1&amp;rev=blok2"></script>
-<script src="js/sprite-animation.js?v=1.7.1&amp;rev=blok2"></script>
-<script src="js/game-assets.js?v=1.7.1&amp;rev=blok2"></script>
-<script src="data/modifiers.js?v=1.7.1"></script>
-<script src="js/effects.js?v=1.7.1&amp;rev=blok2"></script>
-<script src="js/combat.js?v=1.7.1&amp;rev=blok2"></script>
-<script src="js/quests.js?v=1.7.1&amp;rev=blok2"></script>
-<script src="js/ui.js?v=1.7.1&amp;rev=blok2"></script>
-<script src="js/locations.js?v=1.7.1&amp;rev=blok2"></script>
-<script src="js/game.js?v=1.7.1&amp;rev=blok2"></script></body></html>
+<script src="data/items.js?v=1.8.0&amp;rev=r1"></script>
+<script src="data/shop.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/items.js?v=1.8.0&amp;rev=r1"></script>
+<script src="data/world.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/enemies.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/effect-rules.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/skill-rules.js?v=1.8.0&amp;rev=r1"></script>
+<script src="data/skills.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/subclasses.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/skills.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/skill-wheel.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/character-effects.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/classes.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/art.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/inventory.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/state.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/ranking.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/global-ranking.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/shop.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/progression.js?v=1.8.0&amp;rev=r1"></script>
+<script src="data/effects.js?v=1.8.0&amp;rev=r1"></script>
+<script src="data/assets.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/asset-rules.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/sprite-animation.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/game-assets.js?v=1.8.0&amp;rev=r1"></script>
+<script src="data/modifiers.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/effects.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/combat.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/quests.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/ui.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/locations.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/save.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/builds.js?v=1.8.0&amp;rev=r1"></script>
+<script src="js/game.js?v=1.8.0&amp;rev=r1"></script></body></html>

@@ -1,7 +1,7 @@
 const assetCategories={items:"Przedmioty",enemies:"Przeciwnicy",classes:"Klasy",subclasses:"Podklasy",
   skills:"Umiejętności",locations:"Lokacje",ui:"UI",effects:"Efekty"};
 const assetUiTargets={gameTitle:"Tytuł gry",questBoardTitle:"Tytuł tablicy zadań",skillHeading:"Tytuł koła umiejętności"};
-const assetAnimationStates=["idle","attack","hurt","critical","dodge","death","victory"];
+const assetAnimationStates=["idle","attack","hurt","critical","dodge","death","victory","battleCry","rage"];
 const assetPathPattern=/^(?:[a-z0-9][a-z0-9._-]*\/)*[a-z0-9][a-z0-9._-]*\.(?:png|webp|jpe?g|svg|gif)$/i;
 const assetMime={png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp",svg:"image/svg+xml",gif:"image/gif"};
 const assetFormat=path=>path.split(".").at(-1).toLowerCase();

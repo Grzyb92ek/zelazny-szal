@@ -5,6 +5,7 @@ const {hardware}=require("./config.cjs");
 const {campaignConfig,evolutionConfig}=require("./campaign-config.cjs");
 const {normalize,player}=require("./strategy.cjs");
 const {rarePlanner}=require("./upgrade-planner.cjs");
+const {planWheel}=require("./skill-planner.cjs");
 const {campaignSummary,campaignTelemetry,campaignResult}=require("./campaign-stats.cjs");
 const {runSeries,discover}=require("./campaign-runner.cjs");
 const {benchmark,benchmarkConfig}=require("./runner.cjs");
@@ -19,7 +20,7 @@ const requests=[];
 function browser(input) {
   const nodes=new Map(), memory=new Map();
   function element(){
-    return {dataset:{version:"1.7.1"},style:{setProperty(){}},classList:{add(){},remove(){},toggle(){},contains(){return false}},
+    return {dataset:{version:"1.8.0"},style:{setProperty(){}},classList:{add(){},remove(){},toggle(){},contains(){return false}},
       value:"",children:[],setAttribute(){},prepend(){},replaceChildren(...children){this.children=children},
       appendChild(child){this.children.push(child);child.parentNode=this},focus(){},remove(){},
       showModal(){this.open=true},close(){this.open=false}};
@@ -35,6 +36,58 @@ function browser(input) {
 const work=workers=>({profile:"manual",workers:Math.min(workers,hardware.threads)});
 const clone=value=>structuredClone(value);
 
+async function skillDevelopment() {
+  const rank=cost=>({cost});
+  const nodes=[
+    {id:"a",level:1,links:[{from:"center"}],ranks:[rank(1),rank(2)]},
+    {id:"b",level:1,links:[{from:"center"}],ranks:[rank(1),rank(4)]},
+    {id:"filler",level:1,links:[{from:"center"}],ranks:[rank(1)]},
+    {id:"goal",level:2,requireMode:"any",links:[{from:"a",rank:2},{from:"b",rank:2}],ranks:[rank(1)]}
+  ];
+  const a={id:"a",rank:2,cost:2}, b={id:"b",rank:2,cost:4}, filler={id:"filler",rank:1,cost:1};
+  const wheel={nodes,ranks:{a:1,b:1},points:4};
+  const value=action=>action.id==="goal"?20:action.id==="filler"?5:1;
+  assert.equal(planWheel(wheel,[a,b,filler],1,3,false,value).action,a,"Tańsza alternatywna ścieżka wymaga drugiej rangi.");
+  assert.equal(planWheel({...wheel,points:1},[filler],1,3,false,value).action,undefined,"Zachowaj punkt na następną rangę.");
+  assert.equal(planWheel(wheel,[a,b,filler],1,1,false,value).action,filler,"Zerowy horyzont pozostawia bieżący zakup.");
+  assert.equal(planWheel({...wheel,ranks:{}},[{...a,rank:1,cost:1},filler],1,3,false,
+    (action,steps=[])=>action.id==="goal"&&steps.some(step=>step.id==="a"&&step.rank===2)?20:5).action.id,"a");
+
+  const input=fixture(), script=input.scripts.find(row=>row.name==="data/world.js");
+  script.source+=`\nfor(const enemy of worldCatalog.enemies)Object.assign(enemy,{generalPoints:2,subclassPoints:1,exp:30});
+    Object.assign(worldCatalog.quests[0],{level:2,generalPoints:3,subclassPoints:2});`;
+  const choices={general:["og-chciwosc","og-szczescie-hazardzisty","og-odsetki","og-szczescie-hazardzisty","og-targowanie"],
+    subclass:["zadza-krwi"]};
+  const headless=createEngine(input), visible=browser(input), catalog=headless.catalog();
+  assert.throws(()=>headless.prepareCampaign(campaignConfig({opening:{general:["og-odsetki"]}},catalog)),/Nielegalny zakup startowy/);
+  assert.throws(()=>headless.prepareCampaign(campaignConfig({opening:{subclass:["zadza-krwi","krwawy-trans"]}},catalog)),/Nielegalny zakup startowy/);
+  const config=campaignConfig({opening:choices,strategies:["economy"],maxRounds:5},catalog);
+  const execute=async (engine,method)=>{
+    const summary=campaignSummary(), meter=campaignTelemetry(summary,1,29,{trace:true});
+    const run=await engine[method](engine.prepareCampaign(config),29,player(config.strategies[0].params),meter);
+    meter.finish(run);
+    assert.equal(run.outcome,"roundLimit");
+    return campaignResult(summary,1);
+  };
+  const report=await execute(headless,"runCampaign");
+  assert.deepEqual(clone(report),clone(await execute(visible,"runCampaignBrowser")));
+  assert.equal(report.openings.length,1);
+  assert.equal(report.openings[0].meanUnspentGeneral,0);
+  assert.equal(report.openings[0].meanUnspentSubclass,0);
+  assert.match(report.openings[0].label,/Szczęście hazardzisty · r\. 2/);
+  assert.equal(report.skillRanks.find(row=>row.id==="og-szczescie-hazardzisty"&&row.rank===2).purchases,1);
+  for(const [pool,enemy,quest] of [["general",10,3],["subclass",5,2]]){
+    const points=kind=>report.pointSources.filter(row=>row.pool===pool&&row.kind===kind).reduce((sum,row)=>sum+row.points,0);
+    assert.equal(points("quest"),quest);
+    assert.equal(points("enemy"),enemy);
+    assert.equal(points("start")+points("quest")+points("enemy")+points("level"),points("spent")+points("remaining"));
+  }
+  assert.ok(report.economy.interestGold>0);
+  assert.equal(report.effectActivations.find(row=>row.id==="og-odsetki-efekt").gold,report.economy.interestGold);
+  assert.ok(report.skills.some(row=>row.pool==="subclass"));
+  console.log("PASS: otwarcia 5+1, ścieżki alternatywne i rangi, oszczędzanie punktów, osobne bilanse nagród, odsetki i zgodność z przeglądarką.");
+}
+
 function fixture(uncommon=false) {
   const input=clone(original);
   const script=name=>input.scripts.find(item=>item.name===name);
@@ -46,6 +99,30 @@ function fixture(uncommon=false) {
   script("data/effects.js").source+=`\neffectCatalog.effects.push({id:"test-use",name:"Próba mikstury",trigger:"onUse",action:"gold",target:"self",chance:50,value:3});
     effectCatalog.assignments.push({kind:"item",sourceId:"health-potion",rarity:"cons",effectId:"test-use"});`;
   return input;
+}
+
+async function berserkTelemetry(){
+  const input=fixture();
+  input.scripts.find(row=>row.name==="data/skills.js").source+="\nskillCatalog.settings.subclass.startingPoints=5;";
+  input.scripts.find(row=>row.name==="data/world.js").source+=
+    "\nfor(const enemy of worldCatalog.enemies)Object.assign(enemy,{hp:130,damage:7});";
+  const engine=createEngine(input);
+  const config=campaignConfig({count:1,maxRounds:1,seed:29,...work(1),
+    opening:{subclass:["sila-w-cierpieniu","krwawa-przemiana","okrzyk-bojowy","rage","wielki-gniew"]}},engine.catalog());
+  const report=await runSeries(input,config,{className:"Barbarzyńca",subclassName:"Berserk"});
+  assert.equal(report.status,"completed");
+  assert.equal(report.results.completed,1);
+  const byId=id=>report.results.effectActivations.find(row=>row.id==="berserk-"+id)?.activations;
+  assert.equal(byId("okrzyk-bojowy"),1);
+  for(const id of ["krwawa-przemiana","rage","wielki-gniew-1","wielki-gniew-2"])
+    assert.ok(byId(id)>0,id);
+  const rows=report.results.effectActivations;
+  const amplified=rows.find(row=>row.id==="berserk-wielki-gniew-1"), rage=rows.find(row=>row.id==="berserk-rage");
+  assert.equal(amplified.fightsWithActivation,1);
+  assert.ok(amplified.eligibleEvents>=amplified.activations&&amplified.changes["stat:speed:read"]>0);
+  assert.ok(rage.attacksWithStacks>0&&rage.stacksOnAttacks>=rage.attacksWithStacks);
+  assert.match(exportReport(report,"md"),/Wielki gniew \(wzmocnienie kumulacji\)/);
+  assert.match(exportReport(report,"md"),/Wielki gniew \(obrażenia od kumulacji\)/);
 }
 
 async function upgradePlanning() {
@@ -119,7 +196,7 @@ async function upgradePlanning() {
 }
 
 function scripted() {
-  let stage=0;
+  let stage=0,sold=false;
   const standard=player(normalize("balanced"));
   return (state,random)=>{
     const locate=type=>state.actions.find(a=>a.type===type&&(!a.item||a.item.id==="bone-helmet"));
@@ -127,6 +204,11 @@ function scripted() {
       const steps=["buy","unequip","equip","reroll","buy","reroll","buy"];
       const action=locate(steps[stage]);
       if(action){stage++;return action}
+    }
+    // Sprzedaż w drugiej rundzie (po zwycięstwie z premią trwałego HP), żeby pokrycie nie zależało od wyborów strategii.
+    if(state.round===2&&state.phase==="main"&&!sold){
+      const sale=state.actions.find(a=>a.type==="sell"&&a.item?.id!=="bone-helmet");
+      if(sale){sold=true;return sale}
     }
     return standard(state,random);
   };
@@ -191,6 +273,8 @@ async function determinism() {
   assert.equal(one.results.rare.created,one.results.economy.merge);
   assert.equal(one.results.rare.distribution.n,330);
   assert.equal(one.results.rare.withRare,one.results.rare.firstRound.n);
+  assert.equal(one.results.openings.reduce((sum,row)=>sum+row.runs,0),330);
+  assert.ok(one.results.synergies.full.wheelPair.length>0);
   assert.equal(one.results.rare.plans.reduce((n,row)=>n+row.started-(row.completed??0)-(row.unmet??0),0),0);
   const abilityKeys=one.results.abilities.map(row=>row.enemy+"/"+row.name);
   assert.equal(abilityKeys.length,new Set(abilityKeys).size);
@@ -211,6 +295,14 @@ async function determinism() {
   assert.equal(x.generations[0].ranking[0].id,x.generations[1].ranking.find(row=>row.origin==="elita").id);
   assert.ok(x.generations.every(row=>row.diversity>0));
   assert.ok(x.generations[1].ranking.some(row=>row.origin==="potomek"&&Number.isFinite(row.params.rarePlanning)));
+  assert.ok(x.generations[1].ranking.some(row=>row.origin==="potomek"&&Object.hasOwn(row.params.startSkills,"general/og-brutalnosc:2")));
+  const descendant=x.generations[1].ranking.find(row=>row.origin==="potomek");
+  assert.ok(x.generations.flatMap(row=>row.ranking).every(row=>row.params.weights.damageTaken<=0));
+  assert.equal(normalize("balanced",descendant.params).weights.damageTaken,descendant.params.weights.damageTaken);
+  assert.ok(Object.hasOwn(descendant.params.skills,"berserk/wielki-gniew:1"));
+  assert.ok(Object.hasOwn(descendant.params.effects,"amplifyStat"));
+  assert.ok(Object.hasOwn(descendant.params.effects,"damagePerStack"));
+  assert.ok(x.generations[0].ranking.every(row=>row.training.openings.length>0));
   assert.ok(Array.from({length:8},(_,i)=>(x.trainingSeed+i)>>>0).every(seed=>!Array.from({length:8},(_,i)=>(x.holdoutSeed+i)>>>0).includes(seed)));
   assert.ok(JSON.parse(exportReport(x,"strategies")).length);
   const cancel=new AbortController();
@@ -247,9 +339,11 @@ async function apiTests(){
   try{
     assert.equal((await get("/campaign-ui.js")).status,200);
     assert.equal((await post("/api/campaign",{config:{count:0}})).status,400);
-    assert.equal((await post("/api/campaign",{config:{count:12,maxRounds:8,...work(2)}})).status,202);
+    assert.equal((await post("/api/campaign",{config:{count:12,maxRounds:8,opening:{general:["og-celnosc","og-celnosc"]},...work(2)}})).status,202);
     const full=await finish();
-    assert.match(await (await get(`/api/report/${full.id}?format=ai`)).text(),/Porównanie strategii/);
+    const report=await (await get(`/api/report/${full.id}?format=ai`)).text();
+    assert.match(report,/Porównanie strategii/);
+    assert.match(report,/Konfiguracje startowe przed pierwszą walką/);
     const options={config:{maxRounds:5,...work(2)},evolution:{population:4,generations:1,runs:4,holdout:4,elites:1,finalists:1}};
     assert.equal((await post("/api/evolution",options)).status,202);
     const evolved=await finish();experiment=evolved.experimentId;
@@ -267,4 +361,4 @@ async function apiTests(){
   }
 }
 
-(async()=>{await parity();await upgradePlanning();await determinism();await apiTests()})().catch(error=>{console.error(error);process.exitCode=1});
+(async()=>{await skillDevelopment();await berserkTelemetry();await parity();await upgradePlanning();await determinism();await apiTests()})().catch(error=>{console.error(error);process.exitCode=1});

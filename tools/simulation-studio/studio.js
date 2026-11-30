@@ -26,22 +26,33 @@ function options(select,rows,selected=select.value) {
   if(rows.some(row => row.id === selected)) select.value = selected;
 }
 
-function skills(previous=[]) {
+// Dwa koła z osobnymi listami: pole z rangą 0–max dla każdego węzła (ranga = ile razy ID trafia do listy).
+function skills(previous={}) {
   const subclass = data.catalog.subclasses.find(row => row.id === field("subclassId").value);
-  const wheel = data.catalog.wheels.find(row => row.id === subclass?.wheelId);
+  const groups = [["general",data.catalog.wheels.find(row => row.id === data.catalog.points.generalWheelId),previous.generalSkills ?? []],
+    ["subclass",data.catalog.wheels.find(row => row.id === subclass?.wheelId),previous.skills ?? []]];
   const target = $("skills");
-  if(!wheel?.nodes.length) {target.textContent="Brak węzłów w aktualnym kole.";return;}
-  target.replaceChildren(...wheel.nodes.map(node => {
-    const label = document.createElement("label"), checkbox = document.createElement("input");
-    Object.assign(checkbox,{type:"checkbox",name:"skill",value:node.id,checked:previous.includes(node.id)});
-    const prereqs = wheel.links.filter(link => link.to === node.id && link.from !== "center")
-      .map(link => wheel.nodes.find(candidate => candidate.id === link.from)?.name ?? link.from);
-    label.append(checkbox,` ${node.name} (${node.cost} pkt, od poz. ${node.level})${prereqs.length?` · powiązane: ${prereqs.join(", ")}`:""}`);
-    return label;
+  target.replaceChildren(...groups.flatMap(([pool,wheel,chosen]) => {
+    const title = document.createElement("strong");
+    title.textContent = wheel ? wheel.name : pool === "general" ? "Koło ogólne" : "Koło podklasy";
+    if(!wheel?.nodes.length) {
+      const empty = document.createElement("span");
+      empty.textContent = "Brak węzłów w aktualnym kole.";
+      return [title,empty];
+    }
+    return [title,...wheel.nodes.map(node => {
+      const label = document.createElement("label"), rank = document.createElement("input");
+      Object.assign(rank,{type:"number",min:0,max:node.maxRank,step:1,value:chosen.filter(id => id === node.id).length,name:"skill-rank"});
+      Object.assign(rank.dataset,{pool,skill:node.id});
+      const prereqs = wheel.links.filter(link => link.to === node.id && link.from !== "center")
+        .map(link => (wheel.nodes.find(candidate => candidate.id === link.from)?.name ?? link.from) + (link.minRank > 1 ? ` (ranga ${link.minRank})` : ""));
+      label.append(rank,` ${node.name} (maks. ranga ${node.maxRank}, ${node.cost} pkt, od poz. ${node.level})${prereqs.length?` · powiązane: ${prereqs.join(", ")}`:""}`);
+      return label;
+    })];
   }));
 }
 
-function subclasses(previous=[]) {
+function subclasses(previous={}) {
   const id = field("classId").value;
   const rows = data.catalog.subclasses.filter(row => row.classId === id);
   options(field("subclassId"),rows.length?rows:[{id:"",name:"Brak podklasy"}]);
@@ -93,9 +104,11 @@ function workers() {
 function readConfig() {
   const gear = Object.fromEntries(Object.keys(data.catalog.slots).filter(slot => field(`item-${slot}`).value)
     .map(slot => [slot,{id:field(`item-${slot}`).value,rarity:field(`rarity-${slot}`).value}]));
-  const config = {gear,skills:[...form.querySelectorAll('[name="skill"]:checked')].map(element => element.value)};
+  const ranked = pool => [...form.querySelectorAll(`[name="skill-rank"][data-pool="${pool}"]`)]
+    .flatMap(element => Array(Math.max(0,Math.min(element.valueAsNumber || 0,Number(element.max)))).fill(element.dataset.skill));
+  const config = {gear,skills:ranked("subclass"),generalSkills:ranked("general")};
   for(const name of ["classId","subclassId","enemyId","passiveId","profile"]) config[name]=field(name).value || null;
-  for(const name of ["hp","level","exp","round","count","seed","workers","maxTurns","maxEvents","logIndex"]) config[name]=field(name).value ? field(name).valueAsNumber : null;
+  for(const name of ["hp","gold","level","exp","round","count","seed","workers","maxTurns","maxEvents","logIndex"]) config[name]=field(name).value ? field(name).valueAsNumber : null;
   return config;
 }
 
@@ -112,7 +125,7 @@ async function refresh() {
     auto.textContent = data.automatic ? `Automatyczny (${data.automatic.workers})` : "Automatyczny (wymaga benchmarku)";
     options(field("classId"),data.catalog.classes);
     options(field("enemyId"),data.catalog.enemies.map(row => ({...row,name:`${row.name} (kat. ${row.category})`})));
-    subclasses(prior.skills);
+    subclasses(prior);
     equipment(prior.gear);
     workers();
     window.dispatchEvent(new CustomEvent("studio-catalog",{detail:data}));

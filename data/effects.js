@@ -214,7 +214,7 @@ const effectCatalog = {
       "hitOnly": true,
       "duration": "battle",
       "stack": true,
-      "maxStacks": 0
+      "maxStacks": 10
     },
     {
       "id": "kosciane-odlamki",
@@ -378,31 +378,27 @@ const effectCatalog = {
       "conditionStrict": true
     },
     {
-      "id": "berserkerski-szal",
       "name": "Berserkerski szał",
-      "trigger": "onAttack",
-      "action": "scaleAttack",
+      "trigger": "beforeAttackDamage",
+      "action": "damageByOwnHp",
       "target": "self",
-      "value": 1.2,
-      "conditionTarget": "self",
-      "conditionUnit": "percent",
-      "conditionValue": 50,
-      "conditionAbove": false,
-      "conditionStrict": true
+      "value": 5,
+      "startPercent": 70,
+      "stepPercent": 10,
+      "id": "berserkerski-szal"
     },
     {
-      "id": "nieokielznana-furia",
       "name": "Nieokiełznana furia",
-      "trigger": "whileCondition",
-      "action": "conditionalStat",
+      "trigger": "onHit",
+      "action": "extraAttack",
       "target": "self",
-      "stat": "speed",
-      "value": 0.5,
+      "chance": 25,
       "conditionTarget": "self",
       "conditionUnit": "percent",
-      "conditionValue": 25,
+      "conditionValue": 30,
       "conditionAbove": false,
-      "conditionStrict": true
+      "conditionStrict": true,
+      "id": "nieokielznana-furia"
     },
     {
       "id": "egzekutor",
@@ -472,6 +468,297 @@ const effectCatalog = {
       "duration": "battle",
       "stack": false,
       "clearOn": "onHit"
+    },
+    {
+      "id": "og-miazdzacy-cios-efekt",
+      "name": "Miażdżący cios",
+      "trigger": "onHit",
+      "action": "skipAttack",
+      "target": "opponent",
+      "chance": 5,
+      "rankScale": "chance"
+    },
+    {
+      "id": "og-blyskawiczne-uderzenie-efekt",
+      "name": "Błyskawiczne uderzenie",
+      "trigger": "onHit",
+      "action": "extraAttack",
+      "target": "self",
+      "chance": 5,
+      "rankScale": "chance"
+    },
+    {
+      "id": "og-skupienie-efekt",
+      "name": "Skupienie",
+      "trigger": "onHit",
+      "action": "stat",
+      "target": "self",
+      "value": 2,
+      "stat": "crit",
+      "nonCriticalOnly": true,
+      "clearOn": "onCrit",
+      "duration": "battle",
+      "stack": true,
+      "maxStacks": 5
+    },
+    {
+      "id": "og-szczescie-hazardzisty-efekt",
+      "name": "Szczęście hazardzisty",
+      "trigger": "onVictory",
+      "action": "scaleReward",
+      "target": "self",
+      "value": 2,
+      "chance": 10,
+      "rankScale": "chance"
+    },
+    {
+      "id": "og-rozbrojenie-efekt",
+      "name": "Rozbrojenie",
+      "trigger": "onStun",
+      "action": "stat",
+      "target": "opponent",
+      "value": -1,
+      "stat": "dmg",
+      "duration": "battle",
+      "stack": true,
+      "maxStacks": 5
+    },
+    {
+      "id": "og-brutalna-egzekucja-efekt",
+      "name": "Brutalna egzekucja",
+      "trigger": "beforeAttackDamage",
+      "action": "scaleHitDamage",
+      "target": "self",
+      "value": 1.15,
+      "conditionTarget": "opponent",
+      "conditionUnit": "percent",
+      "conditionValue": 30,
+      "conditionStrict": true,
+      "conditionAbove": false
+    },
+    {
+      "id": "og-natarcie-efekt",
+      "name": "Natarcie",
+      "trigger": "onBattleStart",
+      "action": "stat",
+      "target": "self",
+      "value": 0.5,
+      "stat": "speed",
+      "duration": "turns",
+      "turns": 3
+    },
+    {
+      "id": "og-kontratak-efekt",
+      "name": "Kontratak",
+      "trigger": "onDodge",
+      "action": "extraAttack",
+      "target": "self",
+      "chance": 20
+    },
+    {
+      "id": "og-zabojcza-seria-efekt",
+      "name": "Zabójcza seria",
+      "trigger": "onCrit",
+      "action": "stat",
+      "target": "self",
+      "value": 5,
+      "stat": "critD",
+      "duration": "battle",
+      "stack": true,
+      "maxStacks": 10
+    },
+    {
+      "id": "og-bezwzglednosc-efekt",
+      "name": "Bezwzględność",
+      "trigger": "beforeAttackDamage",
+      "action": "ignoreArmorPercent",
+      "target": "self",
+      "value": 25,
+      "criticalOnly": true,
+      "rankScale": "value"
+    },
+    {
+      "id": "og-przetrwanie-efekt",
+      "name": "Przetrwanie",
+      "trigger": "onDamaged",
+      "action": "healPercent",
+      "target": "self",
+      "value": 10,
+      "limit": 1,
+      "nonLethalOnly": true,
+      "conditionTarget": "self",
+      "conditionUnit": "percent",
+      "conditionValue": 25,
+      "conditionStrict": true,
+      "conditionCrossing": true,
+      "conditionAbove": false
+    },
+    {
+      "id": "og-nieustepliwosc-efekt",
+      "name": "Nieustępliwość",
+      "trigger": "onBlock",
+      "action": "stat",
+      "target": "self",
+      "value": 1,
+      "stat": "armor",
+      "duration": "battle",
+      "stack": true,
+      "maxStacks": 5
+    },
+    {
+      "id": "og-hartowana-stal-efekt",
+      "name": "Hartowana stal",
+      "trigger": "whileCondition",
+      "action": "statFromStat",
+      "target": "self",
+      "value": 25,
+      "stat": "damageReflect",
+      "sourceStat": "armor",
+      "totalCap": 5
+    },
+    {
+      "id": "og-odsetki-efekt",
+      "name": "Odsetki",
+      "trigger": "onVictory",
+      "action": "goldFromGold",
+      "target": "self",
+      "value": 10,
+      "totalCap": 5,
+      "unscaledReward": true
+    },
+    {
+      "id": "og-bojowy-rytm-efekt",
+      "name": "Bojowy rytm",
+      "trigger": "beforeAttackDamage",
+      "action": "scaleHitDamage",
+      "target": "self",
+      "value": 1.5,
+      "every": 5
+    },
+    {
+      "id": "og-taniec-ostrzy-efekt",
+      "name": "Taniec ostrzy",
+      "trigger": "onCrit",
+      "action": "stat",
+      "target": "self",
+      "value": 0.05,
+      "stat": "speed",
+      "duration": "battle",
+      "stack": true,
+      "maxStacks": 10
+    },
+    {
+      "id": "og-krwawa-precyzja-efekt",
+      "name": "Krwawa precyzja",
+      "trigger": "onCrit",
+      "action": "heal",
+      "target": "self",
+      "value": 2,
+      "rankScale": "value"
+    },
+    {
+      "id": "og-obrona-zycia-efekt",
+      "name": "Obrona życia",
+      "trigger": "onBlock",
+      "action": "heal",
+      "target": "self",
+      "value": 3,
+      "rankScale": "value"
+    },
+    {
+      "id": "og-zlota-zbroja-efekt",
+      "name": "Złota zbroja",
+      "trigger": "whileCondition",
+      "action": "statFromGold",
+      "target": "self",
+      "value": 1,
+      "stat": "armor",
+      "goldStep": 10,
+      "totalCap": 5
+    },
+    {
+      "id": "og-najemnik-efekt",
+      "name": "Najemnik",
+      "trigger": "whileCondition",
+      "action": "statFromGold",
+      "target": "self",
+      "value": 1,
+      "stat": "dmg",
+      "goldStep": 10,
+      "totalCap": 5
+    },
+    {
+      "id": "berserk-krwawa-przemiana",
+      "name": "Krwawa przemiana",
+      "target": "self",
+      "trigger": "whileCondition",
+      "action": "statFromStat",
+      "stat": "healOnHit",
+      "sourceStat": "regen",
+      "value": 10,
+      "consumeSource": true
+    },
+    {
+      "id": "berserk-okrzyk-bojowy",
+      "name": "Okrzyk bojowy",
+      "target": "opponent",
+      "trigger": "onBattleStart",
+      "action": "skipAttack",
+      "skips": 2
+    },
+    {
+      "id": "berserk-rage",
+      "name": "Rage",
+      "target": "self",
+      "trigger": "onDamaged",
+      "action": "stat",
+      "stat": "speed",
+      "value": 0.05,
+      "duration": "attacks",
+      "attacks": 3,
+      "stack": true,
+      "maxStacks": 5
+    },
+    {
+      "id": "berserk-wielki-gniew-1",
+      "name": "Wielki gniew",
+      "target": "self",
+      "trigger": "whileCondition",
+      "action": "amplifyStat",
+      "stat": "speed",
+      "value": 100,
+      "sourceEffectId": "berserk-rage"
+    },
+    {
+      "id": "berserk-wielki-gniew-2",
+      "name": "Wielki gniew",
+      "target": "self",
+      "trigger": "onDamaged",
+      "action": "damagePerStack",
+      "stat": "speed",
+      "value": 1,
+      "sourceEffectId": "berserk-rage"
+    },
+    {
+      "id": "berserk-zadza-krwi",
+      "name": "Żądza krwi",
+      "trigger": "beforeAttackDamage",
+      "action": "damageByOpponentHp",
+      "target": "self",
+      "tiers": [
+        {
+          "hp": 70,
+          "bonus": 5
+        },
+        {
+          "hp": 50,
+          "bonus": 10
+        },
+        {
+          "hp": 25,
+          "bonus": 15
+        }
+      ]
     }
   ],
   "assignments": [

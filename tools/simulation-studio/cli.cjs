@@ -29,8 +29,9 @@ Informacje:
   experiments | experiment ID
 
 Flagi: --config plik --out prefiks --json --quiet --set ścieżka=wartość --gear miejsce=przedmiot[:rzadkość]
-  --seed --count --profile --workers --class --subclass --enemy --enemies a,b|all --round --level --exp --hp
-  --passive --skills a,b --strategies a,b --strategies-file --variants-file --max-rounds --max-turns --max-events
+  --seed --count --profile --workers --class --subclass --enemy --enemies a,b|all --round --level --exp --hp --gold
+  --passive --skills a,b --general-skills a,b --strategies a,b --strategies-file --variants-file --max-rounds --max-turns --max-events
+  --start-general a,a,b --start-subclass x (pełne rozgrywki i odkrywanie)
   --max-actions --min-group --trace N --population --generations --runs --holdout --finalists --elites
   --mutation-chance --mutation-power --fresh-rate --bench-count --bench-repeats --bench-warmup --mode fight|campaign --more N`;
 
@@ -39,9 +40,9 @@ const kinds = {simulate:"simulation",fight:"simulation",benchmark:"benchmark",ca
 const out = (flags,text,data) => console.log(flags.json?JSON.stringify(data,null,2):text);
 
 function catalogView(catalog) {
-  const skills=[...new Map(catalog.wheels.flatMap(wheel=>wheel.nodes.map(node=>[node.id,{...node,wheel:wheel.id}]))).values()];
+  const skills=catalog.wheels.flatMap(wheel=>wheel.nodes.map(node=>({...node,wheel:wheel.id})));
   return {classes:catalog.classes.map(({id,name})=>({id,name})),subclasses:catalog.subclasses,passives:catalog.passives,
-    enemies:catalog.enemies,items:catalog.items,slots:catalog.slots,skills,effects:catalog.effects,
+    enemies:catalog.enemies,items:catalog.items,slots:catalog.slots,skills,wheels:catalog.wheels,points:catalog.points,effects:catalog.effects,
     strategies:strategyOptions.map(({id,name})=>({id,name})),profiles:{fight:profiles,campaign:campaignProfiles},hardware};
 }
 
@@ -50,7 +51,7 @@ function templates(catalog) {
   const campaign=campaignConfig({},catalog);
   const campaignTemplate={classId:campaign.classId,subclassId:campaign.subclassId,profile:campaign.profile,count:campaign.count,seed:campaign.seed,
     strategies:["balanced"],maxRounds:campaign.maxRounds,maxTurns:campaign.maxTurns,maxEvents:campaign.maxEvents,maxActions:campaign.maxActions,
-    minGroup:campaign.minGroup,traceIndex:null};
+    minGroup:campaign.minGroup,traceIndex:null,opening:{general:[],subclass:[]}};
   const {fresh,...evolution}=evolutionConfig({});
   return {
     fight:{config:fight},
@@ -70,7 +71,8 @@ async function info(command,positional,flags,catalog) {
       line("Pasywki",view.passives),line("Przeciwnicy",view.enemies,row=>` (kategoria ${row.category})`),
       line("Przedmioty",view.items,row=>` (${row.slot}${row.two?", dwuręczny":""}; ${row.rarities.join("/")})`),
       `Miejsca: ${Object.entries(view.slots).map(([id,name])=>`${id} (${name})`).join(", ")}`,
-      line("Umiejętności",view.skills,row=>` (koło ${row.wheel}, koszt ${row.cost}, poziom ${row.level})`),
+      line("Koła",view.wheels,row=>` (start ${view.points[row.id===view.points.generalWheelId?"general":"subclass"].startingPoints} pkt)`),
+      line("Umiejętności",view.skills,row=>` (koło ${row.wheel}, koszt ${row.cost}, poziom ${row.level}${row.maxRank>1?`, rang ${row.maxRank}`:""})`),
       line("Efekty",view.effects),line("Strategie",view.strategies)].join("\n\n"),view);
   }
   if(command==="defaults"){

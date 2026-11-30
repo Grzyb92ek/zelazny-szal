@@ -210,7 +210,8 @@ try {
   const report=battleReport();
   playerStrike(report,()=>.99);
   assert(state.hp===71&&state.enemyHp===30&&report.dealt===10&&report.received===3,"player penetration and healing, enemy reflection without recursion");
-  enemyStrike(report);
+  // Zbroja ma szansę na blok, więc rzut musi być deterministyczny (0,99 nigdy nie blokuje ani nie unika).
+  enemyStrike(report,()=>.99);
   assert(state.hp===64&&state.enemyHp===31&&report.dealt===15&&report.received===10&&report.hits===1&&report.enemyHits===1,"enemy penetration and healing, player reflection without recursion");
   state.enemy.skill="dodge";state.enemy.power=100;
   playerStrike(report,()=>0);
@@ -229,7 +230,7 @@ $("nickname").value="Crom";confirmName();startGame();
 assert(state.phase==="subclass"&&state.classId==="barbarian","choose Barbarian before subclass");
 const barbarianBase=classBase(selectedClass());
 chooseSubclass(subclassesFor(state.classId)[0]);
-assert(state.subclassId==="berserk"&&state.skillPoints===1&&state.passive===null,"Berserk starts with one point and no legacy passive");
+assert(state.subclassId==="berserk"&&state.skillPoints.subclass===1&&state.skillPoints.general===5&&state.passive===null,"Berserk starts with one subclass point, five general points and no legacy passive");
 assert(state.max===barbarianBase.hp&&state.dmg===barbarianBase.dmg,"default Berserk keeps Barbarian base stats");
 assert(state.phase==="main"&&state.hp===120&&state.gold===20,"start");
 const visible=id=>!$(id).hidden&&!$(id).classList.contains("hidden");
@@ -344,8 +345,8 @@ await battle;
 assert($("enemyArt").classList.contains("hit"),"enemy sprite receives the hit effect");
 assert($("playerArt").classList.contains("is-attacking"),"player attack triggers barbarian sprite animation");
 assert(state.phase==="result"&&visible("arenaToMenu"),"award level while resolving the result");
-assert(state.level===3&&state.skillPoints===2,"award one point on level three");
-assert($("skillPointsText").textContent==="2 nowe punkty do wydania"&&!$("skillPoints").hidden&&!$("openSkills").disabled,"left panel refreshes after level up");
+assert(state.level===3&&state.skillPoints.general===6&&state.skillPoints.subclass===1,"one general point for the single promotion, no subclass point before the third promotion");
+assert($("skillPointsText").textContent==="7 nowych punktów do wydania"&&!$("skillPoints").hidden&&!$("openSkills").disabled,"left panel refreshes after level up");
 const finishedRound=state.round;
 assert($("questLog").parentNode===$("arenaQuestLog"),"adventure uses the same quest log");
 assert($("questStatus").textContent==="Quest ukończony"&&visible("claimQuestReward")&&!$("claimQuestReward").disabled,"completed quest is claimable from the fight result");
@@ -401,8 +402,8 @@ try {
     enemy:{name:"Cel",hp:3,damage:5,armor:100,art:"monkey",skill:"extra",power:100,gold:7,category:2},enemyHp:3});
   await fight();
   assert(state.level===3&&$("levelUpDialog").open&&$("levelUpTitle").textContent==="Osiągnięto poziom 3"&&
-    $("levelUpPoints").textContent==="Dostępne punkty umiejętności: "+state.skillPoints,"one level-up window shows the final level after several levels");
-  assert($("levelUpWheel").hidden,"no wheel button without a skill wheel");
+    $("levelUpPoints").textContent==="Punkty ogólne: "+state.skillPoints.general+" · Punkty podklasy: "+state.skillPoints.subclass,"one level-up window shows the final level after several levels");
+  assert(!$("levelUpWheel").hidden,"the general wheel is always available from the level-up window");
   $("levelUpSkip").onclick();
   assert(!$("levelUpDialog").open&&state.phase==="result"&&visible("continue"),"skipping keeps the game going");
   state=fresh();
@@ -597,16 +598,16 @@ state=fresh();
 Object.assign(state,{phase:"subclass",classId:"barbarian"});
 chooseSubclass(skillCatalog.subclasses[0]);
 chooseSubclass(null);
-assert(state.skillPoints===1&&state.subclassId==="berserk","subclass cannot be changed in a run");
+assert(state.skillPoints.subclass===1&&state.subclassId==="berserk","subclass cannot be changed in a run");
 const hpBeforeSkill=state.max,dmgBeforeSkill=state.dmg;
 state.phase="combat";
-assert(!unlockSkill("first")&&state.skillPoints===1,"combat blocks spending");
+assert(!unlockSkill("first")&&state.skillPoints.subclass===1,"combat blocks spending");
 state.phase="result";state.exp=470;
 assert(!unlockSkill("first"),"unresolved result blocks spending");
 awardSkillLevels();
-assert(state.level===4&&state.exp===20&&state.skillPoints===4,"multi-level XP grants every point without consuming banked points");
+assert(state.level===4&&state.exp===20&&state.skillPoints.general===8&&state.skillPoints.subclass===2,"multi-level XP grants every general point and the third-level subclass point without consuming banked points");
 showLevelUp();
-assert($("levelUpDialog").open&&$("levelUpTitle").textContent==="Osiągnięto poziom 4"&&$("levelUpPoints").textContent==="Dostępne punkty umiejętności: 4"&&!$("levelUpWheel").hidden,"level-up window");
+assert($("levelUpDialog").open&&$("levelUpTitle").textContent==="Osiągnięto poziom 4"&&$("levelUpPoints").textContent==="Punkty ogólne: 8 · Punkty podklasy: 2"&&!$("levelUpWheel").hidden,"level-up window");
 const realRenderSkillDialog=renderSkillDialog;renderSkillDialog=()=>{};
 $("levelUpWheel").onclick();
 assert(!$("levelUpDialog").open&&$("skillDialog").open,"level-up opens the skill wheel");
@@ -614,10 +615,10 @@ $("skillDialog").close();$("skillDialog").onclose();renderSkillDialog=realRender
 assert(!$("levelUpDialog").open&&!$("skillDialog").open&&state.phase==="result","closing the wheel does not reopen the level-up window");
 assert(!unlockSkill("second")&&unlockSkill("first")&&!unlockSkill("first"),"link requirements and duplicate protection");
 assert(state.max===hpBeforeSkill+5&&state.hp===state.max&&state.dmg===dmgBeforeSkill+3,"immediate stat recalculation");
-assert(!unlockSkill("all")&&unlockSkill("any")&&unlockSkill("second")&&unlockSkill("all")&&state.skillPoints===2,
+assert(!unlockSkill("all")&&unlockSkill("any")&&unlockSkill("second")&&unlockSkill("all")&&state.skillPoints.subclass===0,
   "all, any and zero-cost requirements");
-assert($("skillPointsText").textContent==="2 nowe punkty do wydania"&&!$("skillPoints").hidden,"notification updates immediately after spending");
-const pointLabel=points=>{state.skillPoints=points;syncSkillControls();return $("skillPointsText").textContent;};
+assert($("skillPointsText").textContent==="8 nowych punktów do wydania"&&!$("skillPoints").hidden,"notification updates immediately after spending");
+const pointLabel=points=>{state.skillPoints={general:0,subclass:points};syncSkillControls();return $("skillPointsText").textContent;};
 assert(pointLabel(1)==="1 nowy punkt do wydania"&&pointLabel(5)==="5 nowych punktów do wydania"&&pointLabel(22)==="22 nowe punkty do wydania"&&pointLabel(12)==="12 nowych punktów do wydania","notification pluralizes Polish point counts");
 pointLabel(0);assert($("skillPoints").hidden,"notification hides when no points remain");
 pointLabel(2);

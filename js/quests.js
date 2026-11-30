@@ -11,7 +11,7 @@ function questComplete(quest) {
 }
 
 function questReward(quest) {
-  return "Nagroda: " + quest.gold + " złota";
+  return ["Nagroda: " + quest.gold + " złota", skillRewardText(quest)].filter(Boolean).join(" · ");
 }
 
 function questDetails(quest) {
@@ -44,6 +44,7 @@ function claimQuest(quest) {
   if (!quest || (state.location !== "menu" && state.location !== "arena") || !canChangeLocation() || !questComplete(quest)) return;
   state.questStates[quest.id] = "claimed";
   state.gold += quest.gold;
+  grantSkillPoints(quest, "quest:" + quest.id);
   actionView.render();
   return true;
 }

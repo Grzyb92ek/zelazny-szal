@@ -6,6 +6,7 @@ const {snapshot,createEngine} = require("./engine.cjs");
 const {configure,hardware} = require("./config.cjs");
 const {simulate,benchmark,benchmarkConfig} = require("./runner.cjs");
 const {exportReport} = require("./report.cjs");
+const {summary,telemetry,record} = require("./aggregate.cjs");
 const {createServer,host} = require("./server.cjs");
 const {saveParity} = require("./storage.cjs");
 
@@ -15,7 +16,7 @@ const catalog = pure.catalog();
 const requests = [], memory = new Map();
 function element() {
   const classes = new Set();
-  return {style:{setProperty(){}},value:"",dataset:{version:"1.7.1"},children:[],classList:{
+  return {style:{setProperty(){}},value:"",dataset:{version:"1.8.0"},children:[],classList:{
     add:(...names)=>names.forEach(name=>classes.add(name)),remove:(...names)=>names.forEach(name=>classes.delete(name)),
     contains:name=>classes.has(name),toggle:(name,force=!classes.has(name))=>force?classes.add(name):classes.delete(name)
   },setAttribute(name,value){this[name]=value},prepend(child){this.children.unshift(child)},
@@ -34,7 +35,7 @@ const selections = body => configure({profile:"manual",workers:1,...body},catalo
 const rare = id => ({id,rarity:"rare"});
 const mismatches = [];
 const coverage = {outcomes:new Set(), types:new Set(), actions:new Set(), triggers:new Set(), layers:new Set(), strikes:new Set(),
-  critical:new Set(), armor:new Set()};
+  critical:new Set(), armor:new Set(), effects:new Set()};
 let comparisons=0;
 
 async function compare(scenario, config, seed, fixture) {
@@ -58,7 +59,10 @@ async function compare(scenario, config, seed, fixture) {
     coverage.outcomes.add(headless.outcome);
     for(const event of trace) {
       coverage.types.add(event.type);
-      if(event.type === "effect") coverage.actions.add(event.action);
+      if(event.type === "effect"){
+        coverage.actions.add(event.action);
+        coverage.effects.add(event.id);
+      }
       if(event.type === "event") coverage.triggers.add(event.trigger);
       if(event.type === "layer") coverage.layers.add(event.reason);
       if(event.type === "strike") coverage.strikes.add(event.kind);
@@ -132,6 +136,65 @@ async function parityTests() {
     const config = selections({classId:subclass.classId,subclassId:subclass.id,level:50,skills:full,round:15,hp:35});
     for(let seed=200;seed<220;seed++) await compare(subclass.name,config,seed);
   }
+  const general=catalog.wheels.find(wheel=>wheel.id===catalog.points.generalWheelId);
+  const berserk=catalog.wheels.find(wheel=>wheel.id==="berserk");
+  assert.equal(general.nodes.length,36);
+  assert.equal(berserk.nodes.length,13);
+  const allRanks=wheel=>wheel.nodes.flatMap(({id,maxRank})=>Array(maxRank).fill(id));
+  const fullBuild=selections({classId:"barbarian",subclassId:"berserk",level:100,
+    generalSkills:allRanks(general),skills:allRanks(berserk)});
+  assert.equal(pure.describe(pure.prepare(fullBuild)).skills.length,49);
+  await compare("Wszystkie rangi obu kół",fullBuild,812);
+  const berserkBuild=selections({classId:"barbarian",subclassId:"berserk",level:50,skills:allRanks(berserk)});
+  const sustainedFight=state=>{
+    Object.assign(state,{hp:64,max:100,speed:1,dmg:8,crit:35,regen:20,armor:0});
+    Object.assign(state.enemy,{hp:180,damage:12,speed:1,armor:0,skill:"none"});
+    state.enemyHp=180;
+  };
+  for(const seed of [811,812,813])await compare("Progi HP, konwersja, ogłuszenie i kumulacje Berserka",berserkBuild,seed,sustainedFight);
+  const rageBuild=pure.prepare(selections({classId:"barbarian",subclassId:"berserk",level:50,
+    skills:["sila-w-cierpieniu","krwawa-przemiana","okrzyk-bojowy","rage","wielki-gniew"]}));
+  const meter=telemetry(false);
+  const rageFight=pure.run(rageBuild,811,{fixture:sustainedFight,observe:meter.observe});
+  assert.ok(["win","loss","doubleDeath"].includes(rageFight.outcome),rageFight.message);
+  const totals=summary();
+  record(totals,rageFight,meter,1,811);
+  const effect=id=>[...totals.effects.values()].find(row=>row.id==="berserk-"+id);
+  const rage=effect("rage"), amplified=effect("wielki-gniew-1"), damage=effect("wielki-gniew-2");
+  assert.equal(amplified.fightsWithActivation,1);
+  assert.ok(amplified.eligibleEvents>=amplified.activations);
+  assert.ok(amplified.changes["stat:speed:read"]>0);
+  assert.ok(damage.changes.hp<0);
+  assert.ok(rage.attacksWithStacks>0&&rage.stacksOnAttacks>=rage.attacksWithStacks);
+  const metadataOnly=telemetry(false);
+  const replay=pure.run(rageBuild,811,{fixture:sustainedFight,observe(type,data){
+    if(type==="effect"&&data.action==="amplifyStat")delete data.value;
+    metadataOnly.observe(type,data);
+  }});
+  assert.equal(replay.outcome,rageFight.outcome);
+  assert.deepEqual(replay.report,rageFight.report);
+
+  const healingMeter=telemetry(false);
+  const healingEngine=createEngine(input);
+  const healingBuild=healingEngine.prepare(selections({classId:"barbarian"}));
+  healingEngine.run(healingBuild,811,{observe:healingMeter.observe,fixture(state,{effectCatalog}){
+    sustainedFight(state);
+    state.hp=99;
+    effectCatalog.effects.push({id:"test-effective-heal",name:"Próba leczenia",trigger:"onBattleStart",action:"heal",target:"self",value:20});
+    effectCatalog.assignments.push({kind:"class",sourceId:state.classId,effectId:"test-effective-heal"});
+  }});
+  const heal=[...healingMeter.effects.values()].find(row=>row.id==="test-effective-heal");
+  assert.equal(heal.eligibleEvents,1);
+  assert.equal(heal.changes.effectiveHealing,100); // jedna jednostka HP zapisana w setnych
+  const trace=[];
+  pure.run(pure.prepare(selections({classId:"barbarian",subclassId:"berserk",skills:["okrzyk-bojowy"]})),811,{
+    fixture:sustainedFight,observe:(type,data)=>trace.push({type,...data})
+  });
+  assert.equal(trace.filter(event=>event.type==="effect"&&event.id==="berserk-okrzyk-bojowy").length,1);
+  const cryConfig=new Function(require("node:fs").readFileSync(path.join(__dirname,"..","..","data","effects.js"),"utf8")+";return effectCatalog")()
+    .effects.find(effect=>effect.id==="berserk-okrzyk-bojowy");
+  assert.ok(cryConfig.skips>=1,"Okrzyk bojowy ma skonfigurowaną liczbę pominięć");
+  assert.equal(trace.filter(event=>event.type==="skip"&&event.side==="enemy").length,cryConfig.skips);
   const config = selections({gear:{left:rare("dagger"), right:rare("shield"), helmet:rare("bone-helmet")}});
   await compare("Zwycięstwo, awans i efekty trwałe",config,12,(state)=>{state.exp=99;state.enemyHp=2;});
   await compare("Zwycięstwo ze śmiertelnym trafieniem i przeżyciem",selections({enemyId:"boar",gear:{trinket:rare("lucky-bone")}}),13,state=>{
@@ -142,6 +205,8 @@ async function parityTests() {
   await compare("Jednoczesna śmierć",config,15,state=>{state.hp=1;state.enemyHp=1;state.enemy.damageReflect=100;});
   for(let seed=15;seed<19;seed++) await compare("Zdarzenia, zaawansowany modyfikator i przygotowany efekt",config,seed,fixtures);
   const checks = {outcomes:["win","loss","doubleDeath"],types:["hit","dodge","skip","heal","reflect","finish"],
+    effects:["berserk-zadza-krwi","berserkerski-szal","berserk-krwawa-przemiana","berserk-okrzyk-bojowy",
+      "berserk-rage","berserk-wielki-gniew-1","berserk-wielki-gniew-2"],
     layers:["added","stacked","expired","replaced","onCrit","battleEnded"],strikes:["regular","counter","bonus","extra"],
     critical:["player","enemy"],armor:["prevented","recovered"],
     actions:["damage","heal","healPercent","stat","extraAttack","skipAttack","reduceArmor","gold","survive","scaleAttack","ignoreArmor",

@@ -36,14 +36,14 @@ function renderCharacterEffects(){
     }
   }
   modifiers(selectedSubclass(),"Podklasa");
-  for(const node of unlockedSkills())modifiers(node,"Umiejętność");
+  for(const {node,rank} of ownedSkills())modifiers({...node,modifiers:skillRankModifiers(node,rank),name:node.name+(skillMaxRank(node)>1?" (ranga "+rank+"/"+skillMaxRank(node)+")":"")},"Umiejętność");
   const instances=playerEquipmentEffects();
   for(const instance of instances){
     const {effect,key,origin}=instance;
     const counter=battleEffects?.counters.get("player:"+key);
     const layers=battleEffects?.layers.filter(layer=>layer.key==="player:"+key)??[];
     const usedLimit=(effect.limit&&counter?.uses>=effect.limit)||(effect.runLimit&&effectRunUses("player",instance)>=effect.runLimit);
-    const current=layers.map(layer=>describeStatChange(layer.stat,layer.value));
+    const current=layers.map(layer=>describeStatChange(layer.stat,effectiveLayerValue(layer)));
     if(usedLimit&&!layers.length)current.push("Limit wykorzystany.");
     row(effect.name,describe(effect),origin,current.length?"Obecnie: "+current.join(" "):"",effect.id);
   }

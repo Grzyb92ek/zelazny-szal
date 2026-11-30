@@ -16,12 +16,14 @@ function showStart(){
   for(const id of ["nameSelect","classSelect","subclassSelect"])$(id).classList.add("hidden");
   $("startScreen").classList.remove("hidden");
   $("startMenu").hidden=false;
-  $("startPlay").focus?.();
+  if(typeof syncGameMenu==="function")syncGameMenu();
+  if(typeof refreshStartMenu==="function")refreshStartMenu();
 }
 function showName(){
   state.phase="name";
   $("startScreen").classList.remove("hidden");
   $("startMenu").hidden=true;
+  if(typeof syncGameMenu==="function")syncGameMenu();
   $("classSelect").classList.add("hidden");
   $("nameSelect").classList.remove("hidden");
   $("nickname").value=cleanName(readName());
@@ -39,11 +41,15 @@ function showGameOverRank(status,rank){
   $("gameOverRank").textContent=status==="ranked"?"Pozycja w rankingu globalnym: "+rank:gameOverStatus[status];
   $("gameOverRank").classList.toggle("gold",status==="ranked");
 }
+function scoreEntry(){
+  const p=scoreParts();
+  return {name:state.nickname,round:state.round,level:state.level,score:p.score,wins:p.wins,uncommon:p.uncommon,classId:state.classId,subclassId:state.subclassId};
+}
 function finishScore(){
   if(state.scoreSaved)return;
   state.scoreSaved=true;
   const p=scoreParts();
-  const entry={name:state.nickname,round:state.round,level:state.level,score:p.score,wins:p.wins,uncommon:p.uncommon,classId:state.classId,subclassId:state.subclassId};
+  const entry=scoreEntry();
   $("gameOverScore").textContent=p.score+" PKT";
   $("gameOverRound").textContent=state.round;
   $("gameOverLevel").textContent=state.level;
@@ -52,4 +58,6 @@ function finishScore(){
   state.runId=queueGlobalScore(entry,(status,rank)=>{if(state.phase==="dead"&&state.scoreSaved)showGameOverRank(status,rank)});
   $("gameOver").classList.remove("hidden");
   $("gameOverRetry").focus?.();
+  // Wynik jest już w kolejce rankingu globalnego, więc aktywny zapis rozgrywki się kończy.
+  if(typeof saveEndRun==="function")saveEndRun();
 }

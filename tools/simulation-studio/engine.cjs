@@ -18,8 +18,10 @@ function digest(files) {
 
 function snapshot(projectRoot=root) {
   const html = readFileSync(path.join(projectRoot, "index.html"), "utf8");
+  // SIMULATION_STUDIO_DATA_DIR podmienia katalogi data/*.js (szkic z CLI Game Designer Studio) bez zmiany plików gry.
+  const dataDir = process.env.SIMULATION_STUDIO_DATA_DIR && path.resolve(process.env.SIMULATION_STUDIO_DATA_DIR);
   const scripts = [...html.matchAll(/<script\b[^>]*\bsrc="((?:data|js)\/[\w-]+\.js)(?:\?[^\"]*)?"/g)]
-    .map(([, name]) => ({name, source: readFileSync(path.join(projectRoot, name), "utf8")}));
+    .map(([, name]) => ({name, source: readFileSync(dataDir && name.startsWith("data/") ? path.join(dataDir, path.basename(name)) : path.join(projectRoot, name), "utf8")}));
   const catalogs = scripts.filter(({name}) => name.startsWith("data/"));
   const runtime = readFileSync(path.join(__dirname, "engine-runtime.js"), "utf8");
   const campaign = readFileSync(path.join(__dirname, "campaign-runtime.js"), "utf8");

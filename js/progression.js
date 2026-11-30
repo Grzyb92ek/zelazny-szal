@@ -19,11 +19,15 @@ function awardSkillLevels(log=addLog){
   while(state.exp>=xpNeed()){
     state.exp-=xpNeed();
     state.level++;
-    state.skillPoints+=skillCatalog.settings.pointsPerLevel;
   }
   if(state.level===previous)return false;
-  const gained=(state.level-previous)*skillCatalog.settings.pointsPerLevel;
-  log?.("Awans na poziom "+state.level+" · +"+gained+" pkt umiejętności",true);
+  // Oba koła mają własne reguły nagród: punkty ogólne co awans, punkty podklasy co kilka awansów (data/skills.js).
+  const gained={};
+  for(const pool of skillPools){
+    gained[pool]=skillPointsGranted(skillCatalog.settings,pool,previous,state.level);
+    state.skillPoints[pool]+=gained[pool];
+  }
+  log?.("Awans na poziom "+state.level+" · punkty ogólne +"+gained.general+" · punkty podklasy +"+gained.subclass,true);
   for(const quest of worldCatalog.quests){
     if(quest.level>previous&&questComplete(quest))log?.("Quest ukończony · "+quest.name,true);
   }
@@ -33,13 +37,14 @@ function awardSkillLevels(log=addLog){
 // Jedno okno na walkę: pokazuje końcowy poziom i aktualne punkty, nawet po kilku awansach.
 function showLevelUp(){
   $("levelUpTitle").textContent="Osiągnięto poziom "+state.level;
-  $("levelUpPoints").textContent="Dostępne punkty umiejętności: "+state.skillPoints;
-  $("levelUpWheel").hidden=!currentSkillWheel();
+  $("levelUpPoints").textContent="Punkty ogólne: "+state.skillPoints.general+" · Punkty podklasy: "+state.skillPoints.subclass;
+  $("levelUpWheel").hidden=!availableSkillPools().length;
   if(!$("levelUpDialog").open)$("levelUpDialog").showModal();
 }
 
 function closeLevelUp(){
   if($("levelUpDialog").open)$("levelUpDialog").close();
+  if(typeof saveAckLevelUp==="function")saveAckLevelUp();
 }
 
 function initLevelUp(){

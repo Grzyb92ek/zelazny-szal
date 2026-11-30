@@ -1,30 +1,45 @@
 # Żelazny Szał
 
-Przeglądarkowy fantasy autobattler. Wersja bazowa: 1.0.16 z PlayDrop; migracja do osobnych plików bez zamierzonej zmiany rozgrywki.
+Przeglądarkowy fantasy autobattler (HTML, CSS i JavaScript bez bibliotek i bez budowania). Aktualny stan, reguły i lokalizacje danych opisuje [GAME_DESIGN.md](GAME_DESIGN.md), historię zmian [CHANGELOG.md](CHANGELOG.md), a plany [ROADMAP.md](ROADMAP.md). Zasady pracy agentów AI: [AGENTS.md](AGENTS.md).
 
-Uruchamianie: otwórz index.html w przeglądarce lub użyj GitHub Pages (Settings → Pages → Deploy from a branch → main / root). Nie potrzeba npm ani budowania.
+## Uruchamianie gry
 
-## Pliki
+- **Po sklonowaniu repozytorium:** otwórz `index.html` w przeglądarce albo użyj GitHub Pages (Settings → Pages → Deploy from a branch → main / root). Nie potrzeba npm ani budowania.
+- **Lokalnie u autora:** `start-game.bat` (Windows, Node.js 20 lub nowszy) uruchamia grę pod adresem `127.0.0.1:8766`. Skrypt korzysta z serwera w `tools/game-designer/`.
 
-- index.html — struktura ekranów i kolejność skryptów.
-- style.css — wygląd.
-- js/items.js — katalog i ulepszanie przedmiotów.
-- js/enemies.js — przeciwnicy i skalowanie.
-- js/classes.js — klasy i pasywki.
-- js/art.js — pikselowe SVG.
-- js/state.js — stan i statystyki postaci.
-- js/ranking.js — pseudonim, ekran startowy i ekran końca gry.
-- js/global-ranking.js — ranking globalny i kolejka wysyłki wyników.
-- js/shop.js — sklep, ekwipunek, mikstury.
-- js/progression.js — doświadczenie i awans.
-- js/combat.js — walka.
-- js/ui.js — renderowanie ekranów.
-- js/locations.js — dane lokacji, dostępne przejścia oraz wyświetlanie menu głównego, Miasta i Przygody.
-- js/quests.js — tablica ogłoszeń, dziennik zadań i odbiór nagród.
-- js/game.js — inicjalizacja i przechodzenie między rundami.
+## Narzędzia lokalne i prywatne
 
-Skrypty klasyczne współdzielą zakres globalny. Nie zmieniaj kolejności ładowania bez sprawdzenia zależności.
+Game Designer Studio (GDS), GDS CLI i Asset Studio (`tools/game-designer/`) oraz `start-game.bat` są prywatnymi narzędziami do pracy wyłącznie lokalnej. Są świadomie wykluczone z repozytorium GitHub i publikacji PlayDrop przez `.gitignore`, więc po sklonowaniu ich nie ma. To zamierzony stan, a nie błąd. Dane gry w `data/` można wtedy edytować tylko ręcznie. Agent AI bez dostępu do GDS zgłasza to ograniczenie ([AGENTS.md](AGENTS.md)). Simulation Studio (`tools/simulation-studio/`) należy do repozytorium.
+
+## Struktura
+
+Pełną tabelę plików i odpowiedzialności zawiera sekcja „Struktura projektu” w [GAME_DESIGN.md](GAME_DESIGN.md). Skrótowo:
+
+- `index.html`, `style.css`, `skill-wheel.css` — ekrany i układ. Skrypty są klasyczne i współdzielą zakres globalny, więc nie zmieniaj kolejności ich ładowania w `index.html` bez sprawdzenia zależności.
+- `js/` — mechaniki, stan i interfejs (`game.js` uruchamia grę, `ui.js` wyświetla stan, `art.js` mapuje pola arkusza przeciwników).
+- `data/` — katalogi współdzielone przez grę i Studio.
+- `assets/` — grafiki. `supabase/` — ranking globalny. `tests/` — testy.
+
+## Testy
+
+Node.js, bez zależności; uruchamiaj z katalogu gry.
+
+| Polecenie | Zakres |
+| --- | --- |
+| `node tests/smoke.cjs` | Zachowanie gry na katalogach z `data/` |
+| `node tests/effects.cjs` | Silnik efektów |
+| `node tests/general-wheel.cjs` | Zatwierdzone koło ogólne: rangi, efekty każdej rangi, pule punktów, ścieżki, Odsetki ze Szczęściem |
+| `node tests/mechanics.cjs` | Mechaniki koła ogólnego: unik, rangi efektów, złoto, ekonomia sklepu, ogłuszenie, kumulacje, duże koło |
+| `node tests/berserker-mechanics.cjs` | Mechaniki Berserka: damageTaken, konwersja statystyk, ogłuszenie na wiele ataków, czas w atakach (Rage), Wielki gniew, walidacja schematu |
+| `node tests/berserk-wheel.cjs` | Koło Berserka na prawdziwych danych: progi Żądzy krwi, Berserkerski szał, sumowanie, furia, współdziałanie, opisy i panel |
+| `node tests/hp-damage-mechanics.cjs` | Premie do obrażeń zależne od HP przeciwnika (progi) i własnego (kroki), sumowanie, wartości graniczne, warunkowy dodatkowy atak, walidacja i opisy |
+| `node tests/skills.cjs` | Koła umiejętności: rangi, koszty, ścieżki od centrum, ANY/ALL, cykle, dwie pule punktów |
+| `node tests/save.cjs` | Autozapis i kontynuacja: odświeżenie przed walką, w walce, po zwycięstwie, awansie i śmierci, uszkodzone zapisy, wersje, błędy pamięci, wiele kart |
+| `node tests/builds.cjs` | Buildy startowe koła ogólnego: zapis, lista, nazwy, wczytanie tylko przy przygotowaniu, wersje, koszty, wymagania, niezależność od autozapisu |
+| `node tests/global-ranking.mjs` | Klient i funkcja rankingu |
+| `node tests/global-ranking-db.mjs KATALOG` | Migracje rankingu na lokalnej bazie PGlite (wymaga katalogu z `@electric-sql/pglite`) |
+| `node tools/simulation-studio/test.cjs`, `test-campaign.cjs`, `test-cli.cjs`, `test-economy.cjs` | Simulation Studio: walki, pełne rozgrywki, CLI i rozliczenie złota |
+
+Testy narzędzi GDS (`tools/game-designer/test.cjs`, `test-cli.cjs`) istnieją tylko lokalnie, razem z GDS.
 
 PlayDrop: https://www.playdrop.ai/@grzyb92ek/iron-fury-autobattler
-
-Zasady dalszego rozwoju: AGENTS.md. Testy: node tests/smoke.cjs, node tests/effects.cjs, node tests/global-ranking.mjs (Node.js, bez zależności).

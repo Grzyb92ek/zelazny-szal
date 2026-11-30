@@ -27,6 +27,7 @@
           <label>Podklasa <select name="subclassId"></select></label>
           <label>Poziom <input name="level" type="number" min="1" max="10000" value="1" required></label>
           <label>Początkowy EXP <input name="exp" type="number" min="0" value="0" required></label>
+          <label>Początkowe złoto <input name="gold" type="number" min="0" step="1" placeholder="Domyślne dla klasy"></label>
           <label>Początkowe HP <input name="hp" type="number" min="0.01" step="0.01" placeholder="Maksymalne HP"></label>
           <label>Pasywka <select name="passiveId"></select></label>
           <label>Przeciwnik <select name="enemyId" required></select></label>
@@ -34,7 +35,7 @@
         </div>
       </fieldset>
       <fieldset><legend>Wyposażenie i rzadkość</legend><div id="gear" class="fields"></div></fieldset>
-      <fieldset><legend>Odblokowane umiejętności</legend><div id="skills" class="skills"></div></fieldset>
+      <fieldset><legend>Rangi umiejętności (koło ogólne i koło podklasy)</legend><div id="skills" class="skills"></div></fieldset>
       <fieldset>
         <legend>Seria i wydajność</legend>
         <div class="fields">
@@ -92,6 +93,15 @@
       <fieldset>
         <legend>Strategie</legend>
         <div id="strategy-options" class="fields"></div>
+        <div class="fields">
+          <label>Zakupy startowe koła ogólnego <input name="startGeneral" placeholder="Identyfikatory po przecinku"></label>
+          <label>Zakupy startowe koła podklasy <input name="startSubclass" placeholder="Identyfikatory po przecinku"></label>
+        </div>
+        <p id="opening-help">Powtórz identyfikator dla kolejnej rangi. Strategia wyda pozostałe punkty startowe.</p>
+        <details>
+          <summary>Identyfikatory i wymagania węzłów</summary>
+          <ul id="opening-nodes"></ul>
+        </details>
         <button type="button" class="secondary" id="all-strategies">Zaznacz wszystkie</button>
         <details>
           <summary>Edytuj parametry i wczytaj strategie</summary>

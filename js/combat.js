@@ -4,7 +4,13 @@ const browserBattleView={
   refresh:r=>{bars();report(r)}, animate:()=>animatePlayerStrike(),
   callout:(...args)=>{if(typeof battleCallout==="function")battleCallout(...args)},
   sprite:(...args)=>{if(typeof battleSprite==="function")battleSprite(...args)},
-  stun:(side,stunned)=>$(side==="player"?"playerArt":"enemyArt").classList.toggle("is-stunned",stunned),
+  stun:(side,stunned,skips=0)=>{
+    const art=$(side==="player"?"playerArt":"enemyArt");
+    art.classList.toggle("is-stunned",stunned);
+    // Pozostała liczba pominiętych ataków widoczna przy ogłuszonej postaci.
+    if(art.dataset){if(stunned)art.dataset.skips=skips;else delete art.dataset.skips}
+  },
+  cue:(...args)=>{if(typeof battleCue==="function")battleCue(...args)},
   turn:turn=>{$("outcome").textContent="WALKA TRWA · TURA "+turn}
 };
 const battleView=()=>battleEffects?.runtime?.view??browserBattleView;
@@ -53,7 +59,7 @@ function resolveBattleDamage(side,raw,armor,penetration,hp,attack,reduction,crit
     if(!Number.isFinite(raw))observe("invalidStat",{side,stat:"rawDamage",value:raw});
     const withoutArmor=attackDamage(raw,0,0,hp,attack.hitMultiplier,reduction);
     const withoutPenetration=attackDamage(raw,armor,0,hp,attack.hitMultiplier,reduction);
-    observe("hit",{side,damage,critical,raw,armor,penetration,ignoredArmor:attack.ignoreArmor,blocked:Boolean(attack.block),
+    observe("hit",{side,damage,critical,raw,armor,penetration,ignoredArmor:attack.ignoreArmor||attack.armorRemaining<1,blocked:Boolean(attack.block),
       effectiveArmor:Math.max(0,armor-penetration), prevented:num(withoutArmor-unblocked),
       recovered:num(unblocked-withoutPenetration)});
   }
@@ -89,11 +95,11 @@ function settleHitEffects(r,playerAttacks,critical=false){
     }
     if(playerAttacks&&critical&&state.passive?.id==="bloodlust"){
       const healed=heal(3,"Żądza krwi",true);
-      observeIntrinsic(attacker,"bloodlust","Żądza krwi","heal","onCrit",{hp:healed});
+      observeIntrinsic(attacker,"bloodlust","Żądza krwi","heal","onCrit",{hp:healed,effectiveHealing:healed});
     }
     if(!playerAttacks&&enemy.skill==="lifesteal"&&r.enemyHits%enemy.interval===0){
       const healed=heal(enemy.power,"Wampiryzm",true);
-      observeIntrinsic(attacker,"lifesteal","Wampiryzm","heal","onHit",{hp:healed});
+      observeIntrinsic(attacker,"lifesteal","Wampiryzm","heal","onHit",{hp:healed,effectiveHealing:healed});
     }
     let healed=num(current-hp);
     setEffectHp(attacker,current);
@@ -117,7 +123,7 @@ function settleHitEffects(r,playerAttacks,critical=false){
   const afterHeal=effectHp(attacker);
   const reflection={amount:battleStat(defender,"damageReflect"),multiplier:1};
   if(afterHeal>0)emitBattleEffect(defender,"beforeReflect",{reflection});
-  const reflected=limitedDamage(reflection.amount*reflection.multiplier,effectHp(attacker),battleStat(attacker,"damageReduction"));
+  const reflected=limitedDamage(reflection.amount*reflection.multiplier,effectHp(attacker),incomingDamageReduction(attacker));
   if(reflected>0){
     setEffectHp(attacker,num(effectHp(attacker)-reflected));
     const reportKey=playerAttacks?"received":"dealt";
@@ -131,15 +137,26 @@ function settleHitEffects(r,playerAttacks,critical=false){
 }
 
 function effectAttack(side){
-  const attack={multiplier:1,hitMultiplier:1,ignoreArmor:false,dodged:false};
+  countEffectAttack(side);
+  const attack={multiplier:1,hitMultiplier:1,damageBonus:0,ignoreArmor:false,armorRemaining:1,dodged:false};
   emitBattleEffect(side,"onAttack",{attack});
   if(state.hp>0&&state.enemyHp>0)emitBattleEffect(oppositeEffectSide(side),"beforeIncomingAttack",{attack});
   return attack;
 }
 
+// Szansa na unik z statystyki dodgeChance. Rzut następuje tylko przy dodatniej szansie, więc nie zmienia kolejności losowań.
+function rollDodgeStat(defender,attack,random){
+  if(attack.dodged)return false;
+  const chance=limitedStat(defender,"dodgeChance");
+  if(chance<=0||!(random()*100<chance))return false;
+  attack.dodged=true;
+  return true;
+}
+
 function missedAttack(side){
   battleObserver()?.("dodge",{side});
   battleView().sprite?.(side,"dodge");
+  battleView().callout?.(side,"UNIK","dodge");
   battleView().log?.(effectOwnerName(side)+": unik!",true);
   emitBattleEffect(side,"onDodge");
 }
@@ -160,6 +177,7 @@ function playerStrike(r,random=battleEffects?.runtime?.random??Math.random){
   if(state.hp<=0||state.enemyHp<=0){view.refresh?.(r);return}
   const enemy=state.enemy;
   const naturalDodge=!attack.dodged&&enemy.skill==="dodge"&&random()<enemy.power/100;
+  if(!naturalDodge)rollDodgeStat("enemy",attack,random);
   const dodged=attack.dodged||naturalDodge;
   const crit=resolveAttackCritical("player",dodged,random);
   if(dodged){
@@ -182,10 +200,10 @@ function playerStrike(r,random=battleEffects?.runtime?.random??Math.random){
     damage*=1.25;view.log?.("Egzekutor: +25% DMG",true);
     observeIntrinsic("player","executioner","Egzekutor","scaleAttack","beforeAttackDamage",{attackMultiplier:.25});
   }
-  damage*=attack.multiplier*(1+battleStat("player","attackDamageBonus")/100);
+  damage*=attack.multiplier*(1+battleStat("player","attackDamageBonus")/100)*(1+attack.damageBonus/100);
   if(crit){damage=Math.floor(damage*battleStat("player","critD")/100);r.crits++}
-  const armor=attack.ignoreArmor?0:battleStat("enemy","armor"), penetration=battleStat("player","armorPenetration");
-  const actual=resolveBattleDamage("player",damage,armor,penetration,state.enemyHp,attack,battleStat("enemy","damageReduction"),crit,random);
+  const armor=attack.ignoreArmor?0:num(battleStat("enemy","armor")*attack.armorRemaining), penetration=battleStat("player","armorPenetration");
+  const actual=resolveBattleDamage("player",damage,armor,penetration,state.enemyHp,attack,incomingDamageReduction("enemy"),crit,random);
   state.enemyHp=num(state.enemyHp-actual);
   r.dealt=num(r.dealt+actual);
   r.hits++;
@@ -227,6 +245,7 @@ function enemyStrike(r,random=battleEffects?.runtime?.random??Math.random){
   const attack=effectAttack("enemy");
   if(state.hp<=0||state.enemyHp<=0){view.refresh?.(r);return}
   r.enemyAttempts=(r.enemyAttempts??0)+1;
+  rollDodgeStat("player",attack,random);
   const crit=resolveAttackCritical("enemy",attack.dodged,random);
   if(attack.dodged){missedAttack("player");view.refresh?.(r);return}
   if(state.hp<=0||state.enemyHp<=0){view.refresh?.(r);return}
@@ -235,7 +254,9 @@ function enemyStrike(r,random=battleEffects?.runtime?.random??Math.random){
   emitBattleEffect("enemy","beforeAttackDamage",{attack,critical:crit});
   if(state.hp<=0||state.enemyHp<=0){view.refresh?.(r);return}
   // Kradzież działa przy każdym ataku przeciwnika, który nie został uniknięty. Skradzione złoto przepada.
+  if(enemy.skill==="stealGold"){r.stealAttempts=(r.stealAttempts??0)+1}
   if(enemy.skill==="stealGold"&&random()*100<enemy.stealChance){
+    r.stealSuccesses=(r.stealSuccesses??0)+1;
     const amount=Math.max(0,Math.min(enemy.stealGold,state.gold));
     state.gold=Math.max(0,state.gold-amount);
     r.stolen=num(r.stolen+amount);
@@ -250,19 +271,20 @@ function enemyStrike(r,random=battleEffects?.runtime?.random??Math.random){
     observeIntrinsic("enemy","charge","Szarża","scaleAttack","beforeAttackDamage",{attackMultiplier:enemy.power-1});
     view.log?.(enemy.name+": SZARŻA ×"+enemy.power+"!",true);
   }
-  raw*=attack.multiplier*(1+battleStat("enemy","attackDamageBonus")/100);
+  raw*=attack.multiplier*(1+battleStat("enemy","attackDamageBonus")/100)*(1+attack.damageBonus/100);
   if(crit)raw=Math.floor(raw*battleStat("enemy","critD")/100);
-  applyEnemyHit(r,resolveBattleDamage("enemy",raw,attack.ignoreArmor?0:battleStat("player","armor"),
-    battleStat("enemy","armorPenetration"),state.hp,attack,battleStat("player","damageReduction"),crit,random),crit,true,attack.block);
+  applyEnemyHit(r,resolveBattleDamage("enemy",raw,attack.ignoreArmor?0:num(battleStat("player","armor")*attack.armorRemaining),
+    battleStat("enemy","armorPenetration"),state.hp,attack,incomingDamageReduction("player"),crit,random),crit,true,attack.block);
 }
 function bonusAttack(e,random=battleEffects?.runtime?.random??Math.random){return e.skill==="extra"&&random()<e.power/100}
-function battleReport(){return {dealt:0,received:0,crits:0,hits:0,enemyHits:0,reward:0,purse:0,healed:0,exp:0,stolen:0}}
+function battleReport(){return {dealt:0,received:0,crits:0,hits:0,enemyHits:0,reward:0,purse:0,healed:0,exp:0,stolen:0,stealAttempts:0,stealSuccesses:0,generalPoints:0,subclassPoints:0}}
 function attackBudget(carry,speed){const total=carry+Math.round(speed*100);return {attacks:Math.floor(total/100),carry:total%100}}
 function battleStrike(side,r,kind="regular",source){
   battleEffects?.runtime?.checkpoint?.("strike");
   battleObserver()?.("strike",{side,kind,source});
   if(side==="player")playerStrike(r);
   else enemyStrike(r);
+  expireAttackLayers(side);
 }
 
 // The browser waits at each yield. Local runners advance the same mechanics synchronously.
@@ -347,10 +369,18 @@ function* battleSteps(r,active,runtime={}){
     }
     r.exp=xpReward()+(enemy.xpBonus??0);
     state.exp+=r.exp;
+    // Nagroda punktowa przeciwnika (np. bossa); klucz rundy chroni przed podwójnym przyznaniem.
+    const points=grantSkillPoints(enemy,"enemy:"+enemy.id+":"+state.round);
+    if(points){
+      r.generalPoints=points.general;r.subclassPoints=points.subclass;
+      view.log?.("Nagroda za przeciwnika: "+skillRewardText(points),true);
+    }
   }
   const effectGold=battleEndEffects();
-  const reward=state.dead?effectGold:Math.floor(num((enemy.gold+r.purse+effectGold)*battleEffects.rewardScale));
-  state.gold+=reward-effectGold;
+  // Nagrody oznaczone jako niepodlegające mnożnikom (unscaledReward) są doliczane po mnożnikach nagrody.
+  const fixedGold=battleEffects.fixedGold;
+  const reward=state.dead?effectGold+fixedGold:Math.floor(num((enemy.gold+r.purse+effectGold)*battleEffects.rewardScale))+fixedGold;
+  state.gold+=reward-effectGold-fixedGold;
   r.reward=reward;
   if(runtime.observe)removeBattleLayers(()=>true,"battleEnded");
   battleEffects=null;
@@ -371,8 +401,15 @@ async function playBattleSteps(steps){
   return step.value;
 }
 
-async function fight({random,observe}={}){
+async function fight({random,observe,resumeSeed}={}){
   if(state.location!=="arena"||state.phase!=="main"||pending!==null||!state.enemy)return;
+  // Przeglądarka losuje walkę z zapisanego ziarna: po odświeżeniu ta sama walka ma ten sam przebieg (js/save.js).
+  let saved=false;
+  if(!random&&typeof beginBattleSave==="function"){
+    const seed=beginBattleSave(resumeSeed);
+    if(seed===false)return;
+    if(seed!==null){random=createRunPrng(seed);saved=true}
+  }
   state.phase="combat";
   renderLocationLinks();
   const token=++battleToken;
@@ -396,9 +433,11 @@ async function fight({random,observe}={}){
   try{
     const result=await playBattleSteps(battleSteps(r,active,{random,observe,trace:Boolean(observe)}));
     if(!result)return;
+    if(saved)saveBattleResult(result,r);
     renderLocationLinks();
     renderCharacter();
     bars();report(r);
+    if(r.generalPoints||r.subclassPoints)refreshSkillPoints();
     $("outcome").textContent=state.dead?"KONIEC GRY":"ZWYCIĘSTWO";
     addLog(state.dead?selectedClass().name+" poległ.":"Zwycięstwo! +"+r.reward+" złota, +"+r.exp+" EXP",true);
     $("continue").classList.toggle("hidden",state.dead);

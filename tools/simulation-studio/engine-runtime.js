@@ -4,15 +4,66 @@
   const activeEnemies = enemies.flat();
   const equipmentRarities = item => (itemRarity(item) === "common" ? ["common"] : []).concat("uncommon", "rare");
 
+  // Użycie wzmocnienia warstwy jest ciągłe. Rejestruj początek po odczycie bojowym,
+  // wykorzystując wyłącznie warunki i wartość warstwy rozstrzygnięte przez silnik.
+  const activeAmplifiers=new WeakMap();
+  const readStat=battleStat, readLayer=effectiveLayerValue, checkCondition=effectConditionPasses;
+  let observedLayers, checkedAmplifiers;
+  effectConditionPasses=function(effect,...args){
+    const passes=checkCondition(effect,...args);
+    if(checkedAmplifiers&&passes&&effect.value&&effect.action==="amplifyStat")checkedAmplifiers.add(effect);
+    return passes;
+  };
+  effectiveLayerValue=function(layer){
+    if(!observedLayers||!layer.stacking||observedLayers.side!==layer.side||observedLayers.stat!==layer.stat)
+      return readLayer(layer);
+    const previous=checkedAmplifiers;
+    checkedAmplifiers=new Set();
+    try {
+      const value=readLayer(layer);
+      const percent=[...checkedAmplifiers].reduce((sum,effect)=>sum+effect.value,0);
+      for(const effect of checkedAmplifiers){
+        const remaining=percent-effect.value;
+        const without=remaining?num(layer.value*(1+remaining/100)):layer.value;
+        observedLayers.gains.set(effect,(observedLayers.gains.get(effect)??0)+value-without);
+      }
+      return value;
+    } finally {checkedAmplifiers=previous}
+  };
+  battleStat=function(side,stat,mechanical=true){
+    const battle=battleEffects, observe=mechanical&&!battle?.ended?battle?.runtime?.observe:null;
+    if(!observe||!battle.instances[side].some(({effect})=>effect.action==="amplifyStat"&&effect.stat===stat))
+      return readStat(side,stat,mechanical);
+    const previous=observedLayers, gains=new Map();
+    observedLayers={side,stat,gains};
+    let value;
+    try {value=readStat(side,stat,mechanical)} finally {observedLayers=previous}
+    if(!activeAmplifiers.has(battle))activeAmplifiers.set(battle,new Map());
+    const history=activeAmplifiers.get(battle), key=side+":"+stat, prior=history.get(key);
+    const used=new Set();
+    history.set(key,used);
+    if(gains.size)for(const instance of battle.instances[side]){
+      if(!gains.has(instance.effect))continue;
+      const identity=battleEffectIdentity(instance,side), gain=num(gains.get(instance.effect));
+      observe("effectEligible",identity);
+      if(!gain)continue;
+      used.add(instance.effect);
+      if(!prior?.has(instance.effect))observe("effect",{...identity,active:true,stat,value:gain});
+      observe("effectContribution",{...identity,changes:{["stat:"+stat+":read"]:gain}});
+    }
+    return value;
+  };
+
   function catalog() {
     return {
       classes: worldCatalog.classes.map(({id, name, passives}) => ({id, name, passives})),
       subclasses: worldCatalog.classes.flatMap(profile => subclassesFor(profile.id)).map(({id, name, classId, wheelId}) => ({id, name, classId, wheelId})),
-      wheels: skillCatalog.wheels.map(({id, nodes, links}) => ({id, nodes: nodes.map(({id, name, cost, level}) => ({id, name, cost, level})), links})),
+      wheels: skillCatalog.wheels.map(({id, name, nodes, links}) => ({id, name, nodes: nodes.map(({id, name, cost, level, maxRank, rankCosts, requireMode}) =>
+        ({id, name, cost, level, requireMode, maxRank: maxRank ?? 1, rankCosts: rankCosts ?? []})), links})),
       items: baseItems.map(item => ({id:item.id, name:item.name, slot:item.slot, two:Boolean(item.two), rarities:equipmentRarities(item)})),
       enemies: activeEnemies.map(({id, name, category}) => ({id, name, category})),
-      effects: [...effectCatalog.effects.map(({id,name})=>({id,name})),
-        ...modifierCatalog.map(({effect})=>({id:"advanced:"+effect.id,name:effect.name??effect.id}))],
+      effects: [...effectCatalog.effects.map(({id,name,action})=>({id,name,action})),
+        ...modifierCatalog.map(({effect})=>({id:"advanced:"+effect.id,name:effect.name??effect.id,action:effect.action}))],
       slots: Object.fromEntries(Object.entries(slots).map(([id, [name]]) => [id,name])),
       rarities: itemRarityLabels,
       passives: passives.map(({id, name}) => ({id, name})),
@@ -32,8 +83,8 @@
     Object.assign(state, {
       classId: config.classId, subclassId: config.subclassId, level: config.level,
       exp: config.exp, round: config.round, location: "arena", phase: "main",
-      gold: build.profile.gold, skillPoints: build.points, passive: build.passive,
-      unlockedSkills: new Set(config.skills), enemy: {...build.enemy}, enemyHp: build.enemy.hp
+      gold: config.gold ?? build.profile.gold, skillPoints: build.points, passive: build.passive,
+      skillRanks: build.ranks, enemy: {...build.enemy}, enemyHp: build.enemy.hp
     });
     for (const [slot, item] of build.equipment) setEquipment({...item},slot);
     recalc();
@@ -46,20 +97,27 @@
     const available = subclassesFor(profile.id);
     const subclass = available.find(({id}) => id === config.subclassId);
     requireValue(subclass || (!available.length && config.subclassId === null), "Wybierz dostępną podklasę tej klasy.");
-    const wheel = skillCatalog.wheels.find(({id}) => id === subclass?.wheelId);
-    let points = skillCatalog.settings.startingPoints + (config.level - 1) * skillCatalog.settings.pointsPerLevel;
-    const learned = new Set();
-    let remaining = [...config.skills];
-    while (remaining.length) {
-      const ready = remaining.filter(id => wheel?.nodes.some(node => node.id === id && node.level <= config.level && skillPrerequisites(wheel,node,learned)));
-      requireValue(ready.length, "Wybrane umiejętności wymagają wyższego poziomu lub innych węzłów koła.");
-      for (const id of ready) {
-        points -= wheel.nodes.find(node => node.id === id).cost;
-        learned.add(id);
+    // Każde koło ma własną pulę i własną listę (powtórzenie ID oznacza kolejną rangę węzła).
+    const points = {}, ranks = {};
+    for (const pool of skillPools) {
+      const wheel = skillCatalog.wheels.find(({id}) => id === (pool === "general" ? skillCatalog.settings.generalWheelId : subclass?.wheelId));
+      const learned = new Map();
+      let left = skillPointsAtLevel(skillCatalog.settings, pool, config.level);
+      const remaining = [...(pool === "general" ? config.generalSkills : config.skills)];
+      while (remaining.length) {
+        const index = remaining.findIndex(id => {
+          const node = wheel?.nodes.find(entry => entry.id === id), rank = learned.get(id) ?? 0;
+          return node && rank < skillMaxRank(node) && node.level <= config.level && (rank > 0 || skillPrerequisites(wheel,node,learned));
+        });
+        requireValue(index >= 0, "Wybrane umiejętności wymagają wyższego poziomu, innych węzłów koła albo przekraczają maksymalną rangę.");
+        const [id] = remaining.splice(index,1), node = wheel.nodes.find(entry => entry.id === id), rank = learned.get(id) ?? 0;
+        left -= skillRankCost(node,rank + 1);
+        learned.set(id,rank + 1);
       }
-      remaining = remaining.filter(id => !learned.has(id));
+      requireValue(left >= 0, "Za mało punktów umiejętności na tym poziomie (" + skillPoolNames[pool].toLowerCase() + ").");
+      points[pool] = left;
+      ranks[pool] = learned;
     }
-    requireValue(points >= 0, "Za mało punktów umiejętności na tym poziomie.");
     const enemyBase = activeEnemies.find(({id}) => id === config.enemyId);
     requireValue(enemyBase, "Przeciwnika nie ma w aktywnej arenie.");
     const passive = config.passiveId ? passives.find(({id}) => id === config.passiveId) : null;
@@ -72,7 +130,7 @@
       requireValue(!item.two || (slot === "left" && !config.gear.right), "Broń dwuręczna zajmuje oba miejsca. Wybierz ją w lewej ręce.");
       equipment.push([slot, chosen.rarity === "common" ? item : chosen.rarity === "rare" ? rareFromUncommon(promote(item)) : promote(item)]);
     }
-    const build = {config, profile, points, passive, equipment, enemy:scaleEnemy(enemyBase,config.round)};
+    const build = {config, profile, points, ranks, passive, equipment, enemy:scaleEnemy(enemyBase,config.round)};
     setup(build);
     build.stats = Object.fromEntries(Object.keys(characterStatLabels).map(key => [key,key === "hp" ? state.max : state[key]]));
     for (const [key,value] of Object.entries(build.stats)) requireValue(Number.isFinite(value), `Nieprawidłowa statystyka postaci ${key}.`);
@@ -85,10 +143,10 @@
   function describe(build) {
     return {
       className:build.profile.name, subclassName:skillCatalog.subclasses.find(row => row.id === build.config.subclassId)?.name ?? null,
-      stats:build.stats, initialHp:build.config.hp ?? build.stats.hp, skillPoints:build.points,
+      stats:build.stats, initialHp:build.config.hp ?? build.stats.hp, initialGold:build.config.gold ?? build.profile.gold, skillPoints:{...build.points},
       equipment:build.equipment.map(([slot, item]) => ({slot:slots[slot][0], id:item.id, name:item.name, rarity:itemRarityLabels[itemRarity(item)]})),
-      skills:(skillCatalog.wheels.find(wheel => wheel.id === skillCatalog.subclasses.find(row => row.id === build.config.subclassId)?.wheelId)?.nodes ?? [])
-        .filter(({id}) => build.config.skills.includes(id)).map(({id,name}) => ({id,name})), enemy:build.enemy
+      skills:skillPools.flatMap(pool => (skillCatalog.wheels.find(wheel => wheel.id === (pool === "general" ? skillCatalog.settings.generalWheelId : skillCatalog.subclasses.find(row => row.id === build.config.subclassId)?.wheelId))?.nodes ?? [])
+        .filter(({id}) => build.ranks[pool].has(id)).map(({id,name}) => ({id,name,pool,rank:build.ranks[pool].get(id)}))), enemy:build.enemy
     };
   }
 
@@ -100,7 +158,7 @@
     const entries = map => Array.from(map, ([key,value]) => [stableKey(key),value]);
     return {
       hp: state.hp, enemyHp: state.enemyHp, max: state.max, enemy: {...state.enemy}, dead: state.dead, wins: state.wins,
-      phase: state.phase, exp: state.exp, level: state.level, skillPoints: state.skillPoints,
+      phase: state.phase, exp: state.exp, level: state.level, skillPoints: totalSkillPoints(),
       gold: state.gold, goldCarry: state.goldCarry, permanentHpBonus: state.permanentHpBonus,
       permanentEffects: state.permanentEffects.map(layer => ({...layer,key:stableKey(layer.key),until:Number.isFinite(layer.until)?layer.until:null})),
       effectRunTotals: entries(state.effectRunTotals), effectRunUses: entries(state.effectRunUses),
@@ -127,7 +185,7 @@
       observe?.(type,details);
     };
     try {
-      const {level,skillPoints,permanentHpBonus} = state;
+      const {level,permanentHpBonus} = state, skillPoints = totalSkillPoints(), goldStart = state.gold;
       state.phase="combat";
       const steps = battleSteps(report,()=>true,{view:quiet,random,observe:monitor,trace,checkpoint});
       let step;
@@ -135,8 +193,8 @@
       for (const value of [state.hp,state.enemyHp,state.max,state.gold,...Object.values(report)]) {
         if (!Number.isFinite(value)) throw {code:"invalidStat",message:"Nieskończona lub nieliczbowa wartość wyniku walki."};
       }
-      return {outcome:step.value.outcome,report,turns,events,hp:state.hp,enemyHp:state.enemyHp,
-        maxHpGain:state.permanentHpBonus-permanentHpBonus, levelGain:state.level-level, skillPoints:state.skillPoints-skillPoints,
+      return {outcome:step.value.outcome,report,turns,events,hp:state.hp,enemyHp:state.enemyHp,goldStart,goldEnd:state.gold,
+        maxHpGain:state.permanentHpBonus-permanentHpBonus, levelGain:state.level-level, skillPoints:totalSkillPoints()-skillPoints,
         permanentLayers:state.permanentEffects.length, ...(trace?{state:finalState()}:null)};
     } catch (error) {
       const outcome = ["turnLimit","eventLimit","stopped","invalidStat"].includes(error?.code) ? error.code : "engineError";

@@ -76,7 +76,7 @@ const hit=(r,times=1)=>{for(let i=0;i<times;i++)playerStrike(r,()=>0)};
 async function checkRareEffects(){
   const rng=Math.random;
   try{
-    assert.equal(effectCatalog.effects.length,41);
+    assert.equal(effectCatalog.effects.filter(effect=>!effect.id.startsWith("og-")).length,47);
     assert.equal(effectCatalog.assignments.length,34);
     const itemAssignments=effectCatalog.assignments.filter(row=>row.kind==="item");
     assert.deepEqual(new Set(itemAssignments.map(row=>row.sourceId)),new Set(baseItems.map(item=>item.id)));
@@ -368,28 +368,32 @@ checkAdditionalRareEffects();
 function checkBerserkSkills(){
   const r=reset();
   state.subclassId="berserk";
-  state.skillPoints=8;
+  state.skillPoints.subclass=8;
   state.phase="main";
   const wheel=currentSkillWheel();
   assert.equal(wheel.rings.length,2);
-  assert.equal(wheel.nodes.length,8);
+  // Pięć nowych węzłów Berserka (Siła w cierpieniu, Krwawa przemiana, Okrzyk bojowy, Rage, Wielki gniew) ma osobny test: tests/berserker-mechanics.cjs.
+  const newNodes=["sila-w-cierpieniu","krwawa-przemiana","okrzyk-bojowy","rage","wielki-gniew"];
+  const nodes=wheel.nodes.filter(node=>!newNodes.includes(node.id));
+  assert.equal(nodes.length,8);
+  assert.equal(wheel.nodes.length,13);
   const descriptions=[
-    "Przywracanie zdrowia po trafieniu +2 HP.",
+    "Zadajesz więcej obrażeń osłabionym przeciwnikom: +5% poniżej 70% jego HP, +10% poniżej 50% jego HP, +15% poniżej 25% jego HP. Obowiązuje najwyższy spełniony próg, a progi się nie sumują.",
     "Poniżej 50% HP trafienia krytyczne przywracają dodatkowe 5 HP.",
-    "Poniżej 50% HP zadawane obrażenia zwiększają się o 20%.",
-    "Poniżej 25% HP szybkość ataku zwiększa się o 0,5.",
+    "Poniżej 70% własnego HP zadajesz o 5% więcej obrażeń za każde pełne 10% utraconego HP. Premie z HP przeciwnika i własnego HP sumują się.",
+    "Poniżej 30% HP, po trafieniu wykonujesz dodatkowy atak. Szansa zadziałania to 25%.",
     "Obrażenia +3. Przebicie pancerza +2.",
     "Zadajesz 25% więcej obrażeń przeciwnikom posiadającym mniej niż 25% HP.",
     "Każde otrzymane trafienie zwiększa obrażenia o 1 do końca walki. Maksymalnie +10 obrażeń.",
     "Raz na walkę, po spadku poniżej 20% HP, odzyskujesz 15% maksymalnego HP i zadajesz 20% więcej obrażeń do końca walki. Nie zapobiega śmierci."
   ];
-  assert.deepEqual(wheel.nodes.map(node=>skillDescription(node,definedEffectInstances(node,"skill").map(row=>row.effect))),descriptions);
-  assert.equal(skillDescription({...wheel.nodes[0],description:"Własny opis."},[]),"Własny opis.");
+  assert.deepEqual(nodes.map(node=>skillDescription(node,definedEffectInstances(node,"skill").map(row=>row.effect))),descriptions);
+  assert.equal(skillDescription({...nodes[0],description:"Własny opis."},[]),"Własny opis.");
   assert.ok(!unlockSkill("krwawy-trans"));
-  for(const node of wheel.nodes)assert.ok(unlockSkill(node.id),node.id);
-  assert.equal(state.skillPoints,0);
+  for(const node of nodes)assert.ok(unlockSkill(node.id),node.id);
+  assert.equal(state.skillPoints.subclass,0);
   assert.ok(!unlockSkill("zadza-krwi"));
-  assert.equal(state.healOnHit,2);
+  assert.equal(state.healOnHit,0,"Żądza krwi nie daje już leczenia po trafieniu");
   assert.equal(state.dmg,selectedClass().dmg+3);
   assert.equal(state.armorPenetration,2);
   const expected=state.dmg;recalc();assert.equal(state.dmg,expected);
@@ -401,17 +405,15 @@ function checkBerserkSkills(){
   state.phase="combat";
   beginBattleEffects(r);
   playerStrike(r,()=>0);
-  assert.equal(r.dealt,20);assert.equal(state.hp,52,"50% does not trigger bonus; ordinary hit healing still works");
+  assert.equal(r.dealt,22);assert.equal(state.hp,50,"50% HP: Berserkerski szał +10% (2 pełne kroki), bez leczenia przy trafieniu");
   state.hp=49;
   playerStrike(r,()=>0);
-  assert.equal(r.dealt,44);assert.equal(state.hp,56,"rage and critical heal stack with on-hit healing");
-  state.hp=25;assert.equal(battleStat("player","speed"),1);
-  state.hp=24;assert.equal(battleStat("player","speed"),1.5);
-  assert.equal(attackBudget(50,battleStat("player","speed")).attacks,2);
+  assert.equal(r.dealt,44);assert.equal(state.hp,54,"49% HP: Szał +10%, krytyk leczy +5");
+  state.hp=24;assert.equal(battleStat("player","speed"),1,"szybkość nie zależy już od HP (Nieokiełznana furia daje dodatkowy atak)");
   state.hp=70;assert.equal(battleStat("player","speed"),1);
   state.enemyHp=250;state.crit=0;
-  let before=r.dealt;playerStrike(r,()=>.99);assert.equal(r.dealt-before,20);
-  state.enemyHp=249;before=r.dealt;playerStrike(r,()=>.99);assert.equal(r.dealt-before,25);
+  let before=r.dealt;playerStrike(r,()=>.99);assert.equal(num(r.dealt-before),22,"250/1000 HP: Żądza krwi +10%");
+  state.enemyHp=249;before=r.dealt;playerStrike(r,()=>.99);assert.equal(num(r.dealt-before),28.75,"249/1000 HP: Egzekutor ×1,25 i Żądza krwi +15%");
   state.enemy.skill="dodge";state.enemy.power=100;state.hp=60;
   playerStrike(r,()=>0);assert.equal(state.hp,60);
   state.enemy.skill="none";state.enemyHp=800;state.hp=50;
@@ -421,7 +423,7 @@ function checkBerserkSkills(){
   enemyStrike(r);assert.equal(state.hp,33);
   assert.equal(battleStat("player","attackDamageBonus"),20);
   state.hp=60;state.enemyHp=800;before=r.dealt;playerStrike(r,()=>.99);
-  assert.equal(r.dealt-before,36,"last rage remains after recovery");
+  assert.equal(num(r.dealt-before),37.8,"last rage remains after recovery; 60% HP: Szał +5%");
   state.hp=21;enemyStrike(r);assert.equal(state.hp,19,"last rage activates once");
   beginBattleEffects(r);
   assert.equal(battleStat("player","attackDamageBonus"),0);
@@ -433,7 +435,7 @@ function checkBerserkSkills(){
   state.hp=30;state.crit=100;
   beginBattleEffects(r);
   playerStrike(r,()=>0);
-  assert.equal(state.hp,39,"Krwawa uczta doubles the on-hit modifier while the separate critical heal remains +5");
+  assert.equal(state.hp,35,"Krwawa uczta mnoży leczenie po trafieniu (bez Żądzy krwi 0), krytyk nadal leczy +5");
   console.log("PASS: all 8 Berserk skills, thresholds, stacking, reset and unlock requirements");
 }
 checkBerserkSkills();
@@ -450,7 +452,7 @@ function checkAdvancedModifiers(){
   modifierCatalog.push(axe,classRule,enemy,skill,{...skill,wheelId:"other",effect:{...skill.effect,id:"other-wheel",value:99}});
   try{
     let r=rareBattle({left:"iron-axe",armor:"druid-armor"},{hp:70},{hp:100,damage:15});
-    state.subclassId="berserk";state.unlockedSkills.add("zadza-krwi");
+    state.subclassId="berserk";state.skillRanks.subclass.set("zadza-krwi",1);
     beginBattleEffects(r);
     for(const expected of [62,54,45,36,32]){enemyStrike(r);assert.equal(state.hp,expected)}
     assert.equal(JSON.stringify(roots),named,"named fifth-hit effect stays independent");
@@ -460,7 +462,7 @@ function checkAdvancedModifiers(){
     assert.match(sourceEffectDescription("enemy","test"),/3%/);
     assert.match(sourceEffectDescription("class","barbarian"),/2%/);
     state.enemyHp=40;state.dmg=10;
-    playerStrike(r,()=>.99);assert.equal(state.enemyHp,33,"enemy owns a separate configured value");
+    playerStrike(r,()=>.99);assert.equal(state.enemyHp,32,"enemy owns a separate configured value; Żądza krwi +10% przy 40% HP przeciwnika");
     beginBattleEffects(r);
     state.hp=70;enemyStrike(r);assert.equal(state.hp,61,"run limit survives a new battle");
     state.backpack[0]={item:state.gear.left,count:1};state.gear.left=null;

@@ -13,6 +13,33 @@
   function selectSubclass() {
     const rows=catalog.catalog.subclasses.filter(row=>row.classId===get("classId").value);
     options(get("subclassId"),rows.length?rows:[{id:"",name:"Brak podklasy"}]);
+    describeOpening();
+  }
+  function describeOpening(){
+    const {points,wheels,subclasses}=catalog.catalog;
+    const subclass=subclasses.find(row=>row.id===get("subclassId").value);
+    const pools=[["startGeneral",points.generalWheelId,points.general.startingPoints],
+      ["startSubclass",subclass?.wheelId,subclass?points.subclass.startingPoints:0]];
+    const entries=[];
+    for(const [field,id,budget] of pools){
+      const wheel=wheels.find(row=>row.id===id);
+      const input=get(field);
+      input.disabled=!wheel;
+      input.placeholder=wheel?.nodes.filter(node=>node.level<=1&&wheel.links.some(link=>link.from==="center"&&link.to===node.id))
+        .slice(0,2).map(node=>node.id).join(", ")||"Identyfikatory po przecinku";
+      input.title=wheel?`${wheel.name} · ${budget} pkt na starcie`:"Brak koła";
+      for(const node of wheel?.nodes??[]){
+        const prerequisites=wheel.links.filter(link=>link.to===node.id).map(({from,minRank=1})=>
+          from==="center"?"centrum":`${from} (r. ${minRank})`);
+        const row=document.createElement("li");
+        const idLabel=document.createElement("code");
+        idLabel.textContent=node.id;
+        row.append(idLabel,` · ${node.name} · ${wheel.name} · poziom ${node.level} · maks. ranga ${node.maxRank} · `+
+          prerequisites.join(node.requireMode==="any"?" lub ":" i "));
+        entries.push(row);
+      }
+    }
+    $("opening-nodes").replaceChildren(...entries);
   }
   function selectWorkers() {
     const profile=get("profile").value;
@@ -86,7 +113,7 @@
     $("start-campaign").textContent=mode==="evolution"?"Rozpocznij odkrywanie":"Rozpocznij serie";
     if(mode==="evolution"&&!experimentsLoaded)refreshExperiments().catch(e=>failure(e.message));
   };
-  get("classId").onchange=selectSubclass;get("profile").onchange=selectWorkers;
+  get("classId").onchange=selectSubclass;get("subclassId").onchange=describeOpening;get("profile").onchange=selectWorkers;
   $("experiments").onchange=updateStatus;
   $("all-strategies").onclick=()=>{
     const boxes=[...$("strategy-options").querySelectorAll("input")];
@@ -95,7 +122,10 @@
   };
   $("strategy-template").onclick=()=>{
     const preset=catalog.strategies.find(row=>row.id===$("strategy-preset").value);
-    if(preset)$("strategy-json").value=JSON.stringify([{preset:preset.id,params:preset.params}],null,2);
+    if(preset){
+      const {opening,...params}=preset.params;
+      $("strategy-json").value=JSON.stringify([{preset:preset.id,params}],null,2);
+    }
   };
   $("strategy-file").onchange=async ()=>{
     try{
@@ -116,6 +146,8 @@
       const strategies=resume?null:custom?JSON.parse(custom):[...$("strategy-options").querySelectorAll("input:checked")].map(node=>node.value);
       const config={classId:get("classId").value,subclassId:get("subclassId").value||null,seed:value("seed"),maxRounds:value("maxRounds"),
         profile:get("profile").value,workers:value("workers"),count:value("count"),minGroup:value("minGroup"),traceIndex:value("traceIndex"),strategies};
+      config.opening=Object.fromEntries([["general","startGeneral"],["subclass","startSubclass"]].map(([pool,field])=>
+        [pool,get(field).disabled?[]:get(field).value.split(",").map(id=>id.trim()).filter(Boolean)]));
       const evolution=Object.fromEntries(["population","generations","runs","mutationChance","mutationPower","freshRate","elites","finalists","holdout"]
         .map(key=>[key,value(key)]));
       const benchmark={count:value("benchCount"),repeats:value("benchRepeats"),warmup:value("benchWarmup")};

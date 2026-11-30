@@ -11,7 +11,7 @@ const root = path.resolve(__dirname,"../..");
 const temp = fs.mkdtempSync(path.join(os.tmpdir(),"sim-cli-"));
 const env = {...process.env,SIMULATION_STUDIO_RESULTS:path.join(temp,"results")};
 function cli(...args) {
-  const result=spawnSync(process.execPath,[path.join(__dirname,"cli.cjs"),...args],{cwd:root,env,encoding:"utf8",windowsHide:true});
+  const result=spawnSync(process.execPath,[path.join(__dirname,"cli.cjs"),...args],{cwd:root,env,encoding:"utf8",windowsHide:true,maxBuffer:64*1024*1024});
   return {...result,json:()=>JSON.parse(result.stdout)};
 }
 const readJson = file => JSON.parse(fs.readFileSync(file,"utf8"));
@@ -58,16 +58,20 @@ const results = report => {const {performance,...rest}=report.results;return res
     assert.equal(cli("compare",compareFile,"--set",'variants=[{"config":{"seed":1}}]').status,2);
 
     // Pełne rozgrywki: pełne listy w JSON i pokrycie całego katalogu.
-    const campaign=cli("campaign","--strategies","balanced,collector","--count","24","--max-rounds","8","--min-group","2","--profile","economical","--json");
+    const campaign=cli("campaign","--strategies","balanced,collector","--count","24","--max-rounds","8","--min-group","2","--profile","economical",
+      "--start-general","og-celnosc,og-celnosc","--start-subclass","zadza-krwi","--json");
     assert.equal(campaign.status,0,campaign.stderr);
     const full=readJson(campaign.json().files.json);
     const total=full.report.results;
-    for(const kind of ["pair","trio","itemSkill","effectPair","build"])assert.ok(total.synergies.full[kind].length>=total.synergies[kind].length);
+    for(const kind of ["pair","trio","itemSkill","wheelPair","subclassSkill","effectPair","build"])
+      assert.ok(total.synergies.full[kind].length>=total.synergies[kind].length);
     assert.ok(Array.isArray(total.skills));
+    assert.ok(total.openings.every(row=>row.nodes.some(node=>node.id==="og-celnosc"&&node.rank>=2)&&row.meanUnspentSubclass===0));
+    assert.equal(total.skillRanks.find(row=>row.id==="og-celnosc"&&row.rank===2).purchases,48);
     const cov=full.coverage.total;
     assert.equal(cov.enemies.length,catalog.enemies.length);
     assert.ok(cov.items.length>=catalog.items.length);
-    assert.equal(cov.skills.length,new Set(catalog.wheels.flatMap(wheel=>wheel.nodes.map(({id})=>id))).size);
+    assert.equal(cov.skills.length,catalog.wheels.reduce((sum,wheel)=>sum+wheel.nodes.length,0));
     assert.equal(cov.effects.length,catalog.effects.length);
     assert.equal(Object.keys(full.coverage.byStrategy).length,2);
     assert.equal(full.summary.strategies.length,2);
@@ -78,6 +82,7 @@ const results = report => {const {performance,...rest}=report.results;return res
     assert.equal(cli("last","json").stdout,fs.readFileSync(last.json,"utf8"));
     assert.match(cli("last","md").stdout,/pełne rozgrywki/);
     assert.match(cli("show",full.summary.id,"csv").stdout,/skills/);
+    assert.match(cli("campaign","--start-general","og-odsetki","--count","1").stderr,/Nielegalny zakup startowy/);
     assert.equal(cli("fight","--unknown","1").status,2);
     assert.equal(cli("catalog","--json").json().enemies.length,catalog.enemies.length);
     for(const mode of ["fight","campaign","evolution","compare","benchmark"])assert.ok(JSON.parse(cli("defaults",mode).stdout).config);

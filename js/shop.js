@@ -16,14 +16,19 @@ function rollShop(random=gameRandom){
   if(potion)state.offers.push({...healthPotion});
 }
 
-const shopPrice=item=>Math.round(item.cost*shopCatalog.buyMultiplier);
-const remainingRerolls=()=>Math.max(0,shopCatalog.rerolls-state.rerollsUsed);
+// Zniżka na zakupy (statystyka shopDiscount, limit w statLimits) obniża cenę po mnożniku sklepu; płatny przedmiot kosztuje co najmniej 1 zł.
+const shopPrice=item=>{
+  const base=Math.round(item.cost*shopCatalog.buyMultiplier),discount=limitedStat("player","shopDiscount");
+  return discount>0&&base>0?Math.max(1,Math.round(base*(1-discount/100))):base;
+};
+const totalRerolls=()=>shopCatalog.rerolls+Math.floor(limitedStat("player","shopRerolls"));
+const remainingRerolls=()=>Math.max(0,totalRerolls()-state.rerollsUsed);
 const canReroll=()=>state.location==="arena"&&state.phase==="main"&&pending===null&&
   remainingRerolls()>0&&state.gold>=shopCatalog.rerollCost;
 function syncShopReroll(){
   const button=$("reroll");
   button.disabled=!canReroll();
-  button.textContent="Przelosuj ("+remainingRerolls()+"/"+shopCatalog.rerolls+")";
+  button.textContent="Przelosuj ("+remainingRerolls()+"/"+totalRerolls()+")";
   button.title="Koszt przelosowania: "+shopCatalog.rerollCost+" zł";
   $("rerollCost").innerHTML="Koszt <b>"+Number(shopCatalog.rerollCost)+" zł</b>";
 }

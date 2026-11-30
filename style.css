@@ -14,6 +14,10 @@
 .game-version {color:#aaa;font-size:12px;white-space:nowrap}
 .avatar > .asset-sprite {position:absolute;inset:0;margin:auto;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
 .avatar.has-asset-sprite > :is(.enemy-sprite,.barbarian-sprite) {visibility:hidden}
+.avatar {isolation:isolate}
+.battle-cue-sprite {position:absolute;z-index:-1;left:50%;top:50%;width:min(135%,235px);height:150%;transform:translate(-50%,-50%);pointer-events:none}
+.battle-cue-sprite--rage {width:min(110%,190px);height:135%}
+.battle-cue-sprite > .asset-sprite {display:block;width:100%;height:100%;object-fit:contain}
 .assigned-asset-icon {width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;margin-right:.28em}
 .game-hud {display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0}
 .game-hud div {display:flex;align-items:baseline;justify-content:space-between;gap:10px;background:#26211d;border:1px solid #554434;border-radius:8px;padding:6px 10px}
@@ -479,8 +483,19 @@ button.gear-slot,button.backpack-slot {cursor:pointer;touch-action:manipulation;
 .slot-art-mirror {transform:scaleX(-1)}
 .frame-empty {--rarity:#3d3d3d}
 .frame-common {--rarity:#f4f4f4}
-.frame-uncommon {--rarity:#43d17a}
-.frame-rare {--rarity:#3b8cff}
+.frame-uncommon {--rarity:#43d17a;--rarity-rgb:67,209,122;--rarity-tint:.10;--rarity-glow:.16}
+.frame-rare {--rarity:#3b8cff;--rarity-rgb:59,140,255;--rarity-tint:.15;--rarity-glow:.24}
+/* Wewnętrzna ramka rzadkości + poświata (pod ikoną i tekstem, nad ciemną bazą slotu) */
+.gear-slot,.backpack-slot {isolation:isolate}
+.gear-slot::before,.backpack-slot::before {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  box-shadow:inset 0 0 0 2px var(--rarity)
+}
+.gear-slot.frame-uncommon::before,.gear-slot.frame-rare::before,
+.backpack-slot.frame-uncommon::before,.backpack-slot.frame-rare::before {
+  background:radial-gradient(ellipse at 50% 50%,rgba(var(--rarity-rgb),var(--rarity-tint)) 0%,rgba(var(--rarity-rgb),calc(var(--rarity-tint) * .4)) 65%,rgba(var(--rarity-rgb),.02) 100%);
+  box-shadow:inset 0 0 0 2px var(--rarity),inset 0 0 22px 4px rgba(var(--rarity-rgb),var(--rarity-glow))
+}
 .backpack-notice {margin:6px 0 0;color:#ffa99b}
 .backpack-notice:empty {display:none}
 
@@ -506,15 +521,29 @@ button.gear-slot,button.backpack-slot {cursor:pointer;touch-action:manipulation;
   transform:rotateX(68deg) rotate(0deg);animation:stunOrbit 1.1s linear infinite}
 @keyframes stunOrbit {to {transform:rotateX(68deg) rotate(360deg)}}
 @media(prefers-reduced-motion:reduce) {.avatar.is-stunned::after {animation:none}}
-/* Komunikaty walki BLOK i RIPOSTA nad portretem. Kolejny taki sam komunikat zastępuje poprzedni, więc tekst pozostaje czytelny przy szybkich atakach. */
+/* Komunikaty walki nad portretem. Pozycję (left/top) przydziela js/ui.js (placePopup), więc nakładające się komunikaty zajmują różne miejsca wokół portretu. */
 .battle-callout {position:absolute;left:50%;top:62%;z-index:6;pointer-events:none;white-space:nowrap;padding:3px 12px 4px;border-radius:6px;
   font:900 clamp(17px,1.5vw,22px)/1 var(--ui-title);letter-spacing:2px;text-transform:uppercase;
   animation:calloutPop .85s ease-out forwards}
 .battle-callout--block {color:#e8f1ff;background:linear-gradient(#3b4654,#1d242d);border:2px solid #b9c7d8;
   text-shadow:0 2px 0 #000,0 0 6px #5d8fd0;box-shadow:0 0 12px #6f9bd5aa}
+.battle-callout--dodge {color:#d8f4ff;background:linear-gradient(#244a5c,#0f222b);border:2px solid #7fd0ee;
+  text-shadow:0 2px 0 #000,0 0 6px #3fb4e0;box-shadow:0 0 12px #4fc3f0aa}
 .battle-callout--feedback {top:-2%;color:#ffd1ea;background:linear-gradient(#6b2656,#2e0f25);border:2px solid #ff8fcb;font-weight:bold;}
 .battle-callout--riposte {top:-2%;color:#ffe9a8;background:linear-gradient(#7a1d14,#3d0d09);border:2px solid #e0a34c;
   text-shadow:0 2px 0 #000,0 0 6px #ff9a2a;box-shadow:0 0 14px #ff7a2aaa}
+.battle-callout--battlecry {top:-2%;color:#fff1c9;background:linear-gradient(#8a2412,#3d0d09);border:2px solid #ffb347;
+  text-shadow:0 2px 0 #000,0 0 8px #ff6a1a;box-shadow:0 0 16px #ff6a1acc}
+.battle-callout--rage {top:-2%;color:#ffd6d0;background:linear-gradient(#6e0d12,#2a0507);border:2px solid #ff4a3d;
+  text-shadow:0 2px 0 #000,0 0 6px #ff1a1a;box-shadow:0 0 12px #ff3a2acc}
+.battle-callout small {display:block;font-size:.62em;font-weight:normal;letter-spacing:0}
+.avatar.is-stunned[data-skips]::before {content:"⏭ " attr(data-skips);position:absolute;z-index:5;right:2%;top:-2%;padding:1px 7px;border-radius:10px;
+  font-size:.8rem;font-weight:bold;color:#ffe9a8;background:#2a1405e6;border:1px solid #ffd864;pointer-events:none}
+.avatar.cue-battleCry {animation:cueShake .6s ease-out}
+.avatar.cue-rage {animation:cueRage .5s ease-out}
+@keyframes cueShake {0%,100%{transform:none}15%{transform:translateX(-4px) scale(1.04)}30%{transform:translateX(4px) scale(1.04)}45%{transform:translateX(-3px)}60%{transform:translateX(3px)}}
+@keyframes cueRage {0%{filter:none}30%{filter:brightness(1.35) saturate(1.8) drop-shadow(0 0 8px #ff2a1a)}100%{filter:none}}
+@media(prefers-reduced-motion:reduce) {.avatar.cue-battleCry,.avatar.cue-rage {animation:none}}
 .battle-callout--gold {color:#FFD700;background:linear-gradient(#4a3608,#1f1703);border:2px solid #FFD700;
   text-shadow:0 2px 0 #000,0 0 6px #b8860b;box-shadow:0 0 12px #ffd700aa}
 @keyframes calloutPop {0%{transform:translate(-50%,6px) scale(.6);opacity:0}18%{transform:translate(-50%,0) scale(1.18);opacity:1}
@@ -590,3 +619,14 @@ button.gear-slot,button.backpack-slot {cursor:pointer;touch-action:manipulation;
 @media(prefers-reduced-motion:reduce) {
   .ui-alert,.ui-alert::after,.claim-alert {animation:none}
 }
+
+/* Zapis rozgrywki: ekran potwierdzenia nowej gry, blokada drugiej karty i ostrzeżenie o błędzie pamięci. */
+#newGameConfirm,#saveConflict{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto;background:rgba(8,4,3,.82)}
+#saveConflict{z-index:80}
+#saveWarning{position:fixed;left:12px;right:12px;bottom:12px;z-index:65;max-width:520px;margin:0 auto;padding:8px 12px;border:1px solid #d9443a;border-radius:8px;background:#3a1512;color:#ffd7d2;font-size:13px;text-align:center}
+#gameMenu{position:fixed;inset:0;z-index:36;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto;background:rgba(8,4,3,.82)}
+.game-menu-button{position:absolute;top:6px;right:10px;margin:0;padding:5px 16px;z-index:4}
+.game-menu-button[hidden]{display:none}
+.game-header:has(.game-menu-button:not([hidden])){padding-top:34px}
+.start-save-note{margin:0;max-width:340px}
+.start-save-note[hidden],.start-btn[hidden]{display:none}

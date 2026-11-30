@@ -14,6 +14,18 @@ const campaign = (() => {
     if(!arena || !activeLocation("menu")) {
       throw Object.assign(new Error("Pełna rozgrywka wymaga aktywnego menu i areny."),{code:"configuration"});
     }
+    for(const {params} of config.strategies??[]){
+      for(const pool of skillPools){
+        const wheel=skillCatalog.wheels.find(row=>row.id===(pool==="general"?skillCatalog.settings.generalWheelId:subclass?.wheelId));
+        const ranks=new Map();
+        let points=skillPointsAtLevel(skillCatalog.settings,pool,1);
+        for(const id of params.opening?.[pool]??[]){
+          const info=wheel&&skillStatus(wheel,ranks,{points,level:1}).get(id);
+          if(!info?.canBuy)throw Object.assign(new Error(`Nielegalny zakup startowy ${pool}: ${id} (następna ranga).`),{code:"configuration"});
+          ranks.set(id,info.rank+1);points-=info.cost;
+        }
+      }
+    }
     return {config,profile,subclass};
   }
 
@@ -63,18 +75,31 @@ const campaign = (() => {
     return {options,ownedRare,rerolls:remainingRerolls(),rerollPrice:shopCatalog.rerollCost,
       stats:{armor:state.armor,speed:state.speed,crit:Math.max(state.crit,state.critFloor),healOnHit:state.healOnHit,
         damageReflect:state.damageReflect,armorPenetration:state.armorPenetration,dmg:state.dmg,attackDamageBonus:state.attackDamageBonus,
-        blockChance:state.blockChance,blockPower:state.blockPower},
+        blockChance:state.blockChance,blockPower:state.blockPower,dodgeChance:state.dodgeChance,damageTaken:state.damageTaken},
       effects:playerEquipmentEffects().map(({effect})=>effect)};
   }
+  const wheelPlans=new WeakMap();
+  function wheelPlan(wheel){
+    if(!wheelPlans.has(wheel))wheelPlans.set(wheel,wheel.nodes.map(node=>({
+      id:node.id,level:node.level,requireMode:node.requireMode,
+      links:wheel.links.filter(link=>link.to===node.id).map(link=>({from:link.from,rank:skillLinkMinRank(link)})),
+      ranks:Array.from({length:skillMaxRank(node)},(_,index)=>({
+        cost:skillRankCost(node,index+1),stats:skillRankModifiers(node,1),
+        effects:definedEffectInstances(node,"skill",wheel.id,index+1).map(({effect})=>effect),
+        previousEffects:index?definedEffectInstances(node,"skill",wheel.id,index).map(({effect})=>effect):[]
+      }))
+    })));
+    return wheelPlans.get(wheel);
+  }
+
   function candidates() {
     const result = [];
     for(const quest of worldCatalog.quests) {
       if(questPosted(quest)) result.push({type:"accept",id:quest.id});
       if(questComplete(quest)) result.push({type:"claim",id:quest.id});
     }
-    const wheel = currentSkillWheel();
-    for(const node of wheel?.nodes??[]) if(skillNodeState(wheel,node)==="available") {
-      result.push({type:"skill",id:node.id,stats:node.modifiers,effects:definedEffectInstances(node,"skill").map(({effect})=>effect)});
+    for(const {pool,wheel,node,rank,cost} of skillPurchases()) {
+      result.push({type:"skill",id:node.id,pool,wheel:wheel.id,name:node.name,rank:rank+1,...wheelPlan(wheel).find(row=>row.id===node.id).ranks[rank],cost});
     }
     if(state.phase!=="main")return result;
     for(const [index,entry] of state.backpack.entries()) {
@@ -135,7 +160,7 @@ const campaign = (() => {
 
   function act(action,emit,onRare) {
     const units=inventoryUnits(), gold=state.gold, previousGear=emit?equipState():null;
-    let result, item, price, delta=0;
+    let result, item, price, delta=0, pointReward;
     const entry=state.backpack[action.index];
     switch(action.type) {
       case "buy":
@@ -147,11 +172,13 @@ const campaign = (() => {
       case "equip": item=entry?.item;result=equipBackpackItem(action.index,entry,action.slot);break;
       case "unequip": item=state.gear[action.slot];result=unequipItem(action.slot);break;
       case "reroll": price=shopCatalog.rerollCost;result=reroll();break;
-      case "skill": result=unlockSkill(action.id);break;
+      case "skill": result=unlockSkill(action.id,action.pool);break;
       case "accept": openQuestBoardFromNotice();result=acceptQuest(worldCatalog.quests.find(q=>q.id===action.id));break;
       case "claim": {
         const quest=worldCatalog.quests.find(q=>q.id===action.id);
-        price=quest?.gold;result=claimQuest(quest);break;
+        const before={...state.skillPoints};
+        price=quest?.gold;result=claimQuest(quest);
+        pointReward=Object.fromEntries(skillPools.map(pool=>[pool,state.skillPoints[pool]-before[pool]]));break;
       }
       default: fault("transaction","Nieznana akcja "+action.type);
     }
@@ -160,15 +187,28 @@ const campaign = (() => {
     const change=state.gold-gold;
     const expected=({buy:-price,sell:price,reroll:-price,claim:price})[action.type];
     if(expected!==undefined&&Math.abs(change-expected)>1e-8)fault("transaction","Rozbieżność złota "+action.type);
-    emit?.("action",{round:state.round,type:action.type,id:action.id,item:compactItem(item),price,gold:change,previousGear,gear:equipState(),
+    emit?.("action",{round:state.round,type:action.type,id:action.id,pool:action.pool,wheel:action.wheel,name:action.name,rank:action.rank,
+      cost:action.cost,pointReward,item:compactItem(item),price,gold:change,previousGear,gear:equipState(),
       upgrade:compactItem(result.upgrade),promoted:result.promoted,merged:result.merged});
     if(result.merged)onRare?.({round:state.round,item:compactItem(result.upgrade)});
     if(action.type==="reroll")emit?.("offers",{round:state.round,items:offers()});
   }
 
-  function view(planning) {
+  function view(planning,opening) {
     const enemy=state.enemy;
-    return {round:state.round,phase:state.phase,level:state.level,hp:state.hp,max:state.max,gold:state.gold,
+    let context;
+    return {round:state.round,phase:state.phase,level:state.level,hp:state.hp,max:state.max,gold:state.gold,opening,
+      skills:()=>Object.fromEntries(availableSkillPools().map(pool=>{
+        const wheel=skillWheelFor(pool);
+        return [pool,{id:wheel.id,points:state.skillPoints[pool],ranks:Object.fromEntries(state.skillRanks[pool]),nodes:wheelPlan(wheel),
+          canOpen:(id,rankOf)=>skillPrerequisites(wheel,wheel.nodes.find(node=>node.id===id),
+            new Map(wheel.nodes.map(node=>[node.id,rankOf(node.id)])))}];
+      })),
+      context:()=>context??={
+        stats:Object.fromEntries(Object.keys(characterStatLabels).map(key=>[key,battleStat("player",key)])),
+        effects:playerEquipmentEffects().map(({effect})=>effect),
+        damageHpBonus
+      },
       enemy:enemy?{id:enemy.id,hp:enemy.hp,damage:enemy.damage,armor:enemy.armor,category:enemy.category}:null,
       armor:battleStat("player","armor"),damage:battleStat("player","dmg"),regen:battleStat("player","regen"),
       displayedOffers:state.offers.map(item=>({id:item.id,price:shopPrice(item),potion:Boolean(item.potion)})),
@@ -177,16 +217,17 @@ const campaign = (() => {
   }
 
   function checkStats() {
-    for(const key of ["hp","max","gold","exp","level","skillPoints",...Object.keys(characterStatLabels)]) {
-      if(!Number.isFinite(state[key])||(["hp","max","gold","exp","level","skillPoints"].includes(key)&&state[key]<0))fault("invalidStat",key);
+    for(const key of ["hp","max","gold","exp","level",...Object.keys(characterStatLabels)]) {
+      if(!Number.isFinite(state[key])||(["hp","max","gold","exp","level"].includes(key)&&state[key]<0))fault("invalidStat",key);
     }
+    for(const pool of skillPools)if(!Number.isFinite(state.skillPoints[pool])||state.skillPoints[pool]<0)fault("invalidStat","skillPoints."+pool);
   }
 
   function publicState() {
     const {scoreSaved,runId,...finish}=single.finalState();
-    return {...finish,round:state.round,location:state.location,gear:Object.fromEntries(Object.entries(state.gear).map(([slot,item])=>[slot,compactItem(item)])),
+    return {...finish,skillPointsByPool:{...state.skillPoints},round:state.round,location:state.location,gear:Object.fromEntries(Object.entries(state.gear).map(([slot,item])=>[slot,compactItem(item)])),
       backpack:state.backpack.map(entry=>entry&&{item:compactItem(entry.item),count:entry.count}),offers:offers(),rerolls:state.rerollsUsed,
-      skills:[...state.unlockedSkills],questStates:{...state.questStates},score:scoreParts().score};
+      skills:ownedSkills().map(({pool,node,rank})=>({pool,id:node.id,rank})),questStates:{...state.questStates},score:scoreParts().score};
   }
 
   function* campaignSteps(build,seed,decision,options,browser) {
@@ -195,7 +236,7 @@ const campaign = (() => {
     const notePlan=options.onPlan;
     const random=seededRandom(seed), decideRandom=seededRandom((seed^0x9E3779B9)>>>0);
     const priorView=actionView, priorRandom=runRandom;
-    let attacks=0, currentFight, preparation, cash;
+    let attacks=0, currentFight, preparation, cash, opening=true;
     try {
       runRandom=random;
       boardOpen=false;questBoardFromNotice=false;battleEffects=null;pending=null;
@@ -212,14 +253,14 @@ const campaign = (() => {
       }
       changeLocation("arena");
       if(state.location!=="arena")fault("engineError","Nie udało się wejść na arenę.");
-      emit?.("start",{gold:state.gold});emit?.("offers",{round:state.round,items:offers()});
+      emit?.("start",{gold:state.gold,points:{...state.skillPoints}});emit?.("offers",{round:state.round,items:offers()});
       trace?.("start",publicState());
       const planning=Boolean(decision.upgradePlanning);
       function prepare() {
         preparation=0;
         while(true){
           if(options.stop?.())fault("stopped","Zatrzymano.");
-          const choice=decision(view(planning),decideRandom,notePlan);
+          const choice=decision(view(planning,opening),decideRandom,notePlan);
           if(!choice)break;
           if(++preparation>config.maxActions)fault("actionLimit","Przekroczono limit decyzji przygotowania.");
           act(choice,emit,options.onRare);
@@ -232,6 +273,11 @@ const campaign = (() => {
         prepare();
         checkStats();
         if(!state.enemy)fault("engineError","Brak przeciwnika.");
+        const skills=(emit||(opening&&options.onOpening))&&ownedSkills().map(({pool,wheel,node:{id,name},rank})=>({pool,wheel:wheel.id,id,name,rank}));
+        if(opening){
+          options.onOpening?.({skills,points:{...state.skillPoints},subclassId:subclass?.id??null});
+          opening=false;
+        }
         const enemy={id:state.enemy.id,name:state.enemy.name,category:state.enemy.category,skill:state.enemy.skill,
           skillName:enemySkillNames[state.enemy.skill]};
         if(emit){
@@ -240,29 +286,35 @@ const campaign = (() => {
           const prepared=state.preparedEffects.flatMap(({id})=>configuredSourceEffects("item",id,"cons").filter(row=>row.trigger!=="onUse")
             .map(effect=>({id:effect.id,name:effect.name,source:"item:"+id})));
           const effects=[...equipment,...prepared];
-          emit("encounter",{round:state.round,enemy,gear:equipState(),skills:unlockedSkills().map(({id,name})=>({id,name})),effects});
+          emit("encounter",{round:state.round,enemy,gear:equipState(),skills,subclassId:subclass?.id??null,subclassName:subclass?.name,effects});
         }
         cash=state.gold;
-        let encounterAttacks=0;
+        let encounterAttacks=0, settledReport;
         const observe=(type,data)=>{
           if(type==="strike")encounterAttacks++;
           if(type==="skip")encounterAttacks--;
-          if(["effect","guard","block","consumed"].includes(type))emit?.(type,data);
+          if(type==="finish")settledReport=data;
+          if(["effect","guard","block","consumed","effectEligible","effectContribution","attackStacks","heal"].includes(type))emit?.(type,data);
           options.battleTrace?.(type,data);
         };
+        const beforeLevel=state.level;
         currentFight=yield {random,observe};
         attacks+=encounterAttacks;
-        emit?.("battle",{round:state.round,enemy,outcome:currentFight.outcome,gold:state.gold-cash,
+        const fightReport=settledReport??currentFight.report??{};
+        emit?.("battle",{round:state.round,enemy,outcome:currentFight.outcome,gold:state.gold-cash,reward:fightReport.reward??0,stolen:fightReport.stolen??0,
+          stealAttempts:fightReport.stealAttempts??0,stealSuccesses:fightReport.stealSuccesses??0,
+          points:{general:fightReport.generalPoints??0,subclass:fightReport.subclassPoints??0},
+          levelPoints:Object.fromEntries(skillPools.map(pool=>[pool,skillPointsGranted(skillCatalog.settings,pool,beforeLevel,state.level)])),
           level:state.level,hp:state.hp,attacks:encounterAttacks});
         trace?.("battle",publicState());
         if(currentFight.outcome!=="win"){
           if(!["loss","doubleDeath"].includes(currentFight.outcome))fault(currentFight.outcome,currentFight.message);
           return {outcome:"death",round:state.round,level:state.level,score:scoreParts().score,gold:state.gold,wins:state.wins,attacks,
-            doubleDeath:currentFight.outcome==="doubleDeath",...(trace?{state:publicState()}:null)};
+            doubleDeath:currentFight.outcome==="doubleDeath",points:{...state.skillPoints},...(trace?{state:publicState()}:null)};
         }
         prepare();
         if(state.round>=config.maxRounds)return {outcome:"roundLimit",round:state.round,level:state.level,score:scoreParts().score,
-          gold:state.gold,wins:state.wins,attacks,...(trace?{state:publicState()}:null)};
+          gold:state.gold,wins:state.wins,attacks,points:{...state.skillPoints},...(trace?{state:publicState()}:null)};
         if(!nextRound())fault("engineError","Nie udało się kontynuować po zwycięstwie.");
         emit?.("offers",{round:state.round,items:offers()});
         trace?.("continue",publicState());

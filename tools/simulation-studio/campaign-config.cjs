@@ -20,7 +20,7 @@ function campaignConfig(body={},catalog,automatic) {
   const strategies=choices.map((entry,index)=>{
     const preset=typeof entry==="string"?entry:entry?.preset;
     const overrides=typeof entry==="string"?{}:entry?.params;
-    return {id:preset+"-"+(index+1),preset,params:normalize(preset,overrides)};
+    return {id:preset+"-"+(index+1),preset,params:normalize(preset,overrides,body.opening)};
   });
   return {mode:"campaign",classId,subclassId,workers,profile,count,strategies,
     seed:int(body.seed??12345,0,0xFFFFFFFF,"Seed"),

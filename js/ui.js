@@ -100,6 +100,7 @@ $("shop").innerHTML=state.offers.map((item,i)=>{
 syncShopReroll();
 $("next").disabled=state.phase!=="main"||!state.enemy;
 renderNextEnemy();
+persist();
 }
 function bars(){
   renderCharacterHP();
@@ -117,19 +118,90 @@ function bars(){
     $(side+"Effects").hidden=!summary;
   }
 }
-function damageFloat(id,n,crit,heal=false){const target=$(id),f=document.createElement("span");f.className="floatDamage"+(crit?" critical":"")+(heal?" heal":"");f.textContent=(heal?"+":"−")+n+(crit?" Crit":"");target.appendChild(f);if(!heal){if(typeof battleSprite==="function")battleSprite(id==="playerArt"?"player":"enemy","hurt");target.classList.remove("hit");void target.offsetWidth;target.classList.add("hit")}setTimeout(()=>{f.remove()},700)}
-function battleCallout(side,text,kind){
+// Wspólny rozmieszczacz animowanych komunikatów nad portretem: obrażenia, leczenie, krytyk oraz BLOK, RIPOSTA, UNIK, kradzież złota i efekty.
+// Każdy komunikat dostaje wolną pozycję wokół portretu (środek, góra, boki, dół, narożniki). Zajęte miejsca zwalnia koniec animacji.
+// Gdy brakuje miejsca, komunikat przesuwa się dodatkowo w pionie, a przy pełnym zatłoczeniu wypiera najstarszy.
+const popupSlots={
+  damage:[[0,0],[1,-1],[-1,-1],[0,-1],[1,0],[-1,0],[1,1],[-1,1],[0,1]],
+  callout:[[0,1],[0,-1],[1,0],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1],[0,0]]
+};
+const popupActive=new WeakMap(), popupRise=14, popupMax=7;
+function popupGeometry(target,el,slot){
+  const area=target.getBoundingClientRect(), w=el.offsetWidth, h=el.offsetHeight;
+  const hx=Math.min(area.width*.5,70), hy=area.height*.45, [ux,uy]=slot;
+  const dx=ux*(hx*(uy?.35:.45)+w*(uy?.35:.5)), dy=uy*(hy*.8+h*(ux?.15:.5));
+  return {dx,dy,w,h};
+}
+function popupBox(g,dx,dy){return {x0:dx-g.w/2,x1:dx+g.w/2,y0:dy-g.h/2-popupRise,y1:dy+g.h/2}}
+function popupOverlap(a,b){
+  const x=Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0), y=Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0);
+  return x>0&&y>0?x*y:0;
+}
+function placePopup(target,el,kind){
+  const list=popupActive.get(target)||[];
+  popupActive.set(target,list);
+  while(list.length>=popupMax)list.shift().release();
+  const area=target.getBoundingClientRect(), margin=4;
+  let best=null;
+  const consider=(slot,extra)=>{
+    const g=popupGeometry(target,el,slot);
+    let dx=g.dx, dy=g.dy+extra;
+    const absX=area.left+area.width/2+dx;
+    dx+=Math.max(g.w/2+margin,Math.min(innerWidth-g.w/2-margin,absX))-absX;
+    const box=popupBox(g,dx,dy), cost=list.reduce((sum,o)=>sum+popupOverlap(box,o.box),0);
+    if(!best||cost<best.cost)best={dx,dy,g,box,cost};
+    return cost===0;
+  };
+  const slots=popupSlots[kind]||popupSlots.callout, step=el.offsetHeight+2;
+  search:for(const extra of [0,-step,step,-2*step,2*step]){
+    for(const slot of slots)if(consider(slot,extra))break search;
+  }
+  el.style.left=(area.width/2+best.dx)+"px";
+  el.style.top=(area.height/2+best.dy-best.g.h/2)+"px";
+  const entry={box:best.box,release(){const i=list.indexOf(entry);if(i>=0)list.splice(i,1);el.remove()}};
+  list.push(entry);
+  return entry;
+}
+function showPopup(target,el,kind,ms){
+  target.appendChild(el);
+  const entry=typeof target.getBoundingClientRect==="function"?placePopup(target,el,kind):{release:()=>el.remove?.()};
+  setTimeout(()=>entry.release(),ms);
+}
+function damageFloat(id,n,crit,heal=false){
+  const target=$(id),f=document.createElement("span");
+  f.className="floatDamage"+(crit?" critical":"")+(heal?" heal":"");
+  f.textContent=(heal?"+":"−")+n+(crit?" Crit":"");
+  showPopup(target,f,"damage",700);
+  if(!heal){
+    if(typeof battleSprite==="function")battleSprite(id==="playerArt"?"player":"enemy","hurt");
+    target.classList.remove("hit");void target.offsetWidth;target.classList.add("hit");
+  }
+}
+function battleCallout(side,text,kind,detail){
   const target=$(side==="player"?"playerArt":"enemyArt");
   if(!target)return;
-  target.querySelector?.(".battle-callout--"+kind)?.remove();
   const label=document.createElement("span");
   label.className="battle-callout battle-callout--"+kind;
   label.textContent=text;
-  target.appendChild(label);
-  setTimeout(()=>label.remove(),850);
+  if(detail){const small=document.createElement("small");small.textContent=detail;label.appendChild(small)}
+  showPopup(target,label,"callout",850);
+}
+// Zdarzenia wizualne walki (js/effects.js: effectCue). Okrzyk bojowy i Rage tylko ozdabiają walkę, jej wynik od nich nie zależy.
+const battleCueTexts={battleCry:"OKRZYK BOJOWY",rage:"RAGE!!!"};
+function battleCue(kind,side,details={}){
+  const target=$(side==="player"?"playerArt":"enemyArt");
+  if(!target||!battleCueTexts[kind])return;
+  const text=details.text||battleCueTexts[kind];
+  // Rage: licznik kumulacji i łączna premia szybkości; Okrzyk bojowy: liczba pomijanych ataków przeciwnika.
+  const extra=kind==="rage"&&details.stacks?"×"+details.stacks+" · +"+String(details.bonus).replace(".",",")+" szybkości":
+    kind==="battleCry"&&details.remaining?"pomija "+details.remaining+" "+(details.remaining===1?"atak":"ataki")+" przeciwnika":"";
+  battleCallout(side,text,kind==="rage"?"rage":"battlecry",extra);
+  if(typeof playBattleCueSprite==="function")playBattleCueSprite(side,kind,target);
+  target.classList.remove("cue-"+kind);void target.offsetWidth;target.classList.add("cue-"+kind);
+  setTimeout(()=>target.classList.remove("cue-"+kind),700);
 }
 function addLog(line,heading=false){let p=document.createElement("p");p.textContent=line;if(heading){p.style.color="#e3b36b";p.style.fontWeight="bold"}$("battleText").appendChild(p);$("battleText").scrollTop=$("battleText").scrollHeight}
-function report(r){$("report").innerHTML=[["Zadane obrażenia",r.dealt],["Otrzymane obrażenia",r.received],["Trafienia",r.hits],["Trafienia krytyczne",r.crits],["Ataki przeciwnika",r.enemyHits],["Zdobyte złoto",r.reward],["Złoto z sakiewki",r.purse],["Skradzione złoto",r.stolen??0],["Regeneracja HP",r.healed],["Zdobyte EXP",r.exp]].map(x=>"<div>"+x[0]+"<b>"+x[1]+"</b></div>").join("")}
+function report(r){$("report").innerHTML=[["Zadane obrażenia",r.dealt],["Otrzymane obrażenia",r.received],["Trafienia",r.hits],["Trafienia krytyczne",r.crits],["Ataki przeciwnika",r.enemyHits],["Zdobyte złoto",r.reward],["Złoto z sakiewki",r.purse],["Skradzione złoto",r.stolen??0],["Regeneracja HP",r.healed],["Zdobyte EXP",r.exp],...(r.generalPoints?[["Punkty ogólne",r.generalPoints]]:[]),...(r.subclassPoints?[["Punkty podklasy",r.subclassPoints]]:[])].map(x=>"<div>"+x[0]+"<b>"+x[1]+"</b></div>").join("")}
 let equipmentTooltipTimer;
 let equipmentTooltipCard;
 
@@ -216,11 +288,11 @@ window.onscroll=positionEquipmentTooltip;
 window.onresize=positionEquipmentTooltip;
 
 // Panel „Następny przeciwnik”: wartości pochodzą z battleStat, czyli z tej samej logiki co walka.
-const nextEnemyExtraKeys = ["crit","critD","critFloor","damageReduction","attackDamageBonus","regen","healOnHit","damageReflect","armorPenetration","blockChance","blockPower"];
-const nextEnemyExtraIcons = {crit:"🎯",critD:"💥",critFloor:"🎯",damageReduction:"🛡️",attackDamageBonus:"⚔️",regen:"💚",healOnHit:"💚",damageReflect:"🔰",armorPenetration:"🗡️",blockChance:"🛡️",blockPower:"🛡️"};
+const nextEnemyExtraKeys = ["crit","critD","critFloor","damageReduction","attackDamageBonus","regen","healOnHit","damageReflect","armorPenetration","blockChance","blockPower","dodgeChance"];
+const nextEnemyExtraIcons = {crit:"🎯",critD:"💥",critFloor:"🎯",damageReduction:"🛡️",attackDamageBonus:"⚔️",regen:"💚",healOnHit:"💚",damageReflect:"🔰",armorPenetration:"🗡️",blockChance:"🛡️",blockPower:"🛡️",dodgeChance:"💨"};
 const nextEnemyExtraFormat = {
   healOnHit:v=>"+"+v+" HP / trafienie", damageReflect:v=>"+"+v, regen:v=>"+"+v+" HP", armorPenetration:v=>"+"+v,
-  blockChance:v=>v+"%", blockPower:v=>"+"+v+" p.p.",
+  blockChance:v=>v+"%", dodgeChance:v=>v+"%", blockPower:v=>"+"+v+" p.p.",
   crit:v=>"+"+v+"%", critD:v=>"+"+v+"%", critFloor:v=>"+"+v+"%", damageReduction:v=>"+"+v+"%", attackDamageBonus:v=>"+"+v+"%"
 };
 let nextEnemyLast, nextExtraPinned=false;

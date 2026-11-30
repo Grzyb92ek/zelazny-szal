@@ -1,8 +1,13 @@
 const {structuredClone} = globalThis;
 const complete = new Set(["death","roundLimit"]);
-const tables = ["items","combos","enemies","rounds","abilities","paths","acquisition","rareItems","plans","rareEffectPairs"];
+const tables = ["items","combos","enemies","rounds","abilities","paths","acquisition","rareItems","plans","rareEffectPairs",
+  "skillRanks","openings","pointSources","effectActivations"];
 const economyKeys = ["earned","spent","unused","battleGold","salesGold","questGold","purchaseGold","rerollGold",
-  "buy","sell","equip","unequip","promote","merge","reroll","use","accept","claim","skill"];
+  "stolenGold","startGold","interestGold","stealAttempts","stealSuccesses","stealEmpty","stolenBattles","buy","sell","equip","unequip","promote","merge","reroll","use","accept","claim","skill"];
+const goldKeys=new Set(["earned","spent","unused","battleGold","salesGold","questGold","purchaseGold","rerollGold","stolenGold","startGold","interestGold"]);
+const skillIdentity=({pool,wheel,id})=>[pool??null,wheel??null,id];
+const skillKey=skill=>JSON.stringify(skillIdentity(skill));
+const skillLabel=({pool,name,rank})=>[pool==="general"?"Ogólne":pool==="subclass"?"Podklasa":null,name,rank&&"r. "+rank].filter(Boolean).join(" · ");
 const itemKey = item => item.id+"/"+item.rarity;
 const itemLabel = item => item.name+" ["+({common:"posp.",uncommon:"nieposp.",rare:"rzadki",cons:"użytk."}[item.rarity]??item.rarity)+"]";
 const bucket = round => round<=4?"1–4":round<=9?"5–9":round<=14?"10–14":round<=19?"15–19":round<=29?"20–29":round<=49?"30–49":"50+";
@@ -14,14 +19,14 @@ function entry(map,key,labels={}) {
 }
 function mergeNumbers(to,from) {
   for(const [key,value] of Object.entries(from)) {
-    if(typeof value==="number")count(to,key,value);
+    if(typeof value==="number"&&!["rank","cost"].includes(key))count(to,key,value);
     else to[key]??=value;
   }
 }
 const cents = value => Math.round(value*100);
 
 function campaignSummary() {
-  return {done:0, completed:0, battles:0, attacks:0, bestRound:0, outcomes:{death:0,roundLimit:0,stopped:0},
+  return {done:0, completed:0, battles:0, attacks:0, bestRound:0, healing:{player:0,enemy:0}, outcomes:{death:0,roundLimit:0,stopped:0},
     economy:Object.fromEntries(economyKeys.map(key=>[key,0])), deathRounds:{}, reachedRounds:{}, levels:{}, scores:{},
     rareCreated:0,rareCounts:{},firstRareRounds:{},planReasons:{},planBlockers:{},
     blocks:{playerAttempts:0,playerBlocks:0,playerPrevented:0,enemyAttempts:0,enemyBlocks:0,enemyPrevented:0},playerEffects:{},
@@ -31,7 +36,7 @@ function campaignSummary() {
 function campaignTelemetry(total,index,seed,{detail=true,trace=false}={}) {
   const equipped=new Map(), acquisition=new Map(), combos=new Map(), route=[], diagnoses=new Map(), log=trace?[]:null;
   const outcome = {bestRound:0,omitted:0};
-  let current,rareCount=0,firstRare,plan;
+  let current,rareCount=0,firstRare,plan,startGold=0,opening;
   const noteItem = (item,key,n=1) => {if(item) count(entry(total.items,itemKey(item),{id:item.id,name:item.name,rarity:item.rarity}),key,n)};
   const first = (item,round) => {if(item&&!acquisition.has(itemKey(item)))acquisition.set(itemKey(item),{...item,round})};
   const observeCombo = (kind,list,round) => {
@@ -46,6 +51,25 @@ function campaignTelemetry(total,index,seed,{detail=true,trace=false}={}) {
     if(activated)known.activated=true;
   }
   const effectKey = effect => JSON.stringify([effect.source,effect.id]);
+  function playerEffect(data){
+    const row=entry(total.effectActivations,effectKey(data),{id:data.id,name:data.name,source:data.source,changes:{}});
+    row.action??=data.action;
+    row.trigger??=data.trigger;
+    return row;
+  }
+  function points(kind,id,amounts) {
+    for(const [pool,value] of Object.entries(amounts??{})){
+      if(!value)continue;
+      const row=entry(total.pointSources,JSON.stringify([kind,id,pool]),{kind,id,pool});
+      count(row,"points",value);count(row,"events");
+    }
+  }
+  function onOpening({skills,points:remaining,subclassId}) {
+    const ordered=[...skills].sort((a,b)=>skillKey(a).localeCompare(skillKey(b),"en"));
+    const key=JSON.stringify([subclassId,...ordered.map(skill=>[...skillIdentity(skill),skill.rank])]);
+    opening={key,subclassId,nodes:ordered.map(skill=>({...skill})),label:ordered.map(skillLabel).join(" + ")||"Bez zakupów",
+      unspentGeneral:remaining.general,unspentSubclass:remaining.subclass};
+  }
   const opponent = enemy => entry(total.enemies,enemy.id,{name:enemy.name,categoryLabel:String(enemy.category)});
   function onRare({round,item}) {
     total.rareCreated++;rareCount++;
@@ -76,7 +100,8 @@ function campaignTelemetry(total,index,seed,{detail=true,trace=false}={}) {
     plan=null;
   }
   function observe(type,data) {
-    if(type==="offers"){
+    if(type==="start"){startGold=data.gold;points("start",null,data.points)}
+    else if(type==="offers"){
       for(const item of data.items)noteItem(item,"offered");
     }else if(type==="action"){
       count(total.economy,data.type);
@@ -91,8 +116,16 @@ function campaignTelemetry(total,index,seed,{detail=true,trace=false}={}) {
       if(data.type==="sell"){noteItem(data.item,"sold");count(total.economy,"salesGold",cents(data.gold))}
       if(data.type==="use")noteItem(data.item,"used");
       if(data.type==="reroll")count(total.economy,"rerollGold",cents(data.price));
-      if(data.type==="claim")count(total.economy,"questGold",cents(data.gold));
-      if(data.type==="skill")route.push(data.id);
+      if(data.type==="claim"){
+        count(total.economy,"questGold",cents(data.gold));points("quest",data.id,data.pointReward);
+      }
+      if(data.type==="skill"){
+        const {pool,wheel,id,name,rank,cost}=data;
+        const row=entry(total.skillRanks,JSON.stringify([skillKey(data),rank]),{pool,wheel,id,name,rank,cost});
+        count(row,"purchases");
+        points("spent",null,{[pool]:cost});
+        route.push(skillLabel(data));
+      }
       const previous=new Map();
       for(const item of data.previousGear)previous.set(itemKey(item),(previous.get(itemKey(item))??0)+1);
       for(const item of data.gear) {
@@ -101,7 +134,7 @@ function campaignTelemetry(total,index,seed,{detail=true,trace=false}={}) {
         else noteItem(item,"equipped");
       }
     }else if(type==="encounter"){
-      current={effects:new Map(),activePlayer:new Set(),rarePairs:[],enemy:data.enemy};
+      current={effects:new Map(),activePlayer:new Set(),activatedRows:new Set(),rarePairs:[],enemy:data.enemy};
       if(data.enemy.skillName)battleEffect("ability:"+data.enemy.skill,data.enemy.skillName,"ability",false);
       const items=data.gear.map(item=>({id:itemKey(item),name:itemLabel(item)}));
       const effects=[...new Map(data.effects.map(effect=>[effect.id,effect])).values()];
@@ -127,19 +160,53 @@ function campaignTelemetry(total,index,seed,{detail=true,trace=false}={}) {
           observeCombo("pair",[items[i],items[j]],data.round);
           for(let k=j+1;k<items.length;k++)observeCombo("trio",[items[i],items[j],items[k]],data.round);
         }
-        for(const skill of data.skills)observeCombo("itemSkill",[items[i],{id:"skill:"+skill.id,name:skill.name}],data.round);
+        for(const skill of data.skills)observeCombo("itemSkill",[items[i],{id:skillKey(skill),name:skillLabel({...skill,rank:null})}],data.round);
       }
       for(let i=0;i<effects.length;i++)for(let j=i+1;j<effects.length;j++)observeCombo("effectPair",[effects[i],effects[j]],data.round);
       if(items.length>=2)observeCombo("build",items,data.round);
-      for(const skill of data.skills)observeCombo("skill",[{id:skill.id,name:skill.name}],data.round);
+      const byPool={general:[],subclass:[]};
+      for(const skill of data.skills){
+        const key=skillKey(skill), row={id:key,name:skillLabel({...skill,rank:null})};
+        observeCombo("skill",[row],data.round);
+        if(byPool[skill.pool])byPool[skill.pool].push(row);
+        if(data.subclassId)observeCombo("subclassSkill",[{id:data.subclassId,name:data.subclassName??data.subclassId},row],data.round);
+        count(entry(total.skillRanks,JSON.stringify([key,skill.rank]),skill),"encounters");
+      }
+      for(const general of byPool.general)for(const subclass of byPool.subclass)observeCombo("wheelPair",[general,subclass],data.round);
       outcome.bestRound=Math.max(outcome.bestRound,data.round);
     }else if(type==="block"){
       count(total.blocks,data.side+"Attempts");
       if(data.blocked){count(total.blocks,data.side+"Blocks");count(total.blocks,data.side+"Prevented",cents(data.prevented))}
     }else if(type==="consumed"){
-      if(data.side==="player")count(total.playerEffects,data.name+" (wykorzystana premia)");
+      if(data.side==="player"){
+        count(total.playerEffects,data.name+" (wykorzystana premia)");
+        count(playerEffect(data),"consumed");
+      }
+    }else if(type==="heal"){
+      count(total.healing,data.side,cents(data.amount));
+    }else if(type==="effectEligible"){
+      if(data.side==="player")count(playerEffect(data),"eligibleEvents");
+    }else if(type==="attackStacks"){
+      if(data.side==="player"){
+        const row=playerEffect(data);
+        count(row,"attacksWithStacks");count(row,"stacksOnAttacks",data.stacks);
+      }
+    }else if(type==="effectContribution"){
+      if(data.side==="player")for(const [key,value] of Object.entries(data.changes))
+        count(playerEffect(data).changes,key,cents(value));
     }else if(type==="effect"){
-      if(data.side==="player")count(total.playerEffects,data.name);
+      if(data.side==="player"){
+        count(total.playerEffects,data.name);
+        const row=playerEffect(data);
+        count(row,"activations");
+        current?.activatedRows.add(row);
+        for(const [key,value] of Object.entries(data.changes??{}))if(value)count(row.changes,key,cents(value));
+        if(data.stat&&data.value!==undefined)count(row.changes,"stat:"+data.stat,cents(data.value));
+        if(data.action==="goldFromGold"){
+          const gold=cents(data.changes?.gold??0);
+          count(row,"goldCents",gold);count(total.economy,"interestGold",gold);
+        }
+      }
       if(data.side==="enemy"){
         const intrinsic=current?.enemy.skill===data.id&&current.enemy.skillName===data.name;
         battleEffect((intrinsic?"ability:":"effect:")+data.id,data.name,intrinsic?"ability":"effect",true);
@@ -147,6 +214,9 @@ function campaignTelemetry(total,index,seed,{detail=true,trace=false}={}) {
     }
     else if(type==="guard")diagnoses.set("guard:"+data.kind,(diagnoses.get("guard:"+data.kind)??0)+1);
     else if(type==="battle"){
+      for(const row of current?.activatedRows??[])count(row,"fightsWithActivation");
+      points("enemy",data.enemy.id,data.points);
+      points("level",null,data.levelPoints);
       total.battles++;
       const foe=opponent(data.enemy), round=entry(total.rounds,data.round+"/"+data.enemy.category,
         {roundLabel:String(data.round),categoryLabel:String(data.enemy.category)});
@@ -154,7 +224,15 @@ function campaignTelemetry(total,index,seed,{detail=true,trace=false}={}) {
         count(row,"encounters");
         count(row,data.outcome==="win"?"wins":["loss","doubleDeath"].includes(data.outcome)?"losses":"interrupted");
       }
-      if(data.gold>0){count(total.economy,"earned",cents(data.gold));count(total.economy,"battleGold",cents(data.gold))}
+      // Nagroda i kradzież są księgowane osobno, więc kradzież nie zaniża przychodu z walki.
+      const reward=data.reward??Math.max(0,data.gold);
+      if(reward>0){count(total.economy,"earned",cents(reward));count(total.economy,"battleGold",cents(reward))}
+      if(data.stolen>0){count(total.economy,"stolenGold",cents(data.stolen));count(total.economy,"stolenBattles")}
+      if(data.stealAttempts)count(total.economy,"stealAttempts",data.stealAttempts);
+      if(data.stealSuccesses){
+        count(total.economy,"stealSuccesses",data.stealSuccesses);
+        if(!data.stolen)count(total.economy,"stealEmpty",data.stealSuccesses);
+      }
       for(const [key,effect] of current?.effects??[]){
         const row=entry(total.abilities,data.enemy.id+"/"+key,{name:effect.name,enemy:data.enemy.name,kind:effect.kind});
         count(row,"observations");
@@ -168,6 +246,7 @@ function campaignTelemetry(total,index,seed,{detail=true,trace=false}={}) {
           count(row,"bothActivated");if(data.outcome==="win")count(row,"winsWithBoth");
         }
       }
+      current=null;
     }
   }
   function noteTrace(type,state) {
@@ -194,10 +273,18 @@ function campaignTelemetry(total,index,seed,{detail=true,trace=false}={}) {
       count(total.rareCounts,rareCount);
       if(firstRare!==undefined)count(total.firstRareRounds,firstRare);
       count(total.economy,"unused",cents(run.gold));
+      count(total.economy,"startGold",cents(startGold));
       const mark = (row,exposure=0,firstRound=0) => {
         count(row,"runs");count(row,"sumRound",run.round);count(row,"capped",Number(run.outcome==="roundLimit"));
         count(row,"exposure",exposure);count(row,"firstRound",firstRound);
       };
+      if(detail)points("remaining",null,run.points);
+      if(opening){
+        const {key,label,subclassId,nodes,unspentGeneral,unspentSubclass}=opening;
+        const row=entry(total.openings,key,{key,label,subclassId,nodes});
+        count(row,"runs");count(row,"sumRound",run.round);count(row,"capped",Number(run.outcome==="roundLimit"));
+        count(row,"sumScore",run.score);count(row,"unspentGeneral",unspentGeneral);count(row,"unspentSubclass",unspentSubclass);
+      }
       for(const [key,data] of equipped){
         const row=entry(total.items,key,{id:data.item.id,name:data.item.name,rarity:data.item.rarity});
         mark(row,data.rounds,data.first);
@@ -213,14 +300,18 @@ function campaignTelemetry(total,index,seed,{detail=true,trace=false}={}) {
     for(const [kind,n] of diagnoses)anomaly(kind,undefined,n);
     if(log)total.trace={index,seed,steps:log,omitted:outcome.omitted,run};
   }
-  return {observe:detail?observe:undefined,trace:trace?noteTrace:undefined,onRare,onPlan,finish};
+  return {observe:detail?observe:undefined,trace:trace?noteTrace:undefined,onRare,onPlan,onOpening,finish};
 }
 
 function mergeCampaign(to,part) {
   for(const key of ["done","completed","battles","attacks","rareCreated"])to[key]+=part[key];
   to.bestRound=Math.max(to.bestRound,part.bestRound);
-  for(const key of ["outcomes","economy","deathRounds","reachedRounds","levels","scores","rareCounts","firstRareRounds","planReasons","planBlockers","blocks","playerEffects"])mergeNumbers(to[key],part[key]);
-  for(const table of tables)for(const [key,row] of part[table])mergeNumbers(entry(to[table],key),row);
+  for(const key of ["outcomes","economy","deathRounds","reachedRounds","levels","scores","rareCounts","firstRareRounds","planReasons","planBlockers","blocks","playerEffects","healing"])mergeNumbers(to[key],part[key]);
+  for(const table of tables)for(const [key,row] of part[table]){
+    const target=entry(to[table],key);
+    if(table==="effectActivations")mergeNumbers(target.changes??={},row.changes);
+    mergeNumbers(target,row);
+  }
   for(const [key,row] of part.anomalies){
     const target=entry(to.anomalies,key,{count:0,samples:[]});
     target.count+=row.count;
@@ -244,6 +335,16 @@ function distribution(hist) {
 
 const withEffectiveness = row => row.runs?{...row,meanRound:row.sumRound/row.runs,cappedRate:row.capped/row.runs,
   meanFirstRound:row.firstRound/row.runs,meanExposure:row.exposure/row.runs}:row;
+// Wskaźniki złota liczone z sum rozgrywek. Początek i koniec obejmują tylko zakończone rozgrywki, nagrody i kradzieże wszystkie spotkania.
+function goldLedger(total) {
+  const e=total.economy, runs=total.completed, battles=total.battles, ratio=(a,b)=>b?a/b:null;
+  const stolen=e.stolenGold/100, rewards=e.battleGold/100, start=e.startGold/100, end=e.unused/100;
+  return {runs, battles, startGold:{total:start,mean:ratio(start,runs)}, endGold:{total:end,mean:ratio(end,runs)},
+    rewards:{total:rewards,meanPerEncounter:ratio(rewards,battles)}, losses:{stolen,spent:e.spent/100},
+    steal:{attempts:e.stealAttempts,successes:e.stealSuccesses,empty:e.stealEmpty,battlesWithTheft:e.stolenBattles,
+      successRate:ratio(e.stealSuccesses,e.stealAttempts),stolen,meanStolenPerEncounter:ratio(stolen,battles),
+      meanStolenPerRun:ratio(stolen,runs),meanStolenPerSuccess:ratio(stolen,e.stealSuccesses)}};
+}
 function campaignResult(total,count,minGroup=5) {
   const cohorts=distribution(total.reachedRounds);
   const thresholds=[5,10,15,20,30,50];
@@ -273,7 +374,8 @@ function campaignResult(total,count,minGroup=5) {
     death:distribution(total.deathRounds),reached:cohorts,levels:distribution(total.levels),scores:distribution(total.scores),survival,
     blocks:Object.fromEntries(Object.entries(total.blocks).map(([key,value])=>[key,key.endsWith("Prevented")?value/100:value])),
     playerEffects:Object.fromEntries(sorted(Object.entries(total.playerEffects))),
-    economy:Object.fromEntries(Object.entries(total.economy).map(([key,value])=>[key,["earned","spent","unused","battleGold","salesGold","questGold","purchaseGold","rerollGold"].includes(key)?value/100:value])),
+    economy:Object.fromEntries(Object.entries(total.economy).map(([key,value])=>[key,goldKeys.has(key)?value/100:value])),
+    goldLedger:goldLedger(total),
     items,rarity,acquisition:sorted(total.acquisition).map(([,row])=>withEffectiveness(row)),
     enemies:sorted(total.enemies).map(([id,row])=>({id,...row,lossRate:(row.losses??0)/Math.max(1,(row.losses??0)+(row.wins??0))})),
     rounds:sorted(total.rounds).map(([,row])=>row),
@@ -285,10 +387,26 @@ function campaignResult(total,count,minGroup=5) {
       unmet:Object.fromEntries(sorted(Object.entries(total.planReasons))),blockers:Object.fromEntries(sorted(Object.entries(total.planBlockers))),
       synergies:rareSynergies},
     paths:sorted(total.paths).map(([,row])=>withEffectiveness(row)).sort((a,b)=>b.runs-a.runs||a.path.localeCompare(b.path)),
-    skills:combos.filter(row=>row.kind==="skill").map(({key,kind,...row})=>({id:JSON.parse(key)[1],...row}))
+    openings:sorted(total.openings).map(([,row])=>({...row,meanRound:row.sumRound/row.runs,cappedRate:row.capped/row.runs,meanScore:row.sumScore/row.runs,
+      meanUnspentGeneral:row.unspentGeneral/row.runs,meanUnspentSubclass:row.unspentSubclass/row.runs}))
+      .sort((a,b)=>b.runs-a.runs||b.meanRound-a.meanRound),
+    skillRanks:sorted(total.skillRanks).map(([,row])=>({...row,purchases:row.purchases??0,encounters:row.encounters??0,
+      purchaseRate:total.done?(row.purchases??0)/total.done:null}))
+      .sort((a,b)=>b.purchases-a.purchases||a.rank-b.rank),
+    pointSources:sorted(total.pointSources).map(([,row])=>row),
+    effectiveHealing:Object.fromEntries(Object.entries(total.healing).map(([side,value])=>[side,value/100])),
+    effectActivations:sorted(total.effectActivations).map(([,row])=>({...row,activations:row.activations??0,consumed:row.consumed??0,
+      fightsWithActivation:row.fightsWithActivation??0,eligibleEvents:row.eligibleEvents??0,
+      attacksWithStacks:row.attacksWithStacks??0,stacksOnAttacks:row.stacksOnAttacks??0,gold:(row.goldCents??0)/100,
+      changes:Object.fromEntries(Object.entries(row.changes).map(([key,value])=>[key,value/100]))}))
+      .sort((a,b)=>b.activations-a.activations),
+    skills:combos.filter(row=>row.kind==="skill").map(({key,kind,...row})=>{
+      const [pool,wheel,id]=JSON.parse(JSON.parse(key)[1]);return {pool,wheel,id,...row};
+    })
       .sort((a,b)=>b.runs-a.runs||a.id.localeCompare(b.id)),
-    synergies:{minGroup,full:Object.fromEntries(["pair","trio","itemSkill","effectPair","build","skill","rareEffectPair"]
-      .map(kind=>[kind,combos.filter(row=>row.kind===kind&&row.runs>=minGroup).sort(compare)])),pair:ranked("pair"),trio:ranked("trio"),itemSkill:ranked("itemSkill"),effectPair:ranked("effectPair"),build:ranked("build"),
+    synergies:{minGroup,full:Object.fromEntries(["pair","trio","itemSkill","wheelPair","subclassSkill","effectPair","build","skill","rareEffectPair"]
+      .map(kind=>[kind,combos.filter(row=>row.kind===kind&&row.runs>=minGroup).sort(compare)])),pair:ranked("pair"),trio:ranked("trio"),itemSkill:ranked("itemSkill"),
+      wheelPair:ranked("wheelPair"),subclassSkill:ranked("subclassSkill"),effectPair:ranked("effectPair"),build:ranked("build"),
       rare:combos.filter(row=>row.kind==="build"&&row.runs>=minGroup&&row.runs<=rareCutoff&&row.meanRound>=cohorts.mean).sort(compare).slice(0,12),
       strong:combos.filter(row=>row.kind==="build"&&row.runs>=minGroup&&row.meanRound>cohorts.mean+Math.max(1,.5*(cohorts.sd??0))).sort(compare).slice(0,12),
       lowItems,lowSkills:combos.filter(row=>row.kind==="skill"&&row.runs>=minGroup&&row.meanRound<cohorts.mean)

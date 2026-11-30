@@ -10,7 +10,7 @@ function itemRarity(item){
 }
 const slots={left:["Lewa ręka","🤚"],right:["Prawa ręka","✋"],armor:["Zbroja","🛡️"],helmet:["Hełm","⛑️"],amulet:["Amulet","📿"],trinket:["Talizman","💍"]};
 const combatStatNames={healOnHit:" HP przy trafieniu",damageReflect:" obrażeń odbitych",armorPenetration:" przebicia pancerza",
-  blockChance:"% szansy na blok",blockPower:" p.p. siły bloku"};
+  blockChance:"% szansy na blok",blockPower:" p.p. siły bloku",dodgeChance:"% szansy na unik"};
 const statNames={hp:" maks. HP",armor:" pancerza",dmg:" obrażeń",speed:" szybkości",crit:"% krytyka",critD:"% kryt. obrażeń",regen:" regeneracji",goldBonus:" złota po zwycięstwie",...combatStatNames};
 function describeItemStats(it){
   if(it.potion)return "Przywraca do "+skillAmount(it.heal)+" HP.";

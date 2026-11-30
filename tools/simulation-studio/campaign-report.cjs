@@ -1,3 +1,4 @@
+const {changeName}=require("./report.cjs");
 const number=new Intl.NumberFormat("pl-PL",{maximumFractionDigits:2});
 const n=value=>value==null?"—":number.format(value);
 const pct=value=>value==null?"—":n(value*100)+"%";
@@ -5,14 +6,16 @@ const date=value=>new Intl.DateTimeFormat("pl-PL",{dateStyle:"medium",timeStyle:
 const outcomes={death:"Śmierć",roundLimit:"Limit rund",stopped:"Przerwane",turnLimit:"Limit tur",eventLimit:"Limit zdarzeń",
   actionLimit:"Limit decyzji",transaction:"Błąd transakcji",inventory:"Niespójny ekwipunek",invalidStat:"Nieprawidłowa statystyka",engineError:"Błąd silnika"};
 const economy={earned:"Zdobyte złoto",spent:"Wydane złoto",unused:"Złoto na końcu",battleGold:"Nagrody w złocie",salesGold:"Złoto ze sprzedaży",
-  questGold:"Złoto z zadań",purchaseGold:"Wydatki na zakupy",rerollGold:"Wydatki na losowania",buy:"Zakupy",sell:"Sprzedaże",equip:"Założenia z plecaka",
+  questGold:"Złoto z zadań",stolenGold:"Skradzione złoto",startGold:"Złoto na początku",stealAttempts:"Próby kradzieży",
+  stealSuccesses:"Udane kradzieże",stealEmpty:"Puste kradzieże (brak złota)",stolenBattles:"Walki z kradzieżą",purchaseGold:"Wydatki na zakupy",rerollGold:"Wydatki na losowania",buy:"Zakupy",sell:"Sprzedaże",equip:"Założenia z plecaka",
   unequip:"Zdjęcia",promote:"Ulepszenia do niepospolitego",merge:"Połączenia do rzadkiego",reroll:"Przelosowania",use:"Użyte mikstury",
-  accept:"Przyjęte zadania",claim:"Rozliczone zadania",skill:"Odblokowane umiejętności"};
+  accept:"Przyjęte zadania",claim:"Rozliczone zadania",skill:"Kupione rangi",interestGold:"Złoto z odsetek"};
 const skills={lifesteal:"Wampiryzm",dodge:"Unik",extra:"Dodatkowy atak",pierce:"Przebicie",charge:"Szarża",thick:"Gruba skóra",stealGold:"Kradzież złota"};
 const reasons={danger:"Ryzyko przeżycia",unprofitable:"Za mała wartość ulepszenia",timeout:"Zbyt długie oczekiwanie",
   switched:"Wybrano lepszy cel",space:"Brak miejsca",gold:"Brak budżetu",noOffer:"Brak oferty",
   priority:"Inny zakup lub akcja miały pierwszeństwo",...outcomes};
 const section={pair:"Pary przedmiotów",trio:"Trójki przedmiotów",itemSkill:"Przedmioty i umiejętności",effectPair:"Pary efektów",
+  wheelPair:"Pary węzłów obu kół",subclassSkill:"Węzły i podklasy",
   build:"Zestawy wyposażenia",rare:"Rzadko obserwowane zestawy",strong:"Zestawy o wysokiej rundzie",lowItems:"Przedmioty związane z niższą rundą",
   lowSkills:"Umiejętności związane z niższą rundą"};
 const status={completed:"Zakończono",stopped:"Zatrzymano",error:"Błąd"};
@@ -69,6 +72,22 @@ function rareContext(result,brief) {
   return parts;
 }
 
+function goldLine(g) {
+  const s=g.steal, per=value=>value==null?"—":n(value);
+  return `- Rozliczenie złota: początek ${n(g.startGold.total)} (średnio ${per(g.startGold.mean)} na rozgrywkę), koniec ${n(g.endGold.total)} (średnio ${per(g.endGold.mean)}). `+
+    `Nagrody ${n(g.rewards.total)} (średnio ${per(g.rewards.meanPerEncounter)} na spotkanie), straty: kradzieże ${n(g.losses.stolen)}, wydatki ${n(g.losses.spent)}. `+
+    `Kradzieże: próby ${n(s.attempts)}, udane ${n(s.successes)} (${s.successRate==null?"—":n(100*s.successRate)+"%"}), puste ${n(s.empty)}, `+
+    `średnio skradzione ${per(s.meanStolenPerEncounter)} na spotkanie i ${per(s.meanStolenPerRun)} na rozgrywkę.`;
+}
+
+const poolName=pool=>({general:"Ogólna",subclass:"Podklasy"})[pool]??pool;
+const pointName=kind=>({start:"Start",level:"Awans",quest:"Zadanie",enemy:"Przeciwnik",spent:"Wydane",remaining:"Pozostałe"})[kind]??kind;
+function openingsTable(rows,limit) {
+  return table(["Konfiguracja","Próba","Śr. runda","Limit rund","Śr. punktacja","Niewydane ogólne / podklasy"],
+    rows.slice(0,limit).map(row=>[row.label,n(row.runs),n(row.meanRound),pct(row.cappedRate),n(row.meanScore),
+      n(row.meanUnspentGeneral)+" / "+n(row.meanUnspentSubclass)]));
+}
+
 function context(result,brief=false) {
   const parts=[];
   const top=(rows,transform,size=brief?3:10)=>rows.slice(0,size).map(transform);
@@ -78,13 +97,28 @@ function context(result,brief=false) {
     statsLine("Runda śmierci",result.death),statsLine("Osiągnięta runda",result.reached),
     statsLine("Poziom",result.levels),statsLine("Punktacja",result.scores),
     "- Progi rund "+result.survival.map(row=>`${row.round} → ${row.total?pct(row.n/row.total):"—"} (${row.n}/${row.total})`).join(" · ")+".",
-    "- "+Object.entries(result.economy).filter(([key])=>!brief||["earned","spent","unused","buy","sell","use","reroll","merge","claim"].includes(key))
+    "- "+Object.entries(result.economy).filter(([key])=>!brief||["earned","spent","unused","stolenGold","interestGold","buy","sell","use","reroll","merge","claim"].includes(key))
       .map(([key,value])=>economy[key]+" "+n(value)).join(" · ")+".",
+    ...(result.goldLedger?[goldLine(result.goldLedger)]:[]),
     ...(result.blocks?[`- Blok gracza: ${n(result.blocks.playerBlocks)} z ${n(result.blocks.playerAttempts)} prób, zatrzymane obrażenia ${n(result.blocks.playerPrevented)}. `+
       `Blok przeciwników: ${n(result.blocks.enemyBlocks)} z ${n(result.blocks.enemyAttempts)} prób, zatrzymane obrażenia ${n(result.blocks.enemyPrevented)}.`]:[])
   ].join("\n"));
   const effectRows=Object.entries(result.playerEffects??{}).sort((a,b)=>b[1]-a[1]);
-  if(!brief&&effectRows.length)parts.push("### Aktywacje efektów gracza\n\n"+table(["Efekt","Aktywacje"],effectRows.slice(0,25).map(([name,value])=>[name,n(value)])));
+  const effectName=row=>row.action==="amplifyStat"?row.name+" (wzmocnienie kumulacji)":
+    row.action==="damagePerStack"?row.name+" (obrażenia od kumulacji)":row.name;
+  if(result.effectiveHealing)parts.push(`- Efektywne leczenie w walce (HP): gracz ${n(result.effectiveHealing.player)}, przeciwnicy ${n(result.effectiveHealing.enemy)}.`);
+  if(result.effectActivations?.length)parts.push("### Aktywacje efektów gracza\n\n"+table(
+    ["Efekt","Źródło","Aktywacje","Walki z aktywacją","Zdarzenia kwalifikujące","Wykorzystane premie","Ataki z kumulacjami","Suma kumulacji na atakach","Efektywne leczenie (HP)","Zmierzony wkład"],
+    top(result.effectActivations,row=>[effectName(row),row.source,n(row.activations),n(row.fightsWithActivation),n(row.eligibleEvents),n(row.consumed),
+      n(row.attacksWithStacks),n(row.stacksOnAttacks),n(row.changes?.effectiveHealing),
+      Object.entries(row.changes??{}).filter(([key])=>key!=="effectiveHealing")
+        .map(([key,value])=>`${changeName(key)} ${n(value)}`).join(", ") || (row.gold?n(row.gold)+" złota":"—")],brief?5:25)));
+  else if(!brief&&effectRows.length)parts.push("### Aktywacje efektów gracza\n\n"+table(["Efekt","Aktywacje"],effectRows.slice(0,25).map(([name,value])=>[name,n(value)])));
+  if(result.openings?.length)parts.push("### Konfiguracje startowe przed pierwszą walką\n\n"+openingsTable(result.openings,brief?4:12));
+  if(result.skillRanks?.length)parts.push("### Zakupy i użycie rang\n\n"+table(["Pula","Węzeł","Ranga","Koszt rangi","Zakupy","Odsetek prób","Starcia na tej randze"],
+    top(result.skillRanks,row=>[poolName(row.pool),row.name,row.rank,row.cost,n(row.purchases),pct(row.purchaseRate),n(row.encounters)],brief?8:20)));
+  if(result.pointSources?.length)parts.push("### Punkty umiejętności\n\n"+table(["Pula","Źródło lub rozchód","Identyfikator","Punkty"],
+    result.pointSources.map(row=>[poolName(row.pool),pointName(row.kind),row.id,n(row.points)])));
   if(result.enemies.length)parts.push("### Przeciwnicy\n\n"+table(["Przeciwnik","Kategoria","Starcia","Wygrane","Porażki","Odsetek porażek"],
     top(result.enemies.slice().sort((a,b)=>b.lossRate-a.lossRate||b.encounters-a.encounters),row=>
       [row.name,row.categoryLabel,n(row.encounters),n(row.wins??0),n(row.losses??0),pct(row.lossRate)])));
@@ -108,7 +142,7 @@ function context(result,brief=false) {
   parts.push("### Kandydaci do kontrolowanych testów\n\n"+
     `Minimalna próba ${result.synergies.minGroup} rozgrywek. Obserwacje są korelacjami i zależą od strategii, momentu zdobycia oraz liczby przeżytych rund.\n\n`+
     table(["Grupa","Obserwacja","Próba","Śr. pierwsza runda","Śr. rundy użycia","Śr. osiągnięta runda"],
-      Object.entries(section).flatMap(([key,label])=>top(result.synergies[key],row=>
+      Object.entries(section).flatMap(([key,label])=>top(result.synergies[key]??[],row=>
         [label,row.labels??row.name,n(row.runs),n(row.meanFirstRound),n(row.meanExposure),n(row.meanRound)],brief?1:4))));
   const anomalies=Object.entries(result.anomalies).map(([key,row])=>`- ${outcomes[key]??key} ${n(row.count)}. Seedy ${row.samples.map(sample=>sample.seed+(sample.message?" ("+sample.message+")":"")).join(", ")}.`);
   parts.push("### Anomalie\n\n"+(anomalies.join("\n")||"Brak zaobserwowanych anomalii."));
@@ -126,6 +160,9 @@ function markdown(report,brief=false) {
       table(["Strategia","Stworzone","Na rozgrywkę","Rozgrywki z rzadkim","Mediana pierwszej rundy","Przelosowania","Złoto na końcu"],
         report.groups.map(({params,results:r})=>[params.name,n(r.rare?.created),n(r.rare?.average),pct(r.rare?.withRareRate),
           n(r.rare?.firstRound.median),n(r.economy.reroll),n(r.economy.unused)])));
+    if(report.groups.length>1&&report.groups.some(group=>group.results.openings?.length))parts.push("### Najczęstsze otwarcia według strategii\n\n"+
+      table(["Strategia","Otwarcie","Próba","Śr. runda","Śr. punktacja"],report.groups.flatMap(({params,results})=>
+        (results.openings??[]).slice(0,brief?1:3).map(row=>[params.name,row.label,n(row.runs),n(row.meanRound),n(row.meanScore)]))));
     parts.push(context(report.results,brief));
   }else{
     parts.push(`- Trening od seedu ${report.trainingSeed}, walidacja od ${report.holdoutSeed}. Próby w obu zbiorach są rozłączne.\n- Populacja ${report.protocol.population}, pokolenia ${report.protocol.generations}, próba treningowa ${report.protocol.runs} na strategię, próba walidacji ${report.protocol.holdout} na finalistę.`);
@@ -137,6 +174,9 @@ function markdown(report,brief=false) {
     const training=report.generations.flatMap(group=>group.ranking);
     if(training.some(item=>item.training.rare))parts.push(`- W próbach treningowych stworzono ${n(training.reduce((total,item)=>total+(item.training.rare?.created??0),0))} rzadkich przedmiotów, łącznie dla wszystkich ocenianych strategii i pokoleń.`);
     const best=report.validations[0];
+    if(report.validations.some(row=>row.results.openings?.length))parts.push("### Najczęstsze otwarcia w walidacji\n\n"+
+      table(["Strategia","Otwarcie","Próba","Śr. runda"],report.validations.flatMap(row=>
+        (row.results.openings??[]).slice(0,brief?1:3).map(start=>[row.id,start.label,n(start.runs),n(start.meanRound)]))));
     if(best) {
       parts.push("## Najlepsza zweryfikowana strategia\n\n"+best.id+
         "\n\n- Najwyższe wagi "+Object.entries(best.params.weights).sort(([,a],[,b])=>b-a).slice(0,6).map(([key,value])=>key+" "+n(value)).join(" · ")+
@@ -169,14 +209,21 @@ function csv(report) {
     report.validations.map(item=>[item.id,item.results]);
   for(const [name,metrics] of results) {
     row("Rozgrywki",name,"",metrics);row("Rozstrzygnięcia",name,"",metrics.outcomes);row("Ekonomia",name,"",metrics.economy);
+    if(metrics.effectiveHealing)row("Efektywne leczenie (HP)",name,"",metrics.effectiveHealing);
+      if(metrics.goldLedger){const g=metrics.goldLedger;row("Rozliczenie złota",name,"",{"początek łącznie":g.startGold.total,"początek średnio":g.startGold.mean,
+        "koniec łącznie":g.endGold.total,"koniec średnio":g.endGold.mean,"nagrody":g.rewards.total,"nagrody na spotkanie":g.rewards.meanPerEncounter,"straty z kradzieży":g.losses.stolen,
+        "wydatki":g.losses.spent});row("Kradzież złota",name,"",{"próby":g.steal.attempts,"udane":g.steal.successes,"puste":g.steal.empty,"skuteczność":g.steal.successRate,
+        "skradzione":g.steal.stolen,"na spotkanie":g.steal.meanStolenPerEncounter,"na rozgrywkę":g.steal.meanStolenPerRun,"na udaną":g.steal.meanStolenPerSuccess})}
     for(const id of ["reached","death","scores","levels"]) {
       row("Rozkład",name,id,metrics[id]);
       for(const [value,count] of metrics[id].histogram)row("Histogram",name,id,{value,count});
     }
-    for(const id of ["items","acquisition","enemies","rounds","abilities","paths","survival","skills"]){
+    for(const id of ["items","acquisition","enemies","rounds","abilities","paths","survival","skills","skillRanks","openings","pointSources","effectActivations"]){
       const entries=id==="abilities"?abilitiesForDisplay(metrics[id]):metrics[id]??[];
       entries.forEach((item,index)=>row(id,name,index+1,item));
     }
+    for(const [index,item] of (metrics.effectActivations??[]).entries())
+      if(item.changes)row("Wkład efektu",name,index+1,item.changes);
     if(metrics.rare){
       row("Rzadkie",name,"",metrics.rare);
       for(const id of ["distribution","firstRound"]){
@@ -193,6 +240,8 @@ function csv(report) {
     row("Protokół","","",report.protocol);row("Seedy","","",{trening:report.trainingSeed,walidacja:report.holdoutSeed});
     for(const generation of report.generations)for(const item of generation.ranking)row("Trening",item.id,generation.generation,{...item.training,diversity:generation.diversity});
     for(const generation of report.generations)for(const item of generation.ranking)if(item.training.rare)row("Rzadkie – trening",item.id,generation.generation,item.training.rare);
+    for(const generation of report.generations)for(const item of generation.ranking)
+      for(const start of item.training.openings??[])row("Otwarcia – trening",item.id,generation.generation,start);
     for(const item of report.validations)row("Walidacja",item.id,"",item.validation);
   }
   return "\uFEFF"+lines.map(line=>line.map(value=>'"'+String(value??"").replaceAll('"','""')+'"').join(";")).join("\r\n")+"\r\n";

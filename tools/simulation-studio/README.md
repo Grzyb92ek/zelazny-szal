@@ -37,8 +37,11 @@ Najpierw wczytywany jest plik JSON (`--config` albo pierwszy argument), potem fl
 | Flaga | Pole JSON |
 | --- | --- |
 | `--seed`, `--count`, `--profile`, `--workers` (ustawia profil `manual`) | `config.seed`, `config.count`, `config.profile`, `config.workers` |
-| `--class`, `--subclass`, `--passive`, `--level`, `--exp`, `--hp` | `config.classId`, `subclassId`, `passiveId`, `level`, `exp`, `hp` (`none` = brak) |
-| `--enemy`, `--round`, `--skills a,b`, `--gear miejsce=przedmiot[:rzadkość]` lub `miejsce=none` | `config.enemyId`, `round`, `skills`, `gear` |
+| `--class`, `--subclass`, `--passive`, `--level`, `--exp`, `--hp`, `--gold` | `config.classId`, `subclassId`, `passiveId`, `level`, `exp`, `hp`, `gold` (`none` = brak, czyli domyślne złoto klasy) |
+| `--enemy`, `--round`, `--skills a,b`, `--general-skills a,b`, `--gear miejsce=przedmiot[:rzadkość]` lub `miejsce=none` | `config.enemyId`, `round`, `skills` (koło podklasy), `generalSkills` (koło ogólne), `gear` |
+| `--start-general a,a,b`, `--start-subclass x` | `config.opening.general`, `config.opening.subclass` w pełnych rozgrywkach i ewolucji |
+
+Powtórzenie identyfikatora na liście umiejętności oznacza kolejną rangę węzła (np. `--general-skills krzepa,krzepa,mocny-cios`). Pule punktów obu kół wynikają z poziomu i ustawień w `data/skills.js`.
 | `--max-turns`, `--max-events`, `--trace N` | `config.maxTurns`, `maxEvents`, `logIndex` i `traceIndex` |
 | `--strategies a,b`, `--strategies-file plik`, `--max-rounds`, `--max-actions`, `--min-group` | `config.strategies`, `maxRounds`, `maxActions`, `minGroup` |
 | `--population`, `--generations`, `--runs`, `--holdout`, `--finalists`, `--elites`, `--mutation-chance`, `--mutation-power`, `--fresh-rate` | `evolution.*` |
@@ -70,7 +73,11 @@ node tools/simulation-studio/cli.cjs compare --mode campaign --strategies balanc
 node tools/simulation-studio/cli.cjs last md
 ```
 
-Testy: `node tools/simulation-studio/test.cjs`, `node tools/simulation-studio/test-campaign.cjs` i `node tools/simulation-studio/test-cli.cjs`.
+Testy: `node tools/simulation-studio/test.cjs`, `node tools/simulation-studio/test-campaign.cjs` i `node tools/simulation-studio/test-cli.cjs` oraz `node tools/simulation-studio/test-economy.cjs` (rozliczenie złota i kradzieży).
+
+Raport efektów podaje liczbę aktywacji i liczbę walk z co najmniej jedną aktywacją. Zdarzenie kwalifikuje się po przejściu filtrów, warunków i limitów, przed rzutem szansy i wykonaniem akcji. Dla efektu ciągłego okazją jest bojowy odczyt statystyki przy spełnionym warunku, a aktywacją jest początek działania. Wbudowane zdolności z samą telemetrią aktywacji mogą nie mieć licznika okazji.
+
+Wkład efektu obejmuje bezpośrednio zmierzone zmiany, m.in. utracone HP i faktycznie przywrócone HP. Efektywne leczenie pomija nadmiar ponad maksymalne HP. Przy Wielkim gniewie suma premii szybkości dotyczy odczytów bojowych. Raport Rage podaje próby ataku rozpoczęte z aktywnymi kumulacjami oraz sumę tych kumulacji dla wszystkich takich prób.
 
 ### Dla agentów AI
 
@@ -79,7 +86,12 @@ Testy: `node tools/simulation-studio/test.cjs`, `node tools/simulation-studio/te
 3. Do porównań używaj `compare` albo `campaign` z kilkoma strategiami. Oba tryby używają tych samych seedów dla każdego wariantu.
 4. Zaczynaj od małych prób i profilu `economical`. Zwiększaj `--count` dopiero po sprawdzeniu konfiguracji. Duże serie uruchamiaj w tle.
 5. Czytaj `summary` i potrzebne sekcje `coverage` zamiast całego `report`. Raport opisuje obserwacje i nie ocenia balansu.
-6. CLI nie zmienia danych gry, nie korzysta z sieci ani płatnych API. Zmiany balansu wprowadza się w Game Designer Studio.
+6. CLI nie zmienia danych gry, nie korzysta z sieci ani płatnych API. Zmiany balansu wprowadza się w Game Designer Studio lub przez jego CLI (`tools/game-designer/CLI.md`).
+7. Zmienna `SIMULATION_STUDIO_DATA_DIR` wskazuje katalog z plikami `*.js`, które zastępują `data/` w symulacji. Z niej korzysta `node tools/game-designer/cli.cjs sim`, porównując wyniki przed zmianą i po niej na tych samych seedach.
+
+## Rozliczenie złota
+
+Raporty walk (`results.economy`), pełnych rozgrywek i odkrywania buildów (`goldLedger`) zawierają osobne rozliczenie złota: stan początkowy i końcowy, przychody (nagrody), straty (kradzieże i wydatki), próby i udane kradzieże, puste kradzieże (gracz bez złota), skradzione złoto ogółem oraz średnio na spotkanie. W walkach początek + przychody − straty = koniec. Pozycja „inne” obejmuje zmiany złota z efektów. Złoto początkowe pojedynczej walki ustawia pole „Początkowe złoto” w panelu albo `--gold` w CLI (puste = domyślne dla klasy). Rozliczenie opiera się na wspólnych licznikach raportu walki (`stolen`, `stealAttempts`, `stealSuccesses`), więc obejmuje każdego przeciwnika z efektem ekonomicznym. Nagrody punktowe przeciwnika (`generalPoints`, `subclassPoints`) są częścią raportu walki i sekcji „Nagrody”; „Zdobyte punkty umiejętności” obejmuje awanse i te nagrody.
 
 ## Mechanika i powtarzalność
 
@@ -97,14 +109,21 @@ Wybierz **Pełne rozgrywki**, zaznacz strategie i ustaw liczbę prób na strateg
 
 Na 32 dostępnych wątkach profil zbalansowany używa 16 workerów, a profil maksymalny z etapu I używa 24. Profil automatyczny dla kampanii korzysta z kalibracji pełnych rozgrywek. Pomiary pojedynczych walk mają własny zapis kalibracji.
 
-Edytor przyjmuje tablicę JSON z polem `preset` i opcjonalnym obiektem `params`. **Pokaż parametry wzorca** wstawia edytowalną wersję strategii. `weights` waży statystyki, `effects` przyjmuje nazwę akcji efektu lub identyfikator efektu, a `skills` identyfikator węzła. Reguły ekonomii i ryzyka są w [strategy.cjs](strategy.cjs). Eksport odkrytych strategii można wczytać w tym samym edytorze.
+Przed pierwszą walką strategie wydają osobno punkty ogólne i punkty podklasy. Aktualny katalog daje 5 punktów ogólnych i 1 punkt wybranej podklasy. Pola **Zakupy startowe** w panelu i flagi CLI przyjmują identyfikatory w kolejności zakupu. Każde powtórzenie kupuje następną rangę. Strategia uzupełnia pozostały budżet legalnymi zakupami. W JSON można podać wspólne `config.opening` lub nadpisać poszczególne pule przez `params.opening`. Pusta lista pozwala strategii wybrać całe otwarcie danej puli. `catalog --json` pokazuje koła, koszty rang, połączenia i wymagania.
 
-W trybie **Odkrywanie buildów** wybrane strategie służą jako punkty wyjścia. Każde pokolenie ocenia konfiguracje na stałej próbie. Selekcja uwzględnia średnią, medianę, P10, rozrzut i ukończenie rundy limitu. Krzyżowanie i mutacje zmieniają parametry strategii, a losowe strategie uzupełniają populację. Finaliści są sprawdzani na rozłącznej próbie seedów. Plik eksperymentu zapisuje się po każdym pełnym pokoleniu. Przerwane pokolenie zaczyna się ponownie przy wznowieniu. Ukończony eksperyment można wydłużyć o dodatkowe pokolenia. Wznowienie wymaga tych samych skrótów kodu i katalogów.
+Edytor przyjmuje tablicę JSON z polem `preset` i opcjonalnym obiektem `params`. **Pokaż parametry wzorca** wstawia parametry strategii. `weights` waży statystyki, a `effects` identyfikatory lub akcje efektów. `startSkills` waży rangi otwarcia, a `skills` ustala preferencje dalszego rozwoju i domyślne preferencje otwarcia. Kluczem może być identyfikator węzła, `koło/węzeł` lub `koło/węzeł:ranga`, np. `general/og-celnosc:2`. `skillHorizon` określa, na ile poziomów do przodu strategia ocenia cele. Wartość 0 wyłącza planowanie dalszej ścieżki. Plan porównuje koszt brakujących rang i wybiera pierwszy legalny krok lub zachowuje punkty na droższą rangę. Awans oraz nagrody z zadań i przeciwników zasilają pule według reguł gry.
+
+`synergy` określa wpływ wyposażenia, efektów aktywnych w obu kołach i premii podklasy na wybór inwestycji. `savings` waży koszt utraconych Odsetek i premii zależnych od złota. Strategie używają aktualnych cen i dostępnych przelosowań sklepu, a przy pilnej potrzebie przeżycia obniżają priorytet oszczędzania. Parametry są w [strategy.cjs](strategy.cjs).
+
+W trybie **Odkrywanie buildów** wybrane strategie służą jako punkty wyjścia. Każde pokolenie ocenia konfiguracje na stałej próbie. Selekcja uwzględnia średnią, medianę, P10, rozrzut i ukończenie rundy limitu. Krzyżowanie i mutacje zmieniają preferencje poszczególnych rang otwarcia i dalszej ścieżki oraz parametry ekonomii i synergii. Potomstwo może odziedziczyć podane zakupy startowe lub wybrać otwarcie na podstawie wag. Finaliści są sprawdzani na rozłącznej próbie seedów. Plik eksperymentu zapisuje się po każdym pełnym pokoleniu. Przerwane pokolenie zaczyna się ponownie przy wznowieniu. Ukończony eksperyment można wydłużyć o dodatkowe pokolenia. Wznowienie wymaga tych samych skrótów kodu i katalogów. Eksport odkrytych strategii można wczytać w edytorze lub przez `--strategies-file`.
 
 Raporty synergii uwzględniają liczebność, rundę nabycia i czas wyposażenia. Dłużej żyjące postacie mają więcej okazji do zakupów. Zaobserwowane zależności wymagają testów kontrolowanych. Ustawiony limit ogranicza obserwowany wynik. Opcjonalny ślad zachowuje do 800 zmian stanu dla wskazanego numeru rozgrywki w każdej strategii. Pozostałe wyniki agreguje pula workerów. Limity decyzji, tur i zdarzeń oraz kontrola inwentarza i złota zapisują anomalie z seedami.
 
+Raport pełnych rozgrywek zawiera konfiguracje przed pierwszą walką, liczbę rozgrywek i średnie wyniki każdego otwarcia, zakupy rang oraz starcia rozegrane na danej randze. Bilans punktów rozróżnia start, awans, konkretne zadania i przeciwników, wydatki oraz pozostałe punkty. Raport pokazuje pary węzłów obu kół, połączenia węzłów z podklasą i wyposażeniem oraz aktywacje z identyfikatorem źródła. Wypłacone odsetki są częścią nagrody z walki i mają osobną pozycję informacyjną. Markdown pokazuje najczęstsze konfiguracje i rangi. Eksport JSON zachowuje pełne zestawienia dla każdej strategii i finalisty.
+
 ```powershell
 node tools/simulation-studio/test-campaign.cjs
+node tools/simulation-studio/cli.cjs campaign --count 6 --workers 2 --max-rounds 16 --strategies balanced,economy --start-general og-chciwosc,og-szczescie-hazardzisty,og-odsetki,og-szczescie-hazardzisty,og-targowanie --start-subclass zadza-krwi
 node tools/simulation-studio/cli.cjs campaign-benchmark tools/simulation-studio/examples/etap-ii-benchmark.json
 node tools/simulation-studio/cli.cjs campaign tools/simulation-studio/examples/etap-ii-porownanie.json
 node tools/simulation-studio/cli.cjs evolution tools/simulation-studio/examples/etap-ii-ewolucja.json
