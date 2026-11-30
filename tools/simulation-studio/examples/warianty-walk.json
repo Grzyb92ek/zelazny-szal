@@ -1,0 +1,5 @@
+[
+  {"label": "bazowy"},
+  {"label": "poziom 6", "config": {"level": 6}},
+  {"label": "rzadki topór", "config": {"gear": {"left": {"id": "iron-axe", "rarity": "rare"}}}}
+]

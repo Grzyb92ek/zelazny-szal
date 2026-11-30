@@ -120,7 +120,7 @@ Studio pracuje na szkicu i waliduje dane przed zapisem. Obsługuje import, ekspo
 
 [Simulation Studio](tools/simulation-studio/README.md) uruchamia pojedyncze walki na aktualnych katalogach z `data/`. Gra i Studio korzystają z tych samych faz walki, systemu efektów, skalowania przeciwników i rozliczenia nagród. Studio mierzy walki na ustalonych seedach poza bieżącą rozgrywką. Jednoczesna śmierć jest raportowana osobno, z rozliczeniem porażki zgodnym z grą. Wyniki Studio zapisują się w lokalnej historii narzędzia.
 
-W trybie pełnej rozgrywki Studio korzysta również z funkcji wyboru postaci, handlu, plecaka, umiejętności, zadań i przejścia między rundami. Strategie wybierają akcje na podstawie bieżącego stanu i aktualnych ofert. Finaliści eksperymentów ewolucyjnych przechodzą oddzielną walidację. Kombinacje przedmiotów, efektów i umiejętności są kandydatami do kontrolowanych porównań.
+W trybie pełnej rozgrywki Studio korzysta również z funkcji wyboru postaci, handlu, plecaka, umiejętności, zadań i przejścia między rundami. Strategie wybierają akcje na podstawie bieżącego stanu i aktualnych ofert. Finaliści eksperymentów ewolucyjnych przechodzą oddzielną walidację. Kombinacje przedmiotów, efektów i umiejętności są kandydatami do kontrolowanych porównań. Wszystkie tryby są dostępne także z wiersza poleceń (`tools/simulation-studio/cli.cjs`), z raportami Markdown i JSON w `tools/simulation-studio/results/`.
 
 Raporty zliczają próby bloku, udane bloki i obrażenia zatrzymane blokiem dla obu stron oraz aktywacje efektów gracza, w tym wykorzystanie premii „do następnego trafienia”. Strategia **Obrońca** preferuje szansę i siłę bloku, pancerz oraz efekty zależne od pancerza. Pozostałe strategie wyceniają blok wyżej przeciw silnym ciosom.
 

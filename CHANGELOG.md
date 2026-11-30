@@ -4,6 +4,8 @@ Skrót wydań i istotnych etapów z lokalnej historii projektu. Aktualne reguły
 
 ## Nieopublikowane zmiany
 
+- Simulation Studio: CLI dla agentów AI. Nowe polecenia `compare` (warianty walk lub rozgrywek na identycznych seedach, także dla wszystkich przeciwników), `catalog`, `defaults`, `last`, `reports`, `show`, `experiments` i `experiment` oraz flagi dla parametrów panelu z `--set` dla pozostałych pól. Raporty `ID.md` i `ID.json` oraz `latest.*` trafiają do `tools/simulation-studio/results/`. JSON zawiera podsumowanie, pokrycie wszystkich przeciwników, przedmiotów, umiejętności i efektów oraz pełne listy synergii i umiejętności. Dodano test `test-cli.cjs`. Balans i silnik symulacji bez zmian.
+
 - Kradzież złota Elfa Złodzieja pokazuje nad portretem gracza złoty napis „-N złota” (#FFD700), w stylu komunikatów BLOK i RIPOSTA. Pokazywana jest faktycznie skradziona kwota, a przy braku złota napisu nie ma.
 - Dodano przeciwnika **Ropucha Pucha** (kategoria 4, dane w `data/world.js`, grafika `assets/enemies/puffer_toad.png`, odbita poziomo względem źródła). Kategoria 4 jest uniwersalną pulą dodatkowych starć. Pojawia się po wygranej z kategorią 3, od poziomu 5, z szansą `spawnChance` 10%, losowaną raz na zwycięstwo. Kolejność kategorii trzyma `state.enemyCategory`, a numer rundy zostaje przy skalowaniu. Sekwencje to 1 → 2 → 3 → 1 albo 1 → 2 → 3 → 4 → 1.
 - Efekt **Lepki język** (`data/effects.js`, przypisany w Studio do Ropuchy): na początku walki obniża szybkość ataku gracza o 0,4 do końca walki. Nie kumuluje się. Po nałożeniu pojawia się napis „LICK 👅” (pole `feedbackText` efektu, pokazywany w walce jak inne komunikaty). Wpis w logu nazywa efekt.

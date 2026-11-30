@@ -19,6 +19,8 @@ Stan na podstawie lokalnej wersji **1.7.1**. Reguły rozgrywki i lokalizacje dan
 
 - Kolekcjoner i edytowalne planowanie ulepszeń dla strategii oraz ewolucji w Simulation Studio. Raporty obejmują połączenia, cele i pary rzadkich efektów.
 
+- CLI Simulation Studio dla agentów AI: wszystkie tryby bez panelu, flagi i pliki JSON, porównania wariantów na wspólnych seedach, katalog wyników z ostatnim raportem i pełne pokrycie katalogów w JSON.
+
 ## Kierunki przewidziane przez obecną konfigurację
 
 - Kolejne umiejętności, pierścienie, ścieżki i podklasy można dodać w Studio. Aktualny katalog zawiera wyłącznie koło Berserka. [Katalog rozwoju](data/skills.js)

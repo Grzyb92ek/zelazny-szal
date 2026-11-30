@@ -173,8 +173,8 @@ function csv(report) {
       row("Rozkład",name,id,metrics[id]);
       for(const [value,count] of metrics[id].histogram)row("Histogram",name,id,{value,count});
     }
-    for(const id of ["items","acquisition","enemies","rounds","abilities","paths","survival"]){
-      const entries=id==="abilities"?abilitiesForDisplay(metrics[id]):metrics[id];
+    for(const id of ["items","acquisition","enemies","rounds","abilities","paths","survival","skills"]){
+      const entries=id==="abilities"?abilitiesForDisplay(metrics[id]):metrics[id]??[];
       entries.forEach((item,index)=>row(id,name,index+1,item));
     }
     if(metrics.rare){

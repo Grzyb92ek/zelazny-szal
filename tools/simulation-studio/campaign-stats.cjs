@@ -285,7 +285,10 @@ function campaignResult(total,count,minGroup=5) {
       unmet:Object.fromEntries(sorted(Object.entries(total.planReasons))),blockers:Object.fromEntries(sorted(Object.entries(total.planBlockers))),
       synergies:rareSynergies},
     paths:sorted(total.paths).map(([,row])=>withEffectiveness(row)).sort((a,b)=>b.runs-a.runs||a.path.localeCompare(b.path)),
-    synergies:{minGroup,pair:ranked("pair"),trio:ranked("trio"),itemSkill:ranked("itemSkill"),effectPair:ranked("effectPair"),build:ranked("build"),
+    skills:combos.filter(row=>row.kind==="skill").map(({key,kind,...row})=>({id:JSON.parse(key)[1],...row}))
+      .sort((a,b)=>b.runs-a.runs||a.id.localeCompare(b.id)),
+    synergies:{minGroup,full:Object.fromEntries(["pair","trio","itemSkill","effectPair","build","skill","rareEffectPair"]
+      .map(kind=>[kind,combos.filter(row=>row.kind===kind&&row.runs>=minGroup).sort(compare)])),pair:ranked("pair"),trio:ranked("trio"),itemSkill:ranked("itemSkill"),effectPair:ranked("effectPair"),build:ranked("build"),
       rare:combos.filter(row=>row.kind==="build"&&row.runs>=minGroup&&row.runs<=rareCutoff&&row.meanRound>=cohorts.mean).sort(compare).slice(0,12),
       strong:combos.filter(row=>row.kind==="build"&&row.runs>=minGroup&&row.meanRound>cohorts.mean+Math.max(1,.5*(cohorts.sd??0))).sort(compare).slice(0,12),
       lowItems,lowSkills:combos.filter(row=>row.kind==="skill"&&row.runs>=minGroup&&row.meanRound<cohorts.mean)

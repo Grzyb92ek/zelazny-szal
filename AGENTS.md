@@ -43,7 +43,7 @@ Ten plik jest głównym źródłem zasad dla obu agentów. [CLAUDE.md](CLAUDE.md
 
 - Każda nowa uniwersalna statystyka bojowa powinna być domyślnie dostępna dla przedmiotów, klas postaci i przeciwników oraz obsługiwana przez Game Designer Studio.
 - Wszystkie przyszłe efekty specjalne podłączaj do wspólnego systemu zdarzeń i udostępniaj w Game Designer Studio dla wszystkich kompatybilnych elementów gry.
-- Gra i [Simulation Studio](tools/simulation-studio/README.md) współdzielą sekwencję walki i rozliczenie efektów. Po zmianie mechaniki uruchom istniejące testy gry oraz `node tools/simulation-studio/test.cjs`. Ranking i renderowanie obsługuje interfejs gry.
+- Gra i [Simulation Studio](tools/simulation-studio/README.md) współdzielą sekwencję walki i rozliczenie efektów. Po zmianie mechaniki uruchom istniejące testy gry oraz `node tools/simulation-studio/test.cjs`. Ranking i renderowanie obsługuje interfejs gry. Symulacje bez panelu uruchamiaj przez CLI opisane w sekcji „Dla agentów AI” README Simulation Studio.
 - Efekty i modyfikatory zaawansowane współdzielą mechaniki, schemat walidacji i formularz Studio. Definicje modyfikatorów zapisuj niezależnie w `data/modifiers.js`, z własnymi parametrami, licznikami i powiązaniem z elementem gry.
 - Definicje podklas, kół i punktów umiejętności zapisuj w `data/skills.js`. Gra i Studio współdzielą reguły i renderer z `js/skill-rules.js` oraz `js/skill-wheel.js`. Moduły podklas i odblokowywania umiejętności to `js/subclasses.js` i `js/skills.js`.
 - Połączenia koła definiują wymagania węzłów. Nowe statystyki, efekty podklas i umiejętności podłączaj do wspólnych rejestrów, walidacji Studio i panelu efektów postaci.

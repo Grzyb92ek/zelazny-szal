@@ -10,17 +10,76 @@ Wybierz konfigurację, uruchom serię i obserwuj liczby przetworzonych i rozstrz
 
 Profil oszczędny używa 25% dostępnych wątków, zbalansowany 50%, wydajny około 62,5%, a maksymalny wszystkich wykrytych wątków. Profil ręczny umożliwia ustawienie liczby od 1 do liczby dostępnych wątków. Profil automatyczny korzysta z najszybszego pełnego pomiaru zapisanego przez ostatni ukończony benchmark na tym sprzęcie i wersji Node.js. Benchmark mierzy bieżący build. Wynik najlepiej oddaje wydajność przy tym zestawie efektów, rundzie i przeciwniku.
 
-## Polecenia lokalne
+## Wiersz poleceń (bez interfejsu graficznego)
 
-Uruchom z katalogu gry.
+Uruchamiaj z katalogu gry. CLI korzysta z tego samego silnika, workerów i walidacji co panel. Każdy parametr panelu jest dostępny w pliku JSON (`config`, `evolution`, `benchmark`), a najczęstsze także jako flagi. Pomoc: `node tools/simulation-studio/cli.cjs help`.
+
+### Polecenia
+
+| Polecenie | Działanie |
+| --- | --- |
+| `simulate` lub `fight [plik.json] [prefiks]` | Seria pojedynczych walk jednego buildu z wybranym przeciwnikiem |
+| `campaign [plik.json] [prefiks]` | Pełne rozgrywki dla 1–16 strategii na tym samym zakresie seedów |
+| `evolution [plik.json] [prefiks]` | Odkrywanie buildów z walidacją finalistów na rozłącznych seedach |
+| `resume ID [prefiks] [pokolenia]` | Wznowienie lub wydłużenie eksperymentu (`--more N`) |
+| `compare [plik.json] [prefiks]` | Warianty walk lub rozgrywek na identycznych seedach, z różnicą względem pierwszego wariantu |
+| `benchmark`, `campaign-benchmark [plik.json]` | Pomiar workerów i zapis profilu automatycznego |
+| `catalog [--json]` | Identyfikatory klas, podklas, pasywek, przeciwników, przedmiotów, miejsc, umiejętności, efektów i strategii |
+| `defaults [fight\|campaign\|evolution\|compare\|benchmark]` | Szablon pliku JSON z wartościami domyślnymi |
+| `last [md\|json\|path]` | Ostatni raport z katalogu wyników |
+| `reports`, `show ID [format]` | Historia panelu i eksport raportu (`md`, `txt`, `ai`, `json`, `csv`, `trace`, `strategies`) |
+| `experiments`, `experiment ID` | Lista eksperymentów ewolucji i pełny zapis jednego z nich |
+
+### Parametry
+
+Najpierw wczytywany jest plik JSON (`--config` albo pierwszy argument), potem flagi w kolejności podania.
+
+| Flaga | Pole JSON |
+| --- | --- |
+| `--seed`, `--count`, `--profile`, `--workers` (ustawia profil `manual`) | `config.seed`, `config.count`, `config.profile`, `config.workers` |
+| `--class`, `--subclass`, `--passive`, `--level`, `--exp`, `--hp` | `config.classId`, `subclassId`, `passiveId`, `level`, `exp`, `hp` (`none` = brak) |
+| `--enemy`, `--round`, `--skills a,b`, `--gear miejsce=przedmiot[:rzadkość]` lub `miejsce=none` | `config.enemyId`, `round`, `skills`, `gear` |
+| `--max-turns`, `--max-events`, `--trace N` | `config.maxTurns`, `maxEvents`, `logIndex` i `traceIndex` |
+| `--strategies a,b`, `--strategies-file plik`, `--max-rounds`, `--max-actions`, `--min-group` | `config.strategies`, `maxRounds`, `maxActions`, `minGroup` |
+| `--population`, `--generations`, `--runs`, `--holdout`, `--finalists`, `--elites`, `--mutation-chance`, `--mutation-power`, `--fresh-rate` | `evolution.*` |
+| `--bench-count`, `--bench-repeats`, `--bench-warmup` | `benchmark.count`, `repeats`, `warmup` |
+| `--mode fight\|campaign`, `--enemies a,b\|all`, `--variants-file plik` | `mode`, `enemies`, `variants` w `compare` |
+| `--set ścieżka=wartość` | Dowolne pole, np. `--set config.round=20`; wartość jest czytana jako JSON. Złożone obiekty wygodniej podać w pliku |
+| `--out prefiks` | Dodatkowe pliki `md`, `txt`, `ai.md`, `json`, `csv`, `trace.json`, `strategies.json` |
+| `--json`, `--quiet` | Wynik jako JSON na stdout albo brak podsumowania |
+
+Strategie przyjmują nazwy wzorców (`catalog`) albo obiekty `{"preset":"balanced","params":{...}}`, również z pliku eksportu odkrytych strategii. W `compare` każdy wariant ma `label` i opcjonalny `config`, który nadpisuje pola bazowej konfiguracji. Seed i liczba prób są wspólne, więc wariant nie może ich zmieniać. W trybie `fight` warianty są krzyżowane z listą `enemies`.
+
+Kody wyjścia: `0` zakończono, `1` błąd obliczeń, `2` błędne polecenie lub konfiguracja, `130` zatrzymanie (`Ctrl+C` zachowuje częściowy raport).
+
+### Raporty
+
+Każde uruchomienie zapisuje `ID.md` i `ID.json` w `tools/simulation-studio/results/` oraz nadpisuje `latest.md`, `latest.json` i `latest.txt` (ID i ścieżki). Katalog można zmienić zmienną `SIMULATION_STUDIO_RESULTS`. Raporty symulacji trafiają też do historii panelu w `.local/`. Oba katalogi są lokalne i pominięte w Git.
+
+Plik JSON zawiera `summary` (najważniejsze liczby), `coverage` i `report` (pełny eksport). `coverage` wymienia każdego przeciwnika, przedmiot, umiejętność i efekt z katalogu, także nieobserwowane, z polem `observed`. W pełnych rozgrywkach są tam starcia i porażki, zdolności przeciwników, statystyki przedmiotów według rzadkości, wyniki umiejętności i aktywacje efektów, łącznie i dla każdej strategii lub finalisty. `report.results.synergies.full` zawiera wszystkie kombinacje z próbą co najmniej `minGroup`, bez obcięcia do rankingu z Markdown, a `report.results.skills` pełną tabelę umiejętności.
+
+### Przykłady
 
 ```powershell
-node tools/simulation-studio/test.cjs
-node tools/simulation-studio/cli.cjs benchmark tools/simulation-studio/examples/konfiguracja.json
-node tools/simulation-studio/cli.cjs simulate tools/simulation-studio/examples/konfiguracja.json
+node tools/simulation-studio/cli.cjs fight --class barbarian --enemy crocodile --round 20 --level 4 --gear left=dagger:rare --count 5000
+node tools/simulation-studio/cli.cjs simulate tools/simulation-studio/examples/konfiguracja.json --seed 777 --profile economical
+node tools/simulation-studio/cli.cjs campaign --strategies balanced,collector,guardian --count 500 --max-rounds 40 --json
+node tools/simulation-studio/cli.cjs evolution tools/simulation-studio/examples/etap-ii-ewolucja.json --generations 3
+node tools/simulation-studio/cli.cjs compare --enemies all --count 2000 --variants-file tools/simulation-studio/examples/warianty-walk.json
+node tools/simulation-studio/cli.cjs compare --mode campaign --strategies balanced --count 300 --variants-file tools/simulation-studio/examples/warianty-rozgrywek.json
+node tools/simulation-studio/cli.cjs last md
 ```
 
-Polecenie `simulate` lub `benchmark` przyjmuje opcjonalny plik JSON. Następny argument jest prefiksem plików eksportu na dysku. Ustaw `config.logIndex` na numer walki w serii, aby zapisać jej ślad. `Ctrl+C` zatrzymuje obliczenia. Raporty, wynik kalibracji i ostatni test zgodności są zapisywane w `tools/simulation-studio/.local/`. Historię można otwierać w panelu po ponownym uruchomieniu serwera.
+Testy: `node tools/simulation-studio/test.cjs`, `node tools/simulation-studio/test-campaign.cjs` i `node tools/simulation-studio/test-cli.cjs`.
+
+### Dla agentów AI
+
+1. Sprawdź identyfikatory poleceniem `catalog --json`, a szablon konfiguracji poleceniem `defaults TRYB`.
+2. Uruchamiaj z `--json`. Na stdout dostaniesz podsumowanie i ścieżki `files.md` oraz `files.json`. Postęp i komunikaty błędów są na stderr.
+3. Do porównań używaj `compare` albo `campaign` z kilkoma strategiami. Oba tryby używają tych samych seedów dla każdego wariantu.
+4. Zaczynaj od małych prób i profilu `economical`. Zwiększaj `--count` dopiero po sprawdzeniu konfiguracji. Duże serie uruchamiaj w tle.
+5. Czytaj `summary` i potrzebne sekcje `coverage` zamiast całego `report`. Raport opisuje obserwacje i nie ocenia balansu.
+6. CLI nie zmienia danych gry, nie korzysta z sieci ani płatnych API. Zmiany balansu wprowadza się w Game Designer Studio.
 
 ## Mechanika i powtarzalność
 

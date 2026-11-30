@@ -1,0 +1,4 @@
+[
+  {"label": "limit 70 akcji"},
+  {"label": "limit 40 akcji", "config": {"maxActions": 40}}
+]
