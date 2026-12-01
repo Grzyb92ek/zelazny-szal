@@ -89,6 +89,33 @@ const layersOf=()=>battleEffects.layers.filter(layer=>layer.stat==="speed");
   assert.ok(text.includes("amieniasz 10% leczenia po zwycięstwie na leczenie po trafieniu"),text);
 }
 
+// Krwawa przemiana z niezależnym kosztem: +20% R do leczenia przy trafieniu, regeneracja = 60% R, obie z tego samego R.
+{
+  const convert=configured("krwawa2","whileCondition","statFromStat",{stat:"healOnHit",sourceStat:"regen",value:20,consumeSource:true,sourceCost:40});
+  reset([convert],[],{regen:20,healOnHit:2});
+  assert.equal(battleStat("player","healOnHit"),6,"2 + 20% z 20");
+  assert.equal(battleStat("player","regen"),12,"60% z 20");
+  for(let i=0;i<5;i++){
+    assert.equal(battleStat("player","regen"),12,"powtórne przeliczenie daje ten sam wynik");
+    assert.equal(battleStat("player","healOnHit"),6);
+  }
+  reset([convert],[],{regen:20,healOnHit:2});
+  battleEffects.layers.push({side:"player",owner:"player",key:"x",stat:"regen",value:10,until:Infinity,name:"premia"});
+  assert.equal(battleStat("player","healOnHit"),8,"R = 30: 2 + 6");
+  assert.equal(battleStat("player","regen"),18,"R = 30: 60%");
+  reset([convert],[],{regen:3.33,healOnHit:0});
+  assert.equal(battleStat("player","healOnHit"),num(3.33*.2),"wartości ułamkowe zgodnie z silnikiem");
+  assert.equal(battleStat("player","regen"),num(3.33*.6));
+  battleEffects.ended=true;
+  assert.equal(battleStat("player","regen"),num(3.33*.6),"po rozstrzygnięciu walki regeneracja pozostaje pomniejszona");
+  const text=generateEffectDescription(convert);
+  assert.ok(text.includes("odajesz 20%")&&text.includes("tracisz 40%"),text);
+  // Zgodność wsteczna: bez sourceCost koszt równa się wartości.
+  const old=configured("stara","whileCondition","statFromStat",{stat:"healOnHit",sourceStat:"regen",value:10,consumeSource:true});
+  reset([old],[],{regen:20});
+  assert.equal(battleStat("player","regen"),18);
+}
+
 // Okrzyk bojowy: jednorazowo na starcie ogłusza na 3 ataki niezależnie od szybkości; zwykłe ogłuszenie pomija jeden atak.
 {
   const cry=configured("okrzyk","onBattleStart","skipAttack",{target:"opponent",skips:3,feedbackText:"OKRZYK"});
@@ -430,6 +457,10 @@ invalid({...good[3],skips:9},"limit pomijanych ataków");
 invalid({...good[3],skips:0},"minimum pomijanych ataków");
 invalid({...good[0],skips:2},"skips tylko dla ogłuszenia");
 invalid({...good[4],value:150},"konwersja najwyżej 100%");
+assert.deepEqual(validateEffectDefinitions([{...good[4],value:20,sourceCost:40}]),[],"sourceCost przechodzi walidację");
+invalid({...good[4],sourceCost:150},"koszt najwyżej 100%");
+invalid({...good[3],sourceCost:10},"koszt wymaga przeniesienia wartości");
+invalid({...good[4],consumeSource:undefined,sourceCost:10},"koszt wymaga consumeSource");
 invalid({...good[2],trigger:"onHit"},"obrażenia za kumulacje wymagają otrzymania obrażeń");
 invalid({...good[1],target:"opponent"},"wzmocnienie dotyczy właściciela");
 assert.deepEqual(validateEffectDefinitions([{...good[1],sourceEffectId:"rage"},{...good[2],id:"gniew-c",sourceEffectId:"rage"}]),[],"filtr po ID efektu");

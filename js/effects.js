@@ -108,7 +108,7 @@ function battleStat(side,key,mechanical=true){
       const {effect,key:instanceKey}=instance;
       // Konwersja odejmuje przeniesioną wartość od statystyki źródłowej także po rozstrzygnięciu walki (np. przy regeneracji).
       if(effect.action==="statFromStat"&&effect.consumeSource&&effect.sourceStat===key){
-        if(effectHp(side)>0&&effectConditionPasses(effect,side))modifier-=derivedStatBonus(effect,side,mechanical);
+        if(effectHp(side)>0&&effectConditionPasses(effect,side))modifier-=derivedStatBonus(effect,side,mechanical,true);
         continue;
       }
       if(context.ended||!["conditionalStat","statFromStat","statFromGold"].includes(effect.action)||effect.stat!==key)continue;
@@ -193,12 +193,16 @@ function incomingDamageReduction(side){
   return taken?num(100-(100-Math.min(100,reduction))*(1+taken/100)):reduction;
 }
 
-function derivedStatBonus(effect,side,mechanical){
+// Źródło liczone jest zawsze bez wpływu tego efektu (guard), więc zysk i koszt wynikają z tej samej wartości R.
+// asCost: koszt źródła. Bez sourceCost koszt równa się zyskowi (dotychczasowe consumeSource); z sourceCost to sourceCost% R.
+function derivedStatBonus(effect,side,mechanical,asCost=false){
   const guard=side+":"+effect.sourceStat;
   if(derivedStatGuard.has(guard))return 0;
   derivedStatGuard.add(guard);
   try{
-    const raw=battleStat(side,effect.sourceStat,mechanical)*effect.value/100;
+    const source=battleStat(side,effect.sourceStat,mechanical);
+    if(asCost&&effect.sourceCost!==undefined)return num(Math.max(0,source*effect.sourceCost/100));
+    const raw=source*effect.value/100;
     return num(Math.max(0,effect.totalCap?Math.min(effect.totalCap,raw):raw));
   }finally{derivedStatGuard.delete(guard)}
 }

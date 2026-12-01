@@ -57,7 +57,7 @@ for(const [gold,bonus] of [[0,0],[9,0],[10,1],[35,3],[50,5],[500,5]]){
   assert.equal(panel.dmg,10+bonus);assert.equal(panel.armor,2+bonus);
 }
 
-// Brutalna siła (+3 DMG, +2 przebicia), Siła w cierpieniu (+30% obrażeń), Krwawa przemiana (konwersja regeneracji).
+// Brutalna siła (+3 DMG, +2 przebicia), Siła w cierpieniu (+30% obrażeń), Krwawa przemiana (+20% regeneracji do leczenia przy trafieniu, regeneracja ×0,6).
 // Premie bezpośrednie wchodzą do state przez recalc, więc porównujemy z bazą klasy i podklasy.
 function baseOf(subclassId){setup("barbarian",subclassId,"subclass",[]);recalc();return {dmg:state.dmg,pen:state.armorPenetration,regen:state.regen}}
 const base=baseOf("berserk");
@@ -69,7 +69,29 @@ assert.equal(playerStatSummary().dmg,num((base.dmg+3)*1.3),"(DMG + 3) × 1,3");
 parity("Siła w cierpieniu");
 setup("barbarian","berserk","subclass",["krwawa-przemiana"]);recalc();state.regen=10;state.healOnHit=0;
 const blood=parity("Krwawa przemiana");
-assert.equal(blood.regen,9,"10% regeneracji przechodzi w leczenie przy trafieniu");assert.equal(blood.healOnHit,1);
+assert.equal(blood.regen,6,"regeneracja spada do 60%");assert.equal(blood.healOnHit,2,"leczenie przy trafieniu +20% regeneracji");
+for(let i=0;i<3;i++){const again=parity("Krwawa przemiana");assert.equal(again.regen,6);assert.equal(again.healOnHit,2)}
+
+// Krwawa przemiana: zmiana wyposażenia (regeneracja), odblokowanie, zapis i wczytanie oraz rozliczenie po walce.
+{
+  setup("barbarian","berserk","subclass",[],{regen:20,healOnHit:2});
+  let p=parity("bez umiejętności");assert.equal(p.regen,20);assert.equal(p.healOnHit,2);
+  state.skillRanks.subclass.set("krwawa-przemiana",1);
+  p=parity("po odblokowaniu");assert.equal(p.regen,12);assert.equal(p.healOnHit,6);
+  state.regen=26.66;
+  p=parity("zmiana wyposażenia");assert.equal(p.regen,num(26.66*.6));assert.equal(p.healOnHit,num(2+26.66*.2));
+  state.regen=20;
+  const restored=saveRestoreState(JSON.parse(JSON.stringify(saveEncodeState())));
+  const before=playerStatSummary();state=restored;
+  p=parity("po wczytaniu");assert.equal(p.regen,before.regen);assert.equal(p.healOnHit,before.healOnHit);
+  state.hp=50;state.max=100;
+  beginBattleEffects(battleReport());battleEffects.ended=true;
+  assert.equal(battleStat("player","regen"),12,"regeneracja po zwycięstwie zgodna z panelem");
+  assert.equal(battleStat("player","regen"),12,"powtórne odczyty są identyczne");
+  battleEffects=null;
+  state.skillRanks.subclass.delete("krwawa-przemiana");
+  p=parity("po usunięciu umiejętności");assert.equal(p.regen,20);
+}
 
 // Bez umiejętności panel równa się statystykom bazowym.
 setup("barbarian","berserk","subclass",[]);recalc();

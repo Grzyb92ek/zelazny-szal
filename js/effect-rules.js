@@ -146,6 +146,8 @@ function effectCombinationIssue(effect){
     return "Liczba pomijanych ataków dotyczy ogłuszenia i mieści się w zakresie 1–"+maxStunSkips+".";
   if(effect.consumeSource&&(effect.action!=="statFromStat"||effect.value>100))
     return "Odjęcie źródła dotyczy statystyki zależnej od innej statystyki i najwyżej 100% jej wartości.";
+  if(effect.sourceCost!==undefined&&(!effect.consumeSource||!Number.isFinite(effect.sourceCost)||effect.sourceCost<0||effect.sourceCost>100))
+    return "Koszt źródła wymaga przeniesienia wartości i mieści się w zakresie 0–100%.";
   if(effect.duration==="attacks"&&(!timedEffect(effect.action)||!Number.isSafeInteger(effect.attacks)||effect.attacks<1||effect.attacks>1000))
     return "Czas w atakach wymaga liczby własnych ataków z zakresu 1–1000.";
   if(effect.duration!=="attacks"&&effect.attacks!==undefined)return "Liczba ataków dotyczy wyłącznie czasu trwania w atakach.";
@@ -305,7 +307,13 @@ function generateEffectDescription(effect){
       (effectStatGenitive[effect.stat]??"statystyki")+(effect.sourceEffectId?" "+sourceEffectLabel(effect.sourceEffectId).trim():""))+" Dodatkowe obrażenia nie uruchamiają kolejnych efektów otrzymania obrażeń.";
   }
   if(effect.action==="statFromStat"&&effect.consumeSource){
-    return [skillSentence((condition?condition+" ":"")+"zamieniasz "+value+"% "+(effectStatGenitive[effect.sourceStat]??"wybranej statystyki")+
+    const source=effectStatGenitive[effect.sourceStat]??"wybranej statystyki";
+    if(effect.sourceCost!==undefined)
+      return [skillSentence((condition?condition+" ":"")+"dodajesz "+value+"% "+source+" do "+(effectStatGenitive[effect.stat]??"statystyki")+
+        ", ale tracisz "+skillAmount(effect.sourceCost)+"% "+source),
+        effect.totalCap?"Maksymalna premia: "+skillAmount(effect.totalCap)+skillUnit(effect.stat)+".":null,
+        "Obie wartości liczone są z "+source+" sprzed tej zamiany i zmieniają się razem z nią."].filter(Boolean).join(" ");
+    return [skillSentence((condition?condition+" ":"")+"zamieniasz "+value+"% "+source+
       " na "+(effectStatObject[effect.stat]??"statystykę")),
       effect.totalCap?"Maksymalnie "+skillAmount(effect.totalCap)+skillUnit(effect.stat)+".":null,
       "Przeniesiona wartość jest odejmowana od źródła i zmienia się razem z nim."].filter(Boolean).join(" ");

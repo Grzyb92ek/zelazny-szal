@@ -132,7 +132,7 @@ function player(strategy) {
       if(action==="scaleAttack"&&conditionTarget)estimate=(value-1)*100*(strategy.weights.attackDamageBonus??0);
       if(action==="statFromStat"){
         const converted=Math.min(effect.totalCap??Infinity,Math.max(0,(active?.stats[sourceStat]??0)+(stats[sourceStat]??0))*value/100);
-        estimate=weighted(converted)-(effect.consumeSource?weight({[sourceStat]:converted},state.enemy):0);
+        estimate=weighted(converted)-(effect.consumeSource?weight({[sourceStat]:effect.sourceCost!==undefined?Math.max(0,(active?.stats[sourceStat]??0)+(stats[sourceStat]??0))*effect.sourceCost/100:converted},state.enemy):0);
       }
       if(action==="amplifyStat")estimate=source?weighted(source.value*stacks(source)*value/100):0;
       if(action==="damagePerStack")estimate=source?-value*stacks(source)*(strategy.weights.hp??0)*(2-strategy.risk):0;
