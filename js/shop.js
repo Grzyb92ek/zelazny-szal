@@ -52,6 +52,8 @@ function notifyUpgrade(it,keys){
 }
 function buy(i){
   if(state.location!=="arena"||state.phase!=="main"||pending!==null)return;
+  // Przyczynę blokady pokazuje stały komunikat w sklepie (#shopBlock), więc tu zakup po prostu się nie udaje.
+  if(questRule("noPurchases"))return;
   const item=state.offers[i];
   if(!item||itemRarity(item)==="rare"||owned(item,"rare"))return;
   const price=shopPrice(item);

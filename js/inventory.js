@@ -14,7 +14,7 @@ function canManageInventory() {
 }
 
 function canUsePotion() {
-  return canManageInventory() && state.phase === "main" && state.location === "arena" && state.hp < state.max;
+  return canManageInventory() && state.phase === "main" && state.location === "arena" && state.hp < state.max && !questRule("noPotions");
 }
 
 function emptyEquipmentSlot(item) {
@@ -233,6 +233,7 @@ function openInventoryMenu(card,x,y,focus = false) {
   use.hidden = isGear;
   use.textContent = item.potion ? "Użyj" : "Załóż";
   use.disabled = Boolean(item.potion) && !canUsePotion();
+  use.title = item.potion ? questRuleReason("noPotions","Użycie zablokowane") : "";
   unequip.hidden = !isGear;
   unequip.disabled = full;
   sell.hidden = isGear;

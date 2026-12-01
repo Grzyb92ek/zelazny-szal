@@ -30,9 +30,7 @@ function awardSkillLevels(log=addLog){
     state.skillPoints[pool]+=gained[pool];
   }
   log?.("Awans na poziom "+state.level+" · punkty ogólne +"+gained.general+" · punkty podklasy +"+gained.subclass,true);
-  for(const quest of worldCatalog.quests){
-    if(quest.level>previous&&questComplete(quest))log?.("Quest ukończony · "+quest.name,true);
-  }
+  questAfterLevel(log);
   return true;
 }
 

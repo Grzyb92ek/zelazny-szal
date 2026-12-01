@@ -292,6 +292,8 @@ function* battleSteps(r,active,runtime={}){
   const view=runtime.view??browserBattleView;
   const alive=()=>state.enemyHp>0&&state.hp>0;
   const enemy=state.enemy;
+  // Walka liczy się do próby tylko wtedy, gdy rozpoczęła się już po jej aktywacji.
+  const trialAtStart=state.quests?.activeTrial??null;
   let turn=0,attackCarry=0,enemyCarry=0;
   beginBattleEffects(r,runtime);
   view.refresh?.(r);
@@ -359,9 +361,11 @@ function* battleSteps(r,active,runtime={}){
     state.wins++;
     r.purse=purseReward();
     if(r.purse)view.log?.("Sakiewka: +"+r.purse+" złota",true);
-    r.healed=num(Math.min(battleStat("player","regen"),state.max-state.hp));
+    // Próba blokuje samo leczenie po walce. Statystyka regeneracji zostaje bez zmian dla innych efektów.
+    const regenBlocked=questRule("noPostBattleRegen");
+    r.healed=regenBlocked?0:num(Math.min(battleStat("player","regen"),state.max-state.hp));
     state.hp=num(state.hp+r.healed);
-    view.log?.("Regeneracja: +"+r.healed+" HP",true);
+    view.log?.(regenBlocked?questRuleReason("noPostBattleRegen","Regeneracja zablokowana"):"Regeneracja: +"+r.healed+" HP",true);
     if(r.healed>0){
       runtime.observe?.("heal",{side:"player",amount:r.healed,kind:"regeneration"});
       view.float?.("playerArt",r.healed,false,true);
@@ -387,6 +391,8 @@ function* battleSteps(r,active,runtime={}){
   const leveledUp=!state.dead&&awardSkillLevels(view.log??null);
   // Po rozliczeniu doświadczenia: rotacja kategorii i jedno losowanie dodatkowego starcia po kategorii 3.
   if(!state.dead)advanceEnemyRotation(enemy);
+  // Zadania liczą zwycięstwo dopiero po pełnym rozliczeniu walki (nagrody, regeneracja, EXP, awanse).
+  if(!state.dead)questAfterVictory(trialAtStart,view.log??null);
   state.phase=state.dead?"dead":"result";
   runtime.observe?.("finish",{outcome,turns:turn,hp:state.hp,enemyHp:state.enemyHp,...r});
   return {outcome,turns:turn,leveledUp};

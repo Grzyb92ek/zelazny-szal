@@ -99,8 +99,11 @@ const effectRunUses=(side,instance)=>state.effectRunUses.get(effectRunKey(side,i
 
 function battleStat(side,key,mechanical=true){
   const entity=side==="player"?state:state.enemy;
-  const base=side==="enemy"&&key==="armorPenetration"?enemyArmorPenetration(entity):
+  const rawBase=side==="enemy"&&key==="armorPenetration"?enemyArmorPenetration(entity):
     (side==="enemy"&&key==="dmg"?entity.damage:entity[key])??(key==="critD"?150:key==="speed"?1:0);
+  // Utrudnienia aktywnej próby bojowej działają w tym samym systemie statystyk i nie zmieniają danych bazowych.
+  const baseFactor=questStatFactor(side,key,"base");
+  const base=baseFactor===1?rawBase:num(rawBase*baseFactor);
   let modifier=activeEffectLayers(side).reduce((sum,layer)=>sum+(layer.stat===key?effectiveLayerValue(layer):0),0);
   const context=battleEffects;
   if(context?.mode==="battle"){
@@ -141,7 +144,11 @@ function battleStat(side,key,mechanical=true){
       }
     }
   }
-  const value=modifier?Math.max(0,num(base+modifier)):base;
+  let value=modifier?Math.max(0,num(base+modifier)):base;
+  const factor=questStatFactor(side,key,"current");
+  if(factor!==1)value=num(value*factor);
+  // Próba zwiększa wspólną statystykę damageTaken (łączy się z redukcją w incomingDamageReduction).
+  if(key==="damageTaken"){const add=questDamageTakenAdd(side);if(add)value=num(value+add)}
   if(mechanical&&!Number.isFinite(value))context?.runtime?.observe?.("invalidStat",{side,stat:key,value});
   return value;
 }

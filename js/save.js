@@ -104,7 +104,6 @@ function saveRestoreState(encoded){
   const decoded=saveDecode(encoded);
   const restored=Object.assign(fresh(),decoded);
   if(restored.gear?.right?.$same==="left")restored.gear.right=restored.gear.left;
-  restored.questStates=Object.assign(Object.create(null),decoded.questStates);
   // Zaznaczony przeciwnik i opcja puli to ten sam obiekt (jak przed zapisem).
   const chosen=Array.isArray(restored.enemyOptions)?restored.enemyOptions[restored.enemyChoice]:undefined;
   if(chosen)restored.enemy=chosen;
@@ -131,6 +130,22 @@ function saveOptionsError(s){
   if(keys.size!==s.enemyOptions.length||!s.enemyOptions.every(saveEnemyOk))return "niepoprawna pula przeciwników";
   return null;
 }
+// Stan zadań (js/quests.js) to czysty JSON: instancje ze znanymi definicjami i stanami, liczniki oraz ziarno losowań.
+const saveQuestStates=["available","active","completed","claimed","abandoned","expired"];
+function saveQuestsError(q){
+  const bad="niepoprawne zadania";
+  if(!q||typeof q!=="object"||!q.instances||typeof q.instances!=="object"||!Array.isArray(q.order)||!q.uses||typeof q.uses!=="object")return bad;
+  if(!q.pool||!Number.isInteger(q.pool.generated)||q.pool.generated<0||!q.rng||!Number.isInteger(q.rng.n)||q.rng.n<0)return bad;
+  if(q.rng.seed!==null&&!Number.isInteger(q.rng.seed))return bad;
+  const offers=q.pool.current?.offers;
+  if(q.pool.current&&(!Array.isArray(offers)||offers.some(id=>!q.instances[id])))return bad;
+  for(const id of q.order){
+    const inst=q.instances[id];
+    if(!inst||inst.id!==id||!saveQuestStates.includes(inst.state)||!worldCatalog.quests.some(row=>row.id===inst.defId))return bad;
+  }
+  if(q.activeTrial!==null&&q.instances[q.activeTrial]?.state!=="active")return bad;
+  return null;
+}
 function saveStateError(s,allowedPhases){
   if(!s||typeof s!=="object")return "brak stanu";
   if(!allowedPhases.includes(s.phase))return "nieobsługiwana faza "+s.phase;
@@ -152,7 +167,8 @@ function saveStateError(s,allowedPhases){
   if(!Array.isArray(s.permanentEffects)||!Array.isArray(s.preparedEffects))return "niepoprawne efekty";
   for(const key of ["effectRunTotals","effectRunUses","permanentHpSources"])if(!(s[key] instanceof Map))return "niepoprawne pole "+key;
   if(!(s.skillRewardKeys instanceof Set))return "niepoprawne nagrody";
-  if(!s.questStates||typeof s.questStates!=="object")return "niepoprawne zadania";
+  const questsError=saveQuestsError(s.quests);
+  if(questsError)return questsError;
   const noEnemy=s.enemy===null&&s.phase==="main";
   if(!noEnemy&&!saveEnemyOk(s.enemy))return "niepoprawny przeciwnik";
   return saveOptionsError(s);
@@ -340,6 +356,8 @@ function saveApplyRun(probe){
   effectGearSequence=Math.max(effectGearSequence,Number.isInteger(data.gearSeq)?data.gearSeq:0);
   state=restored;
   attachRunRng(state,Number.isInteger(data.rng)?data.rng:saveEntropy());
+  // Zapis sprzed zadań (bez state.quests) kontynuuje z zadaniami startowymi.
+  if(!state.quests.started&&state.phase!=="dead")questStartRun();
   for(const id of ["startScreen","nameSelect","classSelect","subclassSelect","rankingSelect","gameOver","upgradeNotice","continue"])$(id).classList.add("hidden");
   $("combat").classList.add("hidden");
   $("main").classList.remove("hidden");

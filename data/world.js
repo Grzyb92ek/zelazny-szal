@@ -448,14 +448,631 @@ const worldCatalog = {
   "quests": [
     {
       "id": "reach-level-three",
-      "name": "Zdobądź 3. poziom",
-      "description": "",
-      "level": 3,
-      "gold": 10,
+      "name": "Początek drogi",
+      "description": "Zdobądź doświadczenie potrzebne, by wejść na trzeci poziom.",
       "enabled": true,
-      "locationId": "town"
+      "locationId": "town",
+      "availability": "starter",
+      "kind": "level",
+      "minLevel": 1,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": false,
+      "goal": {
+        "level": 3
+      },
+      "rewards": [
+        {
+          "type": "exp",
+          "amount": 50
+        }
+      ]
+    },
+    {
+      "id": "first-contract",
+      "name": "Pierwsze zlecenie",
+      "description": "Ukończ swój pierwszy losowy kontrakt z tablicy ogłoszeń.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "starter",
+      "kind": "quests",
+      "minLevel": 1,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": false,
+      "goal": {
+        "count": 1,
+        "availability": "random"
+      },
+      "rewards": [
+        {
+          "type": "generalPoints",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "trial-of-courage",
+      "name": "Próba odwagi",
+      "description": "Ukończ swoją pierwszą próbę bojową.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "starter",
+      "kind": "quests",
+      "minLevel": 1,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": false,
+      "goal": {
+        "count": 1,
+        "kind": "trial"
+      },
+      "rewards": [
+        {
+          "type": "generalPoints",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "blood-tax",
+      "name": "Podatek od krwi",
+      "description": "Miejscy poborcy żądają trzydziestu sztuk złota.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "level",
+      "kind": "gold",
+      "minLevel": 3,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": false,
+      "goal": {
+        "amount": 30
+      },
+      "rewards": [
+        {
+          "type": "exp",
+          "amount": 100
+        }
+      ]
+    },
+    {
+      "id": "city-tax",
+      "name": "Miejski podatek",
+      "description": "Strażnicy miejscy pobierają daninę.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "random",
+      "kind": "gold",
+      "minLevel": 2,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": false,
+      "goal": {
+        "amount": 30
+      },
+      "rewards": [
+        {
+          "type": "exp",
+          "amount": 75
+        }
+      ]
+    },
+    {
+      "id": "gold-for-knowledge",
+      "name": "Złoto za wiedzę",
+      "description": "Uczony mistrz sprzeda wiedzę za sowitą opłatą.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "random",
+      "kind": "gold",
+      "minLevel": 3,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": false,
+      "goal": {
+        "amount": 50
+      },
+      "rewards": [
+        {
+          "type": "exp",
+          "amount": 150
+        }
+      ]
+    },
+    {
+      "id": "price-of-power",
+      "name": "Cena potęgi",
+      "description": "Dawne siły chętnie przyjmą złoty dar.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "random",
+      "kind": "gold",
+      "minLevel": 10,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": false,
+      "goal": {
+        "amount": 250
+      },
+      "rewards": [
+        {
+          "type": "generalPoints",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "medic-supply",
+      "name": "Zaopatrzenie medyka",
+      "description": "Medyk szuka mikstur dla rannych.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "random",
+      "kind": "items",
+      "minLevel": 3,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": false,
+      "goal": {
+        "itemId": "health-potion",
+        "count": 5
+      },
+      "rewards": [
+        {
+          "type": "exp",
+          "amount": 100
+        }
+      ]
+    },
+    {
+      "id": "field-hospital",
+      "name": "Polowy szpital",
+      "description": "Szpital polowy potrzebuje większego zapasu mikstur.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "random",
+      "kind": "items",
+      "minLevel": 5,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": false,
+      "goal": {
+        "itemId": "health-potion",
+        "count": 10
+      },
+      "rewards": [
+        {
+          "type": "generalPoints",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "crom-offering",
+      "name": "Ofiara dla Croma",
+      "description": "Kapłani Croma żądają mikstur jako daru.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "random",
+      "kind": "items",
+      "minLevel": 8,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": false,
+      "goal": {
+        "itemId": "health-potion",
+        "count": 15
+      },
+      "rewards": [
+        {
+          "type": "subclassPoints",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "blood-curse",
+      "name": "Klątwa krwi",
+      "description": "Przez trzy walki rany krwawią mocniej.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "random",
+      "kind": "trial",
+      "minLevel": 2,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": false,
+      "goal": {
+        "battles": 3
+      },
+      "trial": {
+        "modifiers": [
+          {
+            "side": "player",
+            "stat": "damageTaken",
+            "percent": 20
+          }
+        ],
+        "rules": []
+      },
+      "rewards": [
+        {
+          "type": "exp",
+          "amount": 50
+        },
+        {
+          "type": "generalPoints",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "exhaustion",
+      "name": "Wyczerpanie",
+      "description": "Przez trzy walki ciało nie odzyskuje sił po bitwie.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "random",
+      "kind": "trial",
+      "minLevel": 2,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": false,
+      "goal": {
+        "battles": 3
+      },
+      "trial": {
+        "modifiers": [],
+        "rules": [
+          "noPostBattleRegen"
+        ]
+      },
+      "rewards": [
+        {
+          "type": "exp",
+          "amount": 100
+        }
+      ]
+    },
+    {
+      "id": "abstinence",
+      "name": "Abstynencja",
+      "description": "Do ukończenia pięciu walk nie wolno sięgać po mikstury.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "random",
+      "kind": "trial",
+      "minLevel": 3,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": false,
+      "goal": {
+        "battles": 5
+      },
+      "trial": {
+        "modifiers": [],
+        "rules": [
+          "noPotions"
+        ]
+      },
+      "rewards": [
+        {
+          "type": "exp",
+          "amount": 100
+        }
+      ]
+    },
+    {
+      "id": "iron-hunger",
+      "name": "Żelazny głód",
+      "description": "Przez trzy walki kupcy odmawiają sprzedaży.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "random",
+      "kind": "trial",
+      "minLevel": 2,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": false,
+      "goal": {
+        "battles": 3
+      },
+      "trial": {
+        "modifiers": [],
+        "rules": [
+          "noPurchases"
+        ]
+      },
+      "rewards": [
+        {
+          "type": "exp",
+          "amount": 100
+        }
+      ]
+    },
+    {
+      "id": "weakness",
+      "name": "Osłabienie",
+      "description": "Przez trzy walki ataki są słabsze.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "random",
+      "kind": "trial",
+      "minLevel": 3,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": false,
+      "goal": {
+        "battles": 3
+      },
+      "trial": {
+        "modifiers": [
+          {
+            "side": "player",
+            "stat": "dmg",
+            "percent": -20
+          }
+        ],
+        "rules": []
+      },
+      "rewards": [
+        {
+          "type": "generalPoints",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "heaviness",
+      "name": "Ociężałość",
+      "description": "Przez trzy walki ruchy są wolniejsze.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "random",
+      "kind": "trial",
+      "minLevel": 3,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": false,
+      "goal": {
+        "battles": 3
+      },
+      "trial": {
+        "modifiers": [
+          {
+            "side": "player",
+            "stat": "speed",
+            "percent": -20
+          }
+        ],
+        "rules": []
+      },
+      "rewards": [
+        {
+          "type": "generalPoints",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "brittle-steel",
+      "name": "Krucha stal",
+      "description": "Przez trzy walki pancerz traci połowę wartości.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "random",
+      "kind": "trial",
+      "minLevel": 3,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": false,
+      "goal": {
+        "battles": 3
+      },
+      "trial": {
+        "modifiers": [
+          {
+            "side": "player",
+            "stat": "armor",
+            "percent": -50
+          }
+        ],
+        "rules": []
+      },
+      "rewards": [
+        {
+          "type": "exp",
+          "amount": 100
+        }
+      ]
+    },
+    {
+      "id": "beast-fury",
+      "name": "Wściekłość bestii",
+      "description": "Przez trzy walki wszyscy przeciwnicy biją mocniej.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "random",
+      "kind": "trial",
+      "minLevel": 4,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": false,
+      "goal": {
+        "battles": 3
+      },
+      "trial": {
+        "modifiers": [
+          {
+            "side": "enemy",
+            "stat": "dmg",
+            "percent": 20,
+            "basis": "base"
+          }
+        ],
+        "rules": []
+      },
+      "rewards": [
+        {
+          "type": "generalPoints",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "unnatural-vitality",
+      "name": "Nienaturalna żywotność",
+      "description": "Przez trzy walki przeciwnicy mają więcej zdrowia.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "random",
+      "kind": "trial",
+      "minLevel": 4,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": false,
+      "goal": {
+        "battles": 3
+      },
+      "trial": {
+        "modifiers": [
+          {
+            "side": "enemy",
+            "stat": "hp",
+            "percent": 40
+          }
+        ],
+        "rules": []
+      },
+      "rewards": [
+        {
+          "type": "generalPoints",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "crom-wrath",
+      "name": "Gniew Croma",
+      "description": "Jedna walka z przeciwnikiem, którego Crom obdarzył siłą.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "random",
+      "kind": "trial",
+      "minLevel": 5,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": false,
+      "goal": {
+        "battles": 1
+      },
+      "trial": {
+        "modifiers": [
+          {
+            "side": "enemy",
+            "stat": "hp",
+            "percent": 50
+          },
+          {
+            "side": "enemy",
+            "stat": "dmg",
+            "percent": 20,
+            "basis": "base"
+          }
+        ],
+        "rules": []
+      },
+      "rewards": [
+        {
+          "type": "subclassPoints",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "trial-of-the-damned",
+      "name": "Próba potępionych",
+      "description": "Przez trzy walki brak odpoczynku, a rany bolą mocniej.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "random",
+      "kind": "trial",
+      "minLevel": 5,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": false,
+      "goal": {
+        "battles": 3
+      },
+      "trial": {
+        "modifiers": [
+          {
+            "side": "player",
+            "stat": "damageTaken",
+            "percent": 15
+          }
+        ],
+        "rules": [
+          "noPostBattleRegen"
+        ]
+      },
+      "rewards": [
+        {
+          "type": "subclassPoints",
+          "amount": 1
+        }
+      ]
     }
   ],
+  "questSettings": {
+    "firstPoolWins": 3,
+    "poolEveryWins": 3,
+    "offerCount": 3,
+    "maxActiveContracts": 1
+  },
   "locations": [
     {
       "id": "menu",

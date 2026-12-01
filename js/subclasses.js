@@ -15,6 +15,7 @@ function chooseSubclass(profile){
   recalc();
   state.hp=state.max;
   state.phase="main";
+  questStartRun();
   actionView.subclassChosen?.();
   rollShop();enemySetup();actionView.render();changeLocation("menu");
 }

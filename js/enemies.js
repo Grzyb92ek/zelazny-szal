@@ -122,6 +122,8 @@ function enemySetup() {
   const settings = enemySettings();
   state.enemyOptions = generateEnemyOptions({pool, featured, count: settings.pathCount, random: gameRandom, settings,
     limits: enemyBonusLimits(), scale: base => scaleEnemy(base, state.round)});
+  // Utrudnienia aktywnej próby działają na wygenerowanych wariantach, bez ponownego losowania puli.
+  questAdjustEnemies();
   selectEnemyOption(0);
 }
 
