@@ -34,7 +34,8 @@ Node.js, bez zależności; uruchamiaj z katalogu gry.
 | `node tests/berserk-wheel.cjs` | Koło Berserka na prawdziwych danych: progi Żądzy krwi, Berserkerski szał, sumowanie, furia, współdziałanie, opisy i panel |
 | `node tests/hp-damage-mechanics.cjs` | Premie do obrażeń zależne od HP przeciwnika (progi) i własnego (kroki), sumowanie, wartości graniczne, warunkowy dodatkowy atak, walidacja i opisy |
 | `node tests/enemy-paths.cjs` | Trzy ścieżki od poziomu 1, dodatkowa pula IV od poziomu 5, klasyfikacja, rzadkości, premie i nagrody, autozapis i cel polowania |
-| `node tests/wiki.cjs` | Wiki przedmiotów (zgodność z rzadkimi przedmiotami, kategorie, wyszukiwarka), Changelog i blokada w walce |
+$1| `node tests/quests.cjs` | Zadania: harmonogram kontraktów, limity, próby i blokady, dostawy, wszystkie nagrody, atomowość, jednorazowość, punkty obu kół, autozapis i pula przeciwników |
+| `node tools/simulation-studio/test-quests.cjs` | Zadania w Simulation Studio: decyzje strategii, limity w 480 rozgrywkach, telemetria, raport |
 | `node tests/stat-panel.cjs` | Panel statystyk postaci a silnik walki: Hartowana stal, Najemnik, Złota zbroja, Brutalna siła, Siła w cierpieniu, Krwawa przemiana |
 | `node tests/skills.cjs` | Koła umiejętności: rangi, koszty, ścieżki od centrum, ANY/ALL, cykle, dwie pule punktów |
 | `node tests/save.cjs` | Autozapis i kontynuacja: odświeżenie przed walką, w walce, po zwycięstwie, awansie i śmierci, uszkodzone zapisy, wersje, błędy pamięci, wiele kart |

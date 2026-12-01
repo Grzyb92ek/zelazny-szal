@@ -244,15 +244,16 @@ assert.equal(grantSkillPoints({generalPoints:2,subclassPoints:1},"test:a"),null,
 assert.equal(state.skillPoints.general,before.general+2);
 // Zadanie: nagroda tylko przy pierwszym odebraniu, widoczna w opisie nagrody.
 run(1);
-const rewardQuest={id:"q-test",name:"Test",level:1,gold:3,generalPoints:2,subclassPoints:1};
-assert.match(questReward(rewardQuest),/3 złota · punkty ogólne [+]2 · punkty podklasy [+]1/);
-assert.doesNotMatch(questReward({...rewardQuest,generalPoints:0,subclassPoints:0}),/punkty/);
+const rewardQuest={id:"q-test",name:"Test",description:"",level:1,gold:3,generalPoints:2,subclassPoints:1,enabled:true,locationId:"town"};
+assert.match(questRewardsText(normalizeQuest(rewardQuest),questLookup),/3 złota.*2 punkty koła ogólnego.*1 punkt koła podklasy/);
+assert.doesNotMatch(questRewardsText(normalizeQuest({...rewardQuest,generalPoints:0,subclassPoints:0}),questLookup),/punkt/);
 const questBefore={...state.skillPoints};
 worldCatalog.quests.push(rewardQuest);
-state.questStates["q-test"]="accepted";state.location="menu";
-assert.ok(claimQuest(rewardQuest));
+const rewardInstance=addQuestInstance(questDef("q-test"));rewardInstance.state="active";questComplete(rewardInstance);
+state.location="menu";
+assert.ok(claimQuest(rewardInstance));
 assert.deepEqual({...state.skillPoints},{general:questBefore.general+2,subclass:questBefore.subclass+1});
-assert.ok(!claimQuest(rewardQuest),"odebrane zadanie nie przyznaje punktów ponownie");
+assert.ok(!claimQuest(rewardInstance),"odebrane zadanie nie przyznaje punktów ponownie");
 assert.equal(state.skillPoints.general,questBefore.general+2);
 worldCatalog.quests.pop();
 // Przeciwnik: nagroda tylko za wygraną, raport i dziennik.

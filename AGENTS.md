@@ -42,6 +42,7 @@ Grafiki przetwarzaj w Asset Studio, bez nowych narzędzi i skryptów (opis: [GAM
 - Podklasy, koła i punkty umiejętności: `data/skills.js` (GDS CLI); wspólne reguły i renderer w `js/skill-rules.js`, `js/skill-wheel.js`; moduły `js/subclasses.js`, `js/skills.js`. Nowe statystyki, efekty podklas i umiejętności podłączaj do wspólnych rejestrów, walidacji Studio i panelu efektów postaci.
 - Gra i [Simulation Studio](tools/simulation-studio/README.md) współdzielą sekwencję walki i rozliczenie efektów. Po zmianie mechaniki uruchom `tests/` oraz `node tools/simulation-studio/test.cjs`; dla handlu, ekwipunku, rozwoju i przejść między rundami także `test-campaign.cjs`, dla rozliczenia złota `test-economy.cjs` (wszystkie w `tools/simulation-studio/`). Symulacje bez panelu: sekcja „Dla agentów AI” w README Simulation Studio. Pełny wykaz testów: [README.md](README.md).
 - Lekki HTML/CSS/JS bez zbędnych bibliotek, działanie na telefonach i komputerach. Struktura plików: [GAME_DESIGN.md](GAME_DESIGN.md). Unikaj rozdrobnienia i zależności cyklicznych; kolejność skryptów w `index.html` zmieniaj po sprawdzeniu zależności.
+- Zadania mają jeden moduł: definicje i ustawienia kontraktów w `data/world.js`, wspólne reguły, opisy i walidacja w `js/quest-rules.js` (używa ich także GDS), mechanika bez DOM w `js/quests.js` (wspólna z Simulation Studio), interfejs w `js/quests-ui.js`. Nowy rodzaj zadania dodawaj do `questKinds` i `questKindHandlers`. Po zmianach uruchom `node tests/quests.cjs` i `node tools/simulation-studio/test-quests.cjs`.
 
 ## Dokumentacja
 

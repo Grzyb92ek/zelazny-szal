@@ -98,7 +98,7 @@ const finalSnapshot=page=>page("saveBuildPayload()");
     page(`buy(${offered})`);
     const two=page("baseItems.find(item=>item.two&&item.slot==='weapon').id");
     page(`state.gear.left=state.gear.right={...baseItems.find(item=>item.id==='${two}')};effectGearKey(state.gear.left);render()`);
-    page("state.effectRunUses.set('player:item:test:gear:7:eff',2);state.effectRunTotals.set('cap',3);state.skillRewardKeys.add('quest:x');state.questStates.q1='accepted';render()");
+    page("state.effectRunUses.set('player:item:test:gear:7:eff',2);state.effectRunTotals.set('cap',3);state.skillRewardKeys.add('quest:x');state.quests.uses.q1=1;render()");
     await tick();
     const before=finalSnapshot(page),shop=page("JSON.stringify(state.offers)"),rerolls=page("state.rerollsUsed");
     assert.equal(before,stored(mem).payload,"autosaved after each operation");
@@ -116,7 +116,7 @@ const finalSnapshot=page=>page("saveBuildPayload()");
     assert.ok(next("state.gear.left===state.gear.right&&state.gear.left.two"),"two-handed weapon keeps one identity");
     assert.equal(next("effectGearKey(state.gear.left)"),page("effectGearKey(state.gear.left)"),"item ids used by persistent effect keys survive");
     assert.equal(next("state.effectRunUses.get('player:item:test:gear:7:eff')"),2);
-    assert.ok(next("state.skillRewardKeys.has('quest:x')&&state.questStates.q1==='accepted'&&Object.getPrototypeOf(state.questStates)===null"));
+    assert.ok(next("state.skillRewardKeys.has('quest:x')&&state.quests.uses.q1===1&&state.quests.started===true&&Object.keys(state.quests.instances).length>=3"));
     assert.ok(next("state.skillRanks.general instanceof Map&&state.skillRanks.subclass instanceof Map"));
     // Odświeżenie nie daje darmowych przelosowań ani innego losowania: ta sama sekwencja co bez odświeżenia.
     page("state.gold=500;reroll()");
@@ -365,17 +365,17 @@ const finalSnapshot=page=>page("saveBuildPayload()");
     assert.ok(hidden(page,"saveWarning"));
     // Funkcja lub pętla odwołań w stanie to błąd serializacji z nazwą pola.
     const good3=mem.get(key);
-    page("state.questStates.loop=state.questStates;render()");await tick();
+    page("state.quests.loop=state.quests;render()");await tick();
     assert.equal(mem.get(key),good3);
-    assert.match(page("saveLastFailure.detail"),/state\.questStates/);
-    page("delete state.questStates.loop;render()");await tick();
+    assert.match(page("saveLastFailure.detail"),/state\.quests/);
+    page("delete state.quests.loop;render()");await tick();
     assert.ok(hidden(page,"saveWarning"));
     // Za duży zapis.
     const good4=mem.get(key);
-    page("state.questStates.big='x'.repeat(saveMaxPayload);render()");await tick();
+    page("state.quests.big='x'.repeat(saveMaxPayload);render()");await tick();
     assert.match(text(),/zbyt duży/);
     assert.equal(mem.get(key),good4);
-    page("delete state.questStates.big;render()");await tick();
+    page("delete state.quests.big;render()");await tick();
     // Pełna pamięć: komunikat o pamięci i zachowany zapis.
     const good5=mem.get(key);
     page.flags.failWrite=true;
