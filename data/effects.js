@@ -181,7 +181,7 @@ const effectCatalog = {
       "trigger": "onAttack",
       "action": "extraAttack",
       "target": "self",
-      "every": 5
+      "every": 6
     },
     {
       "id": "oszukac-smierc",

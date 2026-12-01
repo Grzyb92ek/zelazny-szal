@@ -4,8 +4,8 @@
 // Grupy: "Nowości", "Zmiany", "Poprawki". Pola `version` i `note` to dowolny tekst.
 const gameChangelog = [
   {
-    version: "W przygotowaniu",
-    note: "Zmiany po wersji 1.8.1",
+    version: "1.9.0",
+    note: "Nowe ścieżki, kontrakty i polowania",
     groups: [
       {title: "Nowości", items: [
         "W Przygodzie można spotkać 11 nowych przeciwników z własnymi portretami i zdolnościami. Wśród nich są Wilk, Szkielet, Duch i Demon z Beczką.",
@@ -23,6 +23,9 @@ const gameChangelog = [
         "Changelog w grze: historia zmian dostępna także bez internetu."
       ]},
       {title: "Zmiany", items: [
+        "Futrzany Płaszcz daje teraz +4 regeneracji, a Pancerz druida +5.",
+        "Miecz daje teraz +3 obrażeń, Katana +5, a Łuk +4.",
+        "Rzadki Kamień szybkości daje dodatkowy atak co 6 ataków. Bazowa cena Żelaznego topora wynosi 10 złota.",
         "Losowe kontrakty na złoto i mikstury można porzucić w dzienniku po potwierdzeniu. Zaopatrzenie medyka wymaga 3 mikstur, Polowy szpital 5, a Ofiara dla Croma 10.",
         "W Głowie Minotaura możesz wytropić rzadkiego Minotaura w każdej kategorii. Szansa rośnie od 30% do 100% po pięciu nieudanych próbach. Nadal wybierasz, z kim walczysz.",
         "Pierwszy atak Minotaura zadaje o 65% więcej obrażeń zamiast podwójnych. Pierwsze trafienie nadal ogłusza.",

@@ -308,7 +308,7 @@ assert(JSON.stringify(state,(key,value)=>key==="location"?undefined:value)===are
 
 state.gold=100;state.offers=[baseItems[13]];buy(0);state.offers=[baseItems[13]];
 assert(slotStatus(baseItems[13]).includes("UPGRADE")&&!slotStatus(baseItems[13]).includes("ZAJĘTE"),"upgrade label");buy(0);
-assert(state.gear.left===state.gear.right&&state.dmg===14.5&&state.speed===1.45,"katana upgrade");
+assert(state.gear.left===state.gear.right&&state.dmg===17.5&&state.speed===1.45,"katana upgrade");
 let b=attackBudget(0,1.5);assert(b.attacks===1&&attackBudget(b.carry,1.5).attacks===2,"speed");
 state.gear.trinket=promote(baseItems[17]);recalc();assert(purseReward()===4&&purseReward()===5,"purse");
 state.wins=15;state.round=16;state.level=5;state.gear.armor=promote(baseItems[14]);state.gear.helmet=promote(baseItems[15]);state.gear.amulet=promote(baseItems[16]);assert(scoreParts().score===1825&&scoreParts().uncommon===5,"score");

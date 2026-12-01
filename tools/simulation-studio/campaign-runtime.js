@@ -203,6 +203,24 @@ const campaign = (() => {
   function view(planning,opening) {
     const enemy=state.enemy;
     let context;
+    const equipmentContext=()=>({
+      gear:equipped(),max:state.max,
+      stats:Object.fromEntries(Object.keys(characterStatLabels).map(key=>[key,battleStat("player",key,false)])),
+      effects:playerEquipmentEffects().map(({effect})=>effect),
+      damageHpBonus
+    });
+    function projectEquipment(action) {
+      const current=state;
+      const {item,slot}=action;
+      const affected=action.type==="equip"?equipmentChange(item,slot,action.index).affected:item.two?hands:[slot];
+      state={...current,gear:{...current.gear}};
+      try{
+        for(const key of affected)state.gear[key]=null;
+        if(action.type==="equip")setEquipment(item,slot);
+        recalc();
+        return equipmentContext();
+      }finally{state=current}
+    }
     return {round:state.round,phase:state.phase,level:state.level,hp:state.hp,max:state.max,gold:state.gold,opening,
       skills:()=>Object.fromEntries(availableSkillPools().map(pool=>{
         const wheel=skillWheelFor(pool);
@@ -210,11 +228,7 @@ const campaign = (() => {
           canOpen:(id,rankOf)=>skillPrerequisites(wheel,wheel.nodes.find(node=>node.id===id),
             new Map(wheel.nodes.map(node=>[node.id,rankOf(node.id)])))}];
       })),
-      context:()=>context??={
-        stats:Object.fromEntries(Object.keys(characterStatLabels).map(key=>[key,battleStat("player",key)])),
-        effects:playerEquipmentEffects().map(({effect})=>effect),
-        damageHpBonus
-      },
+      context:()=>context??=equipmentContext(),projectEquipment,
       enemy:enemy?{id:enemy.id,hp:enemy.hp,damage:enemy.damage,armor:enemy.armor,category:enemy.category}:null,
       armor:battleStat("player","armor"),damage:battleStat("player","dmg"),regen:battleStat("player","regen"),
       displayedOffers:state.offers.map(item=>({id:item.id,price:shopPrice(item),potion:Boolean(item.potion)})),

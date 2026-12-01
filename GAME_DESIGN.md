@@ -1,6 +1,6 @@
 # Żelazny Szał — projekt gry
 
-Stan lokalnego kodu w wersji **1.8.1**. Żelazny Szał to turowy autobattler fantasy w przeglądarce. Gracz wybiera postać, przygotowuje wyposażenie i uruchamia walkę. Ataki przebiegają automatycznie. Zwycięstwo pozwala przejść do kolejnej rundy, a śmierć kończy rozgrywkę.
+Stan lokalnego kodu w wersji **1.9.0**. Żelazny Szał to turowy autobattler fantasy w przeglądarce. Gracz wybiera postać, przygotowuje wyposażenie i uruchamia walkę. Ataki przebiegają automatycznie. Zwycięstwo pozwala przejść do kolejnej rundy, a śmierć kończy rozgrywkę.
 
 ## Przebieg rozgrywki i lokacje
 
@@ -155,7 +155,8 @@ Panel przeciwnika pokazuje osobny pasek dla każdej zdolności: wbudowanej zdoln
 - **Sklep** losuje domyślnie do pięciu różnych przedmiotów wyposażenia bez powtórzeń w ramach oferty. Osobne losowanie z szansą 40% może dodać miksturę jako szóstą ofertę. Mikstura kosztuje bazowo 8 złota i przywraca do 20 HP. Na rundę są dwa przelosowania po 3 złota. Przelosowanie uruchamia tylko przycisk **Przelosuj (pozostałe/limit)**; pod nim nieklikalna ramka pokazuje „Koszt X zł”. Limit i koszt pochodzą z ustawień sklepu w Game Designer Studio (`data/shop.js`).
 - Cena zakupu to cena katalogowa pomnożona przez mnożnik zakupu (domyślnie ×1) i zaokrąglona do najbliższej liczby całkowitej. Złoto z walki obejmuje nagrodę przeciwnika oraz premie. Ułamkowa część premii złota z wyposażenia przechodzi na kolejne zwycięstwo.
 - Zakup trafia do wolnego slotu albo do plecaka. Pełny plecak blokuje transakcję wymagającą wolnego pola. Etykiety pokazują zajętość, możliwość ulepszenia i posiadane egzemplarze. **UŻYWANY** i **W PLECAKU** porównują bazowe ID i mogą wystąpić razem. Najechanie na ofertę wyposażenia wyświetla porównanie z założonym przedmiotem. Zakupy, przelosowanie i zarządzanie wyposażeniem są zablokowane podczas walki.
-- **Premie bloku** w aktualnym katalogu: Tarcza +15% szansy na blok, Kolczuga, Kolczasta Zbroja i Miecz +5%, Steel Helmet +10 p.p. siły bloku. Wersje niepospolite i rzadkie mają ×1,5 (Tarcza 22,5%, pozostałe 7,5%, Steel Helmet +15 p.p.). Ceny i pozostałe statystyki się nie zmieniły.
+- **Premie bloku** w aktualnym katalogu: Tarcza +15% szansy na blok, Kolczuga, Kolczasta Zbroja i Miecz +5%, Steel Helmet +10 p.p. siły bloku. Wersje niepospolite i rzadkie mają ×1,5 (Tarcza 22,5%, pozostałe 7,5%, Steel Helmet +15 p.p.).
+- **Bazowe statystyki wyposażenia.** Futrzany Płaszcz daje +4 regeneracji, a Pancerz druida +5. Miecz daje +3 obrażeń, Katana +5, a Łuk +4. Żelazny topór ma cenę katalogową 10 złota (`data/items.js`). Rzadki Kamień szybkości daje dodatkowy atak co 6 ataków dzięki efektowi Przyspieszenie (`data/effects.js`). Opisy statystyk i efektu powstają z tych danych.
 - **Pospolity** (biały) przechodzi na **niepospolity** (zielony) po zakupie kolejnej pospolitej sztuki o tym samym ID. Dodatnie statystyki rosną ×1,5, ujemne zostają na dotychczasowym poziomie. Dwie niepospolite sztuki automatycznie łączą się w jedną **rzadką** (niebieską), bez kolejnego mnożnika statystyk. Połączenie zachowuje w pierwszej kolejności egzemplarz założony. Sklep pomija przedmioty, które gracz ma już w rzadkiej wersji. Mikstura jest przedmiotem użytkowym.
 
 [Przedmioty](data/items.js) · [Rzadkości i opisy](js/items.js) · [Plecak i wyposażenie](js/inventory.js) · [Ustawienia sklepu](data/shop.js) · [Generowanie ofert i zakupy](js/shop.js)

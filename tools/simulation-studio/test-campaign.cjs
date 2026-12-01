@@ -216,6 +216,41 @@ function scripted() {
   };
 }
 
+function thornsEquipment() {
+  const input=fixture();
+  const source=name=>input.scripts.find(script=>script.name===name);
+  const helmets=["horned-helmet","bone-helmet"];
+  source("data/items.js").source+=`\n
+    for(const [id,stats] of ${JSON.stringify([[helmets[0],{armor:5,crit:0}],[helmets[1],{armor:0,dmg:0,damageReflect:2.2}]])})
+      Object.assign(itemCatalog.find(item=>item.id===id),stats);`;
+  source("data/shop.js").source+=`\n
+    Object.assign(shopCatalog,{offerCount:2,consumableChance:0,rerolls:0});
+    for(const row of shopCatalog.items)row.enabled=${JSON.stringify(helmets)}.includes(row.id);`;
+  source("data/effects.js").source+=`\n
+    for(const [item,stat] of ${JSON.stringify([[helmets[0],"damageReflect"],[helmets[1],"armor"]])}){
+      const id="test-"+item;
+      effectCatalog.effects.push({id,name:id,trigger:"onHit",action:"damageFromStat",sourceStat:stat,target:"opponent",value:100});
+      effectCatalog.assignments.push({kind:"item",sourceId:item,rarity:"common",effectId:id});
+    }`;
+  const engine=createEngine(input);
+  const config=campaignConfig({maxRounds:1},engine.catalog());
+  const strategy=player(normalize("thorns"));
+  const equipped=[];
+  let purchases=0;
+  const result=engine.runCampaign(engine.prepareCampaign(config),12345,(view,random)=>{
+    if(purchases<helmets.length){
+      const buy=view.actions.find(action=>action.type==="buy"&&action.item.id===helmets[purchases]);
+      assert.ok(buy,"Oba hełmy są dostępne w sklepie.");
+      purchases++;
+      return buy;
+    }
+    return strategy({...view,actions:view.actions.filter(action=>action.type==="equip"||action.type==="unequip")},random);
+  },{observe:(type,row)=>{if(type==="action"&&row.type==="equip")equipped.push(row.item.id)}});
+  assert.equal(result.outcome,"roundLimit",JSON.stringify(equipped));
+  assert.deepEqual(equipped,[helmets[1]],"Lepszy zestaw nie powinien oddać miejsca gorszemu.");
+  console.log("PASS: Ciernie wymieniają hełm raz i przechodzą do walki.");
+}
+
 async function parity() {
   const mixed=fixture();
   const modes=[{input:original,maxRounds:25,seeds:Array.from({length:64},(_,i)=>12345+i)},
@@ -363,4 +398,4 @@ async function apiTests(){
   }
 }
 
-(async()=>{await skillDevelopment();await berserkTelemetry();await parity();await upgradePlanning();await determinism();await apiTests()})().catch(error=>{console.error(error);process.exitCode=1});
+(async()=>{thornsEquipment();await skillDevelopment();await berserkTelemetry();await parity();await upgradePlanning();await determinism();await apiTests()})().catch(error=>{console.error(error);process.exitCode=1});

@@ -21,6 +21,7 @@ return (async()=>{
 const logs=[];
 addLog=line=>logs.push(line);
 const expectedDescriptions={
+  "przyspieszenie":"Co szósty atak wykonujesz dodatkowy atak.",
   "laska-croma":"Przy trafieniu krytycznym ignoruje pancerz przeciwnika.",
   "zywe-korzenie":"Co piąte otrzymane trafienie przywraca 5% maksymalnego HP.",
   "kontratak":"15% szansy na kontratak po otrzymaniu trafienia.",
@@ -203,8 +204,8 @@ async function checkRareEffects(){
     // Przyspieszenie, Oszukać śmierć i Chciwość.
     Math.random=()=>0;
     r=rareBattle({left:"katana",right:"katana",trinket:"speed-stone"},{dmg:1},{skill:"dodge",power:100});
-    hit(r,4);assert.equal(battleEffects.extra.length,0);
-    hit(r);assert.equal(battleEffects.extra.length,1,"miss still counts as an attack");
+    hit(r,5);assert.equal(battleEffects.extra.length,0);
+    hit(r);assert.equal(battleEffects.extra.length,1,"a missed sixth attack still triggers the effect");
     state.enemy.skill="none";await runEffectAttacks(r,()=>true);
     assert.equal(r.hits,1);assert.equal(battleEffects.extra.length,0);
     hit(r,3);

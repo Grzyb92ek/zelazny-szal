@@ -1,6 +1,6 @@
 # Żelazny Szał — stan i plan rozwoju
 
-Stan na podstawie wersji **1.8.1**. Reguły rozgrywki i lokalizacje danych opisuje [GAME_DESIGN.md](GAME_DESIGN.md), a historię zmian [CHANGELOG.md](CHANGELOG.md).
+Stan na podstawie wersji **1.9.0**. Reguły rozgrywki i lokalizacje danych opisuje [GAME_DESIGN.md](GAME_DESIGN.md), a historię zmian [CHANGELOG.md](CHANGELOG.md).
 
 ## Wdrożone
 
@@ -8,7 +8,7 @@ Stan na podstawie wersji **1.8.1**. Reguły rozgrywki i lokalizacje danych opisu
 - Trzy rzadkości przedmiotów, efekty wyposażenia i wspólny silnik modyfikatorów.
 - Uniwersalna mechanika bloku (szansa, siła, limity w Studio, zdarzenia bloku, Żelazna garda i Riposta) z telemetrią w Simulation Studio.
 - Wybór przeciwnika spośród do trzech kart, klasyfikacja przeciwników (rodzaj, ranga, znaczniki), losowe rzadkości (zwykły, niepospolity, rzadki) z dodatkowymi statystykami i nagrodami oraz oznaczenie „CEL POLOWANIA” na kartach przeciwników. Porównanie przed i po: [docs/porownanie-sciezek-przeciwnikow.md](docs/porownanie-sciezek-przeciwnikow.md).
-- Barbarzyńca i podklasa Berserk, punkty rozwoju oraz osiem umiejętności.
+- Barbarzyńca i podklasa Berserk, osobne koła ogólne i podklasy oraz dwie pule punktów rozwoju.
 - Menu, Miasto i Przygoda, tablica ogłoszeń i dziennik zadań: zadania startowe, stałe, poziomowe i losowe kontrakty, próby bojowe, dostawy i łączone nagrody (edytowalne w GDS, testowane w Simulation Studio).
 - Polowania i tropienie: cele niezależne i grupowe, premie zamrożone przy udostępnieniu, osobny rzut tropienia, integracja z kategorią IV, oznaczenia kart, dziennik, autozapis, edycja w GDS i telemetria w Simulation Studio. Porównanie i propozycje korekt balansu: [docs/polowania-porownanie.md](docs/polowania-porownanie.md).
 - Ranking globalny TOP 100 z obsługą podklas i pozycją wyniku na ekranie końca gry.
@@ -29,7 +29,7 @@ Stan na podstawie wersji **1.8.1**. Reguły rozgrywki i lokalizacje danych opisu
 
 - Rozbudowa katalogu przeciwników (kategorie 1 i 2 mają po dwóch, więc pula bywa krótsza niż trzy opcje), a potem elity i bossowie (tropienie i questy łowieckie są wdrożone). Rangi elitarny i boss są zarezerwowane i nie biorą udziału w polowaniach ani w naturalnym losowaniu.
 
-- Kolejne umiejętności, pierścienie, ścieżki i podklasy można dodać w Studio. Aktualny katalog zawiera koło Berserka i przykładowe koło ogólne do testów rang, wymagań i cykli; pełną zawartość oraz balans koła ogólnego zaplanowano osobno. [Katalog rozwoju](data/skills.js)
+- Kolejne umiejętności, pierścienie, ścieżki i podklasy można dodać w Studio. Aktualny katalog zawiera koło ogólne i koło Berserka z rangami i wymaganiami odblokowania. [Katalog rozwoju](data/skills.js)
 - Zadania: polowania (`questKindHandlers.hunt`) są wdrożone. Następny etap może dodać bossów, elity, wydarzenia losowe i dalszą zawartość zadań. Stan zadań zapisuje istniejący autozapis. Edytory pozwalają tworzyć warianty zadań i lokacji (najwyżej jedno aktywne Miasto i jedna aktywna Przygoda). Reguły walidacji są w `tools/game-designer/world-schema.cjs` i `js/quest-rules.js`. [Katalog świata](data/world.js)
 - Silnik obsługuje własne modyfikatory bez edycji nazwanych efektów. Katalog przypisań jest pusty i gotowy do uzupełnienia. [Modyfikatory](data/modifiers.js)
 - Kolejny etap może objąć kontrolowane testy buildów i porównania A/B sprawdzające kandydatów z raportu synergii.

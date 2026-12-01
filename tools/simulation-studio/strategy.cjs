@@ -162,6 +162,11 @@ function player(strategy) {
   }
   const item = (entry,enemy,state) => weight(entry.item,enemy)+fxValue(entry.effects,state,entry.item)+synergies(
     Object.fromEntries(statKeys.filter(key=>entry.item?.[key]).map(key=>[key,entry.item[key]])),entry.effects,state)+Number(entry.item?.rarity==="rare")*.5;
+  const loadoutValue=(context,state)=>{
+    const projected={...state,max:context.max,context:()=>context};
+    return context.gear.reduce((sum,gear)=>sum+weight(gear,state.enemy)+Number(gear.rarity==="rare")*.5,0)+
+      fxValue(context.effects,projected)+synergies({},context.effects,projected);
+  };
   const bestLoss = (alternatives,enemy,state) => Math.min(...alternatives.map(list=>list.reduce((sum,entry)=>sum+item(entry,enemy,state),0)));
   const planner=strategy.rarePlanning>0?rarePlanner(strategy,item):null;
   const decide=(state,random,observePlan) => {
@@ -239,11 +244,18 @@ function player(strategy) {
     if(availablePotion&&needsHeal&&max-hp>=Math.min(availablePotion.heal*.7,max*.15)&&(urgent||potions>(state.potionNeed??0)))return availablePotion;
     planner?.review(state,urgent,observePlan);
     const savings=state.context?.().effects.filter(effect=>goldEffects.has(effect.action))??[];
+    const equipmentGains=new Map();
+    if(state.projectEquipment&&actions.some(action=>action.type==="equip"||action.type==="unequip")){
+      // Każdy zestaw jest oceniany z własnymi statystykami i efektami, więc zamiana i jej odwrotność mają przeciwne wyniki.
+      const current=loadoutValue(state.context(),state);
+      for(const action of actions)if(action.type==="equip"||action.type==="unequip")
+        equipmentGains.set(action,loadoutValue(state.projectEquipment(action),state)-current);
+    }
 
     let greatest=0, choice=null;
     for(const action of actions) {
       let value=0;
-      if(action.type==="equip")value=(item(action,enemy,state)-action.lost.reduce((sum,entry)=>sum+item(entry,enemy,state),0)-.25)*1.9;
+      if(action.type==="equip")value=((equipmentGains.get(action)??0)-.25)*1.9;
       if(action.type==="buy") {
         if(action.item.potion) {
           if(potions<strategy.potionStock&&(hpRatio<strategy.potionBuy||urgent||potions===0)) {
@@ -260,12 +272,12 @@ function player(strategy) {
       }
       if(action.type==="sell"&&!action.item.potion) {
         const useful=actions.some(other=>other.type==="equip"&&other.index===action.index&&
-          item(other,enemy,state)>other.lost.reduce((sum,entry)=>sum+item(entry,enemy,state),0)+.25);
+          equipmentGains.get(other)>.25);
         const expectedUpgrade=state.displayedOffers.some(offer=>offer.id===action.item.id);
         if(!useful&&!expectedUpgrade)value=space===0?3.5:space<3?1+action.price*.12:-1;
       }
       // Explicitly free a negative-value equipped item when its slot is usable without it.
-      if(action.type==="unequip"&&item(action,enemy,state)<-.6&&space>0)value=1.5;
+      if(action.type==="unequip"&&equipmentGains.get(action)>.6&&space>0)value=1.5;
       if(action.type==="reroll"&&gold>=strategy.rerollGold&&gold-action.price>=strategy.reserve&&
         random()<strategy.rerollChance*(planner?1-strategy.rarePlanning*.8:1))value=.65-action.price*.12;
       if(planner)value=planner.modify(action,value,state);
