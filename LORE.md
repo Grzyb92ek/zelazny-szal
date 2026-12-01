@@ -7,7 +7,7 @@ Gra przedstawia świat fantasy z Barbarzyńcą walczącym w serii starć. Obecne
 - **Barbarzyńca** to mocny wojownik walczący wręcz. **Berserk** jest jego jedyną obecną podklasą. Czerwona aura jest elementem portretu Berserka.
 - **Miasto** udostępnia tablicę ogłoszeń. Obecne zadanie dotyczy zdobycia trzeciego poziomu.
 - **Przygoda** jest miejscem kolejnych walk i przygotowań w sklepie.
-- Obecni przeciwnicy to **Nietoperz**, **Henio**, **Małpa**, **Wieśniak**, **Dzik**, **BYK**, **Krokodyl**, **Elf Złodziej** i **Ropucha Pucha**. Katalog określa ich zdolności bojowe.
+- W Przygodzie można spotkać m.in. **Wilka**, **Szkielet**, **Kultystę**, **Orka** i **Ducha**. Od piątego poziomu na dodatkowych ścieżkach pojawiają się **Ropucha Pucha**, **Minotaur** i **Demon z Beczką**. Demon dźwiga wielką drewnianą beczkę piwa.
 
 ## Nazwy w świecie gry
 

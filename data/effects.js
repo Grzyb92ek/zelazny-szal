@@ -695,8 +695,9 @@ const effectCatalog = {
       "action": "statFromStat",
       "stat": "healOnHit",
       "sourceStat": "regen",
-      "value": 10,
-      "consumeSource": true
+      "value": 20,
+      "consumeSource": true,
+      "sourceCost": 40
     },
     {
       "id": "berserk-okrzyk-bojowy",
@@ -760,6 +761,147 @@ const effectCatalog = {
           "bonus": 15
         }
       ]
+    },
+    {
+      "id": "wolf-hunt-frenzy",
+      "name": "Szał polowania",
+      "trigger": "onHit",
+      "action": "stat",
+      "target": "self",
+      "stat": "speed",
+      "value": 0.1,
+      "duration": "battle",
+      "stack": true,
+      "totalCap": 0.3,
+      "maxStacks": 0
+    },
+    {
+      "id": "skeleton-bone-guard",
+      "name": "Kościana garda",
+      "trigger": "onBlock",
+      "action": "stat",
+      "target": "self",
+      "stat": "armor",
+      "value": 1,
+      "duration": "battle",
+      "stack": true,
+      "totalCap": 3,
+      "maxStacks": 0
+    },
+    {
+      "id": "bandit-dirty-fighting",
+      "name": "Brudna walka",
+      "trigger": "onHit",
+      "action": "reduceArmor",
+      "target": "opponent",
+      "value": 1,
+      "chance": 20,
+      "duration": "battle",
+      "stack": true,
+      "maxStacks": 0
+    },
+    {
+      "id": "cultist-curse",
+      "name": "Klątwa",
+      "trigger": "onBattleStart",
+      "action": "stat",
+      "target": "opponent",
+      "stat": "dmg",
+      "value": -3,
+      "duration": "battle"
+    },
+    {
+      "id": "goblin-riposte",
+      "name": "Goblinia riposta",
+      "trigger": "onBlock",
+      "action": "stat",
+      "target": "self",
+      "stat": "dmg",
+      "value": 3,
+      "duration": "battle",
+      "clearOn": "onHit"
+    },
+    {
+      "id": "zombie-undead",
+      "name": "Nieumarły",
+      "trigger": "onDamaged",
+      "action": "survive",
+      "target": "self",
+      "healPercent": 15,
+      "limit": 1,
+      "hitOnly": true
+    },
+    {
+      "id": "bear-wounded-frenzy",
+      "name": "Szał rannej bestii",
+      "trigger": "beforeAttackDamage",
+      "action": "scaleHitDamage",
+      "target": "self",
+      "value": 1.25,
+      "conditionTarget": "self",
+      "conditionUnit": "percent",
+      "conditionValue": 50,
+      "conditionAbove": false,
+      "conditionStrict": true
+    },
+    {
+      "id": "orc-crushing-blow",
+      "name": "Miażdżący cios",
+      "trigger": "beforeAttackDamage",
+      "action": "scaleHitDamage",
+      "target": "self",
+      "value": 1.4,
+      "every": 3
+    },
+    {
+      "id": "ghost-spectral-strike",
+      "name": "Widmowe uderzenie",
+      "trigger": "beforeAttackDamage",
+      "action": "ignoreArmorPercent",
+      "target": "self",
+      "value": 50
+    },
+    {
+      "id": "minotaur-ram-damage",
+      "name": "Rogaty taran",
+      "trigger": "onAttack",
+      "action": "scaleAttack",
+      "target": "self",
+      "value": 2,
+      "limit": 1
+    },
+    {
+      "id": "minotaur-ram-stun",
+      "name": "Ogłuszenie taranem",
+      "trigger": "onHit",
+      "action": "skipAttack",
+      "target": "opponent",
+      "limit": 1
+    },
+    {
+      "id": "demon-drunken-heal",
+      "name": "Pijacki amok",
+      "trigger": "onDamaged",
+      "action": "heal",
+      "target": "self",
+      "value": 8,
+      "every": 3,
+      "hitOnly": true
+    },
+    {
+      "id": "demon-drunken-speed",
+      "name": "Przyspieszenie w amoku",
+      "trigger": "onDamaged",
+      "action": "stat",
+      "target": "self",
+      "stat": "speed",
+      "value": 0.1,
+      "duration": "battle",
+      "stack": true,
+      "totalCap": 0.4,
+      "every": 3,
+      "hitOnly": true,
+      "maxStacks": 0
     }
   ],
   "assignments": [
@@ -964,6 +1106,71 @@ const effectCatalog = {
       "kind": "enemy",
       "sourceId": "puffer-toad",
       "effectId": "lepki-jezyk"
+    },
+    {
+      "kind": "enemy",
+      "sourceId": "wolf",
+      "effectId": "wolf-hunt-frenzy"
+    },
+    {
+      "kind": "enemy",
+      "sourceId": "skeleton",
+      "effectId": "skeleton-bone-guard"
+    },
+    {
+      "kind": "enemy",
+      "sourceId": "bandit",
+      "effectId": "bandit-dirty-fighting"
+    },
+    {
+      "kind": "enemy",
+      "sourceId": "cultist",
+      "effectId": "cultist-curse"
+    },
+    {
+      "kind": "enemy",
+      "sourceId": "goblin-warrior",
+      "effectId": "goblin-riposte"
+    },
+    {
+      "kind": "enemy",
+      "sourceId": "zombie",
+      "effectId": "zombie-undead"
+    },
+    {
+      "kind": "enemy",
+      "sourceId": "bear",
+      "effectId": "bear-wounded-frenzy"
+    },
+    {
+      "kind": "enemy",
+      "sourceId": "orc",
+      "effectId": "orc-crushing-blow"
+    },
+    {
+      "kind": "enemy",
+      "sourceId": "ghost",
+      "effectId": "ghost-spectral-strike"
+    },
+    {
+      "kind": "enemy",
+      "sourceId": "minotaur",
+      "effectId": "minotaur-ram-damage"
+    },
+    {
+      "kind": "enemy",
+      "sourceId": "minotaur",
+      "effectId": "minotaur-ram-stun"
+    },
+    {
+      "kind": "enemy",
+      "sourceId": "barrel-demon",
+      "effectId": "demon-drunken-heal"
+    },
+    {
+      "kind": "enemy",
+      "sourceId": "barrel-demon",
+      "effectId": "demon-drunken-speed"
     }
   ],
   "rules": {

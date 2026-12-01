@@ -163,21 +163,29 @@ function enemyVariantSignature(enemy){
   return enemyVariantKey(enemy)+":"+(enemy.bonuses??[]).map(row=>row.stat+"="+row.value).sort().join(",");
 }
 
+// Każdy dostępny gatunek IV ma osobny rzut. Spośród trafionych wybieramy jeden z równą szansą.
+function rollBonusEnemy(pool,random){
+  const ready=pool.filter(enemy=>!enemyReservedRanks.includes(enemy.rank)&&random()*100<(enemy.spawnChance??0));
+  return ready.length?ready[Math.floor(random()*ready.length)]:null;
+}
+
 // Wspólny generator puli wyborów: dla każdego miejsca osobny rzut rzadkości, potem losowy bazowy przeciwnik,
 // którego nie ma jeszcze w tej puli w tej samej rzadkości. Gdy katalog nie daje wolnego przeciwnika, miejsce zostaje puste
 // (bez wymuszania rzadkości), więc pula bywa krótsza niż pathCount.
+// Przy dodatkowym starciu pierwsze miejsce zajmuje wylosowany przeciwnik IV, a pozostałe różne gatunki z puli III.
 // scale(base) zwraca przeciwnika przeskalowanego rundą.
-function generateEnemyOptions({pool,count,random,settings,scale,limits=enemyDefaultLimits}){
+function generateEnemyOptions({pool,count,random,settings,scale,limits=enemyDefaultLimits,featured}){
   const options=[],used=new Set();
   const natural=pool.filter(enemy=>!enemyReservedRanks.includes(enemy.rank));
   for(let slot=0;slot<count;slot++){
     const rankId=rollEnemyRank(settings,random);
-    const free=natural.filter(enemy=>!used.has(enemy.id+":"+rankId));
+    const key=enemy=>featured?enemy.id:enemy.id+":"+rankId;
+    const free=featured&&slot===0?[featured]:natural.filter(enemy=>!used.has(key(enemy)));
     if(!free.length)continue;
     const base=free[Math.floor(random()*free.length)];
     const scaled=scale(base);
     const bonuses=rollEnemyBonuses(settings,rankId,scaled,random,limits);
-    used.add(base.id+":"+rankId);
+    used.add(key(base));
     options.push(buildEnemyVariant(scaled,rankId,bonuses,settings,limits));
   }
   return options;
@@ -186,5 +194,5 @@ function generateEnemyOptions({pool,count,random,settings,scale,limits=enemyDefa
 if(typeof module!=="undefined"&&module.exports)module.exports={
   enemyKindIds,enemyRankIds,enemyReservedRanks,enemyBonusStats,enemyDefaultLimits,defaultEnemySettings,enemySettingsOf,enemyRankOf,
   enemyKindOf,enemyTagsOf,naturalEnemyRanks,rollEnemyRank,enemyBonusUseful,enemyBonusPool,rollEnemyBonuses,resolveEnemyBonuses,
-  applyEnemyBonuses,enemyRewardRound,enemyRewardValue,buildEnemyVariant,enemyBonusText,enemyVariantKey,enemyVariantSignature,generateEnemyOptions
+  applyEnemyBonuses,enemyRewardRound,enemyRewardValue,buildEnemyVariant,enemyBonusText,enemyVariantKey,enemyVariantSignature,rollBonusEnemy,generateEnemyOptions
 };

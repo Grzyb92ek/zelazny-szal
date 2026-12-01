@@ -1,6 +1,51 @@
 // Ustawienia zasobów współdzielone przez grę i Asset Studio.
 const assetCatalog = {
-  "metadata": {},
+  "metadata": {
+    "enemies/wolf.png": {
+      "source": "Codex CLI / ChatGPT — tools/codex-imagegen.ps1",
+      "author": "OpenAI Codex (grafika generowana)"
+    },
+    "enemies/skeleton.png": {
+      "source": "Codex CLI / ChatGPT — tools/codex-imagegen.ps1",
+      "author": "OpenAI Codex (grafika generowana)"
+    },
+    "enemies/bandit.png": {
+      "source": "Codex CLI / ChatGPT — tools/codex-imagegen.ps1",
+      "author": "OpenAI Codex (grafika generowana)"
+    },
+    "enemies/cultist.png": {
+      "source": "Codex CLI / ChatGPT — tools/codex-imagegen.ps1",
+      "author": "OpenAI Codex (grafika generowana)"
+    },
+    "enemies/goblin_warrior.png": {
+      "source": "Codex CLI / ChatGPT — tools/codex-imagegen.ps1",
+      "author": "OpenAI Codex (grafika generowana)"
+    },
+    "enemies/zombie.png": {
+      "source": "Codex CLI / ChatGPT — tools/codex-imagegen.ps1",
+      "author": "OpenAI Codex (grafika generowana)"
+    },
+    "enemies/bear.png": {
+      "source": "Codex CLI / ChatGPT — tools/codex-imagegen.ps1",
+      "author": "OpenAI Codex (grafika generowana)"
+    },
+    "enemies/orc.png": {
+      "source": "Codex CLI / ChatGPT — tools/codex-imagegen.ps1",
+      "author": "OpenAI Codex (grafika generowana)"
+    },
+    "enemies/ghost.png": {
+      "source": "Codex CLI / ChatGPT — tools/codex-imagegen.ps1",
+      "author": "OpenAI Codex (grafika generowana)"
+    },
+    "enemies/minotaur.png": {
+      "source": "Codex CLI / ChatGPT — tools/codex-imagegen.ps1",
+      "author": "OpenAI Codex (grafika generowana)"
+    },
+    "enemies/barrel_demon.png": {
+      "source": "Codex CLI / ChatGPT — tools/codex-imagegen.ps1",
+      "author": "OpenAI Codex (grafika generowana)"
+    }
+  },
   "profiles": {},
   "icons": {
     "ui:gameTitle": "ui/logo_swords.png"

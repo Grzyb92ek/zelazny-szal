@@ -48,9 +48,6 @@ function scaleEnemy(enemy, round) {
   };
 }
 
-// Szansa, że przeciwnik kategorii 4 pojawi się po wygranej z kategorią 3 (losowanie raz na zwycięstwo).
-function enemySpawnChance(enemy){return enemy.spawnChance ?? 0}
-
 // Limity statystyk silnika, które respektuje generator premii rzadkości (te same, co w walce).
 function enemyBonusLimits() {
   return {crit:100, damageReduction:100, dodgeChance:statLimits.dodgeChance, blockChance:blockRules(effectCatalog).blockChanceMax};
@@ -117,13 +114,13 @@ function enemyRewardPreview(enemy) {
 // Standardowy cykl to 1 → 2 → 3 → 1; po wygranej z kategorią 3 gra może dodać przeciwnika kategorii 4.
 // Pula ścieżek (do settings.pathCount opcji) powstaje raz: zmiana zaznaczenia, Miasto i odświeżenie jej nie losują ponownie.
 function enemySetup() {
-  const bonus = state.bonusEnemyId;
-  const pool = bonus
-    ? enemies[3].filter(enemy => enemy.id === bonus)
-    : enemies[(state.enemyCategory ?? 1) - 1].filter(enemy => enemyMinPlayerLevel(enemy) <= state.level);
+  const featured = state.bonusEnemyId && enemies[3].find(enemy => enemy.id === state.bonusEnemyId);
+  const category = featured ? 3 : state.enemyCategory ?? 1;
+  const pool = enemies[category - 1].filter(enemy => enemyMinPlayerLevel(enemy) <= state.level);
   state.bonusEnemyId = null;
+  if (featured) state.enemyCategory = 4;
   const settings = enemySettings();
-  state.enemyOptions = generateEnemyOptions({pool, count: bonus ? 1 : settings.pathCount, random: gameRandom, settings,
+  state.enemyOptions = generateEnemyOptions({pool, featured, count: settings.pathCount, random: gameRandom, settings,
     limits: enemyBonusLimits(), scale: base => scaleEnemy(base, state.round)});
   selectEnemyOption(0);
 }
@@ -131,9 +128,13 @@ function enemySetup() {
 // Po zwycięstwie: przesuwa cykl kategorii; po kategorii 3 wykonuje jedyne losowanie dodatkowego starcia.
 function advanceEnemyRotation(enemy) {
   if (![1, 2, 3, 4].includes(enemy.category)) return;
-  state.enemyCategory = enemy.category === 4 ? 1 : enemy.category % 3 + 1;
+  // Cała pula dodatkowa jest etapem IV, także po wyborze jednego z przeciwników III.
+  if (state.enemyCategory === 4 || enemy.category === 4) {
+    state.enemyCategory = 1;
+    return;
+  }
+  state.enemyCategory = enemy.category % 3 + 1;
   if (enemy.category !== 3) return;
-  const ready = enemies[3].filter(candidate => enemyMinPlayerLevel(candidate) <= state.level &&
-    gameRandom() * 100 < enemySpawnChance(candidate));
-  state.bonusEnemyId = ready.length ? ready[Math.floor(gameRandom() * ready.length)].id : null;
+  const eligible = enemies[3].filter(candidate => enemyMinPlayerLevel(candidate) <= state.level);
+  state.bonusEnemyId = rollBonusEnemy(eligible, gameRandom)?.id ?? null;
 }

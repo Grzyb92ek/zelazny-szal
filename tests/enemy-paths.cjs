@@ -21,7 +21,8 @@ const settings=enemySettings(), limits=enemyBonusLimits();
 const active=enemy=>worldCatalog.enemies.find(row=>row.id===enemy);
 
 // --- Klasyfikacja katalogu ---
-const expected={bat:"beast",monkey:"beast",boar:"beast",bull:"beast",crocodile:"beast",goblin:"humanoid","thief-elf":"humanoid",peasant:"human","puffer-toad":"monster"};
+const expected={bat:"beast",monkey:"beast",boar:"beast",bull:"beast",crocodile:"beast",goblin:"humanoid","thief-elf":"humanoid",peasant:"human","puffer-toad":"monster",
+  wolf:"beast",skeleton:"undead",bandit:"human",cultist:"human","goblin-warrior":"humanoid",zombie:"undead",bear:"beast",orc:"humanoid",ghost:"undead",minotaur:"monster","barrel-demon":"demon"};
 for(const [id,kind] of Object.entries(expected)){
   assert.equal(active(id).kind,kind,id+" rodzaj");
   assert.equal(active(id).rank,"common",id+" ranga bazowa");
@@ -31,6 +32,21 @@ assert.deepEqual(settings.kinds.map(row=>row.id),["human","humanoid","beast","un
 assert.deepEqual(settings.ranks.map(row=>row.id),["common","uncommon","rare","elite","boss"]);
 assert(settings.ranks.filter(rank=>rank.reserved).every(rank=>["elite","boss"].includes(rank.id)&&rank.chance===0));
 assert.equal(settings.pathCount,3);
+
+const newSpecies=["wolf","skeleton","bandit","cultist","goblin-warrior","zombie","bear","orc","ghost","minotaur","barrel-demon"];
+for(const id of newSpecies){
+  const common=createEnemyVariant({id,round:6});
+  assert.equal(common.image,"enemies/"+id.replaceAll("-","_")+".png",id+" ma własny portret");
+  assert.equal(enemyAbilities(common).length,active(id).category===4?2:1,id+" ma opisy zdolności");
+  for(const [rank,count] of [["uncommon",1],["rare",2]]){
+    const variant=createEnemyVariant({id,round:6,rank,random:createRunPrng(5112026)});
+    assert.equal(variant.rank,rank);
+    assert.equal(variant.bonuses.length,count);
+    assert.equal(new Set(variant.bonuses.map(bonus=>bonus.stat)).size,count);
+    assert.equal(variant.image,common.image);
+    assert.deepEqual(enemyAbilities(variant),enemyAbilities(common));
+  }
+}
 
 // --- Rzut rzadkości: 80 / 16 / 4, deterministycznie ---
 const rng=createRunPrng(2024);
@@ -48,24 +64,71 @@ assert(!["elite","boss"].includes(rollEnemyRank(settings,()=>.999999)),"elitarny
 // --- Pule: pula nie przekracza 3, brak identycznych wariantów, wspólny generator jest deterministyczny ---
 const generate=(category,seed,round=4)=>generateEnemyOptions({pool:enemies[category-1].filter(enemy=>enemyMinPlayerLevel(enemy)<=1),count:3,random:createRunPrng(seed),settings,limits,scale:base=>scaleEnemy(base,round)});
 assert.deepEqual(generate(3,77),generate(3,77),"ten sam seed daje tę samą pulę");
-let differs=false,fewer=0,full=0,mixed=0;
+let differs=false,mixed=0;
+const earlySpecies=[new Set(),new Set(),new Set()];
 for(let seed=1;seed<=600;seed++){
   for(const category of [1,2,3]){
     const pool=generate(category,seed);
-    assert(pool.length>=1&&pool.length<=3);
+    assert.equal(pool.length,3,"każda kategoria daje trzy ścieżki od poziomu 1");
     assert.equal(new Set(pool.map(enemyVariantKey)).size,pool.length,"brak identycznych (id, ranga) w puli");
     assert(pool.every(enemy=>enemy.category===category&&enemyMinPlayerLevel(enemy)<=1));
-    if(pool.length<3)fewer++;else full++;
+    for(const enemy of pool)earlySpecies[category-1].add(enemy.id);
     if(new Set(pool.map(enemy=>enemy.id)).size<pool.length)mixed++;
   }
   if(JSON.stringify(generate(1,seed))!==JSON.stringify(generate(1,seed+1)))differs=true;
 }
-assert(differs&&fewer>0&&full>0&&mixed>0,JSON.stringify({differs,fewer,full,mixed})+"pule różnią się między seedami, bywają krótsze i dopuszczają ten sam bazowy w różnych rzadkościach");
-// Kategoria 1 ma tylko dwóch przeciwników: trzy zwykłe opcje są niemożliwe bez wymuszania rzadkości.
-const allCommon=Array.from({length:3},()=>0);
-const commonOnly=generateEnemyOptions({pool:enemies[0],count:3,random:()=>0,settings,limits,scale:base=>scaleEnemy(base,1)});
+assert(differs&&mixed>0,"pule różnią się między seedami i dopuszczają ten sam bazowy w różnych rzadkościach");
+assert.deepEqual(earlySpecies.map(set=>set.size),[4,6,6]);
+for(const id of newSpecies.filter(id=>active(id).category<4))
+  assert(earlySpecies[active(id).category-1].has(id),id+" dostępny od poziomu 1");
+// Przy sztucznej puli dwóch gatunków generator nie wymusza innej rzadkości.
+const commonOnly=generateEnemyOptions({pool:enemies[0].slice(0,2),count:3,random:()=>0,settings,limits,scale:base=>scaleEnemy(base,1)});
 assert.equal(commonOnly.length,2,"tylko dwa różne zwykłe warianty, brak wymuszania rzadkości");
 assert(commonOnly.every(enemy=>enemy.rank==="common"));
+
+// Etap IV: trzy niezależne rzuty, wybrany gatunek zawsze pierwszy i dwie różne opcje kategorii III.
+{
+  const species=["puffer-toad","minotaur","barrel-demon"];
+  assert(species.every(id=>active(id).minPlayerLevel===5&&active(id).spawnChance===13));
+  for(const level of [4,5]){
+    const counts=new Map(species.map(id=>[id,0]));
+    const ranks=new Set();
+    state=fresh();Object.assign(state,{level,location:"arena",phase:"main",nickname:"Tester",round:15});
+    attachRunRng(state,5112026);
+    const random=state.runRng;
+    for(let i=0;i<10000;i++){
+      advanceEnemyRotation(active("boar"));
+      const chosen=state.bonusEnemyId;
+      if(!chosen)continue;
+      counts.set(chosen,counts.get(chosen)+1);
+      enemySetup();
+      assert.equal(state.enemyOptions.length,3);
+      assert.equal(state.enemyOptions[0].id,chosen);
+      assert(state.enemyOptions.slice(1).every(enemy=>enemy.category===3&&enemyMinPlayerLevel(enemy)<=level));
+      assert.equal(new Set(state.enemyOptions.map(enemy=>enemy.id)).size,3);
+      ranks.add(state.enemy.rank);
+      chooseEnemy(1);
+      if(counts.get(chosen)===1){
+        const saved=saveInspectPayload(saveBuildPayload());
+        assert(!saved.error&&saved.restored.enemy===saved.restored.enemyOptions[1]);
+        assert.equal(saved.restored.enemyCategory,4);
+      }
+      const before=random.state();
+      advanceEnemyRotation(state.enemy);
+      assert.equal(state.enemyCategory,1);
+      assert.equal(state.bonusEnemyId,null);
+      assert.equal(random.state(),before,"wybór III na etapie IV nie uruchamia kolejnego losowania");
+    }
+    const total=[...counts.values()].reduce((sum,count)=>sum+count,0);
+    if(level===4)assert.equal(total,0);
+    else {
+      assert(Math.abs(total/10000-(1-.87**3))<.015,JSON.stringify([...counts]));
+      assert([...counts.values()].every(count=>Math.abs(count/total-1/3)<.03));
+      assert.deepEqual([...ranks].sort(),["common","rare","uncommon"]);
+      console.log("PASS: dodatkowa pula IV w "+total+" z 10000 przejść po III");
+    }
+  }
+}
 
 // --- Premie: liczba, pula, wartości, bez powtórzeń ---
 const uncommonPool=new Map(settings.bonuses.filter(row=>row.pool==="uncommon").map(row=>[row.stat,row.value]));

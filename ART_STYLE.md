@@ -24,6 +24,8 @@ Nowe grafiki generuje Codex CLI przez [`tools/codex-imagegen.ps1`](tools/codex-i
 
 Zachowuj przezroczystość i proporcje grafik. Ikony przedmiotów powinny mieć czytelną sylwetkę w małej skali i wyraźny kontrast na ciemnej karcie. Nazwy i opisy wyświetla interfejs gry.
 
+Nowe portrety przeciwników w `assets/enemies/` pokazują całą sylwetkę zwróconą w lewo, z czytelnymi detalami i przezroczystym tłem. Gatunek używa tego samego portretu we wszystkich rangach. Kolor rzadkości nadaje ramka karty.
+
 W Asset Studio używaj skalowania **nearest-neighbor** dla pixel artu. Do animacji przygotuj przezroczysty arkusz PNG z równymi klatkami, czytany od lewej do prawej, wiersz po wierszu. Przypisuj animacje do poszczególnych stanów aktora, zostawiając jego grafikę statyczną jako zastępczą. Obróbka zapisuje osobną kopię obrazu.
 
 ## System graficzny interfejsu

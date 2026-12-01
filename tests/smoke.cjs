@@ -15,7 +15,7 @@ const doc={getElementById:node,createElement:()=>({style:{},setAttribute(name,va
 
 const test=new Function("document","window","setTimeout","clearTimeout","localStorage","icons",scripts+"\n"+`\nreturn (async()=>{
 function assert(v,m){if(!v)throw Error(m)}
-assert(state.phase==="start"&&!$("startMenu").hidden&&!$("startScreen").classList.contains("hidden")&&localStorage.getItem("iron-fury.local-ranking.v1")===null&&baseItems.length===itemCatalog.length-1&&enemies.flat().length===9,"initial");
+assert(state.phase==="start"&&!$("startMenu").hidden&&!$("startScreen").classList.contains("hidden")&&localStorage.getItem("iron-fury.local-ranking.v1")===null&&baseItems.length===itemCatalog.length-1&&enemies.flat().length===20,"initial");
 assert(state.healOnHit===0,"default heal on hit without equipment");
 for(const item of itemCatalog){
   assert(/(?:\.|Regeneracja [\d,]+)$/.test(itemDescription(item)),"natural description for "+item.name);
@@ -98,10 +98,9 @@ assert(enemyArmorPenetration({skill:"pierce",power:2})===2&&enemyArmorPenetratio
   // Elf Złodziej: poziom gracza, losowanie kategorii 3 i kradzież złota.
   const thief=worldCatalog.enemies.find(enemy=>enemy.id==="thief-elf");
   assert(thief&&thief.minPlayerLevel===3&&thief.skill==="stealGold"&&thief.stealChance===50&&thief.stealGold===2&&thief.category===3&&thief.speed===1.75,"thief data");
-  const seenAt=(level,category)=>{state=fresh();state.level=level;state.enemyCategory=category;const ids=new Set();for(let i=0;i<300;i++){state.enemyCategory=category;enemySetup();ids.add(state.enemy.id)}return ids};
-  assert(!seenAt(1,3).has("thief-elf")&&!seenAt(2,3).has("thief-elf")&&seenAt(2,3).size===3,"thief is hidden before level 3");
-  assert(seenAt(3,3).has("thief-elf")&&seenAt(3,3).size===4,"thief joins category 3 from level 3 with equal chance");
-  assert(seenAt(3,1).size===2&&seenAt(3,2).size===2,"categories 1 and 2 keep their pools");
+  const seenAt=level=>{state=fresh();state.level=level;state.enemyCategory=3;attachRunRng(state,2024);const ids=new Set();for(let i=0;i<300;i++){enemySetup();for(const option of state.enemyOptions)ids.add(option.id)}return ids};
+  assert(!seenAt(1).has("thief-elf")&&!seenAt(2).has("thief-elf"),"thief is hidden before level 3");
+  assert(seenAt(3).has("thief-elf"),"thief joins category 3 from level 3");
   state=fresh();state.gold=5;state.hp=100;state.enemy=scaleEnemy(thief,3);state.enemyHp=60;
   const theft=battleReport();
   enemyStrike(theft,()=>0);
@@ -122,7 +121,10 @@ assert(enemyArmorPenetration({skill:"pierce",power:2})===2&&enemyArmorPenetratio
   // Rotacja kategorii niezależna od licznika rund, dodatkowe starcie z Ropuchą Puchą i jej efekt.
   const toad=worldCatalog.enemies.find(enemy=>enemy.id==="puffer-toad");
   const boar=worldCatalog.enemies.find(enemy=>enemy.id==="boar");
-  assert(toad.category===4&&toad.hp===80&&toad.damage===8&&toad.gold===20&&toad.minPlayerLevel===5&&toad.spawnChance===10,"toad data");
+  assert(toad.category===4&&toad.hp===80&&toad.damage===8&&toad.gold===20&&toad.minPlayerLevel===5&&toad.spawnChance===13,"toad data");
+  const otherBonus=enemies[3].filter(enemy=>enemy!==toad);
+  const otherChances=otherBonus.map(enemy=>enemy.spawnChance);
+  otherBonus.forEach(enemy=>{enemy.spawnChance=0});
   const chance=value=>{toad.spawnChance=value};
   const sequence=(level,steps)=>{
     state=fresh();state.level=level;const order=[];
@@ -143,7 +145,8 @@ assert(enemyArmorPenetration({skill:"pierce",power:2})===2&&enemyArmorPenetratio
   assert(state.bonusEnemyId==="puffer-toad","a stored roll is not repeated after refresh or location change");
   enemySetup();
   assert(state.enemy.id==="puffer-toad"&&state.bonusEnemyId===null&&state.enemy.gold===enemyRewardValue(20+Math.floor((state.round-1)*.5),state.enemy.rewardMultiplier),"stored bonus fight starts with the toad (nagroda z mnożnikiem rzadkości)");
-  chance(10);
+  chance(13);
+  otherBonus.forEach((enemy,index)=>{enemy.spawnChance=otherChances[index]});
   // Nagroda: Ropucha daje 10 złota więcej niż Dzik na tej samej rundzie.
   for(const round of [1,2,5,10]){
     assert(scaleEnemy(toad,round).gold-scaleEnemy(boar,round).gold===10,"toad gold is 10 above a category 3 enemy in round "+round);

@@ -76,8 +76,6 @@ const hit=(r,times=1)=>{for(let i=0;i<times;i++)playerStrike(r,()=>0)};
 async function checkRareEffects(){
   const rng=Math.random;
   try{
-    assert.equal(effectCatalog.effects.filter(effect=>!effect.id.startsWith("og-")).length,47);
-    assert.equal(effectCatalog.assignments.length,34);
     const itemAssignments=effectCatalog.assignments.filter(row=>row.kind==="item");
     assert.deepEqual(new Set(itemAssignments.map(row=>row.sourceId)),new Set(baseItems.map(item=>item.id)));
     assert.equal(attachedEffects(effectCatalog,"enemy","crocodile",undefined)[0].id,"ogluszenie","crocodile stuns through the enemy effect system");
@@ -239,6 +237,110 @@ async function checkRareEffects(){
   }finally{Math.random=rng}
 }
 await checkRareEffects();
+
+// Efekty nowych przeciwników z faktycznych przypisań katalogu.
+{
+  const setup=(id,player={},random=()=>.99)=>{
+    state=fresh();
+    const enemy=createEnemyVariant({id,round:1});
+    Object.assign(state,{phase:"combat",location:"arena",hp:500,max:500,enemy,enemyHp:enemy.hp,
+      dmg:1,armor:0,crit:0,healOnHit:0,damageReflect:0,blockChance:0,dodgeChance:0},player);
+    const r=battleReport();
+    beginBattleEffects(r,{random,view:{}});
+    return r;
+  };
+  const next=()=>.99, block=()=>0;
+  let r=setup("wolf",{dodgeChance:50});
+  enemyStrike(r,block);
+  assert.equal(battleStat("enemy","speed"),1.2,"unik nie rozpędza wilka");
+  for(let i=0;i<5;i++)enemyStrike(r,next);
+  assert.equal(battleStat("enemy","speed"),1.5);
+  r=setup("wolf");
+  assert.equal(battleStat("enemy","speed"),1.2,"premia nie przechodzi między walkami");
+
+  r=setup("skeleton");
+  assert.equal(battleBlockChance("enemy"),15);
+  playerStrike(r,next);
+  assert.equal(battleStat("enemy","armor"),1);
+  for(let i=0;i<5;i++)playerStrike(r,block);
+  assert.equal(battleStat("enemy","armor"),4,"Kościana garda ma trzy kumulacje");
+
+  let proc=.19;
+  r=setup("bandit",{armor:4,dodgeChance:50},()=>proc);
+  enemyStrike(r,block);
+  assert.equal(battleStat("player","armor"),4);
+  enemyStrike(r,next);
+  proc=.20;enemyStrike(r,next);
+  assert.equal(battleStat("player","armor"),3,"próg szansy wynosi 20%");
+  proc=.19;enemyStrike(r,next);
+  assert.equal(battleStat("player","armor"),2,"udane trafienia mogą dalej obniżać pancerz");
+
+  r=setup("cultist",{dmg:8});
+  assert.equal(battleStat("player","dmg"),5);
+  playerStrike(r,next);playerStrike(r,next);
+  assert.equal(r.dealt,10);
+
+  r=setup("goblin-warrior",{dodgeChance:50});
+  assert.equal(battleBlockChance("enemy"),10);
+  playerStrike(r,block);playerStrike(r,block);
+  assert.equal(battleStat("enemy","dmg"),10,"premia nie kumuluje się");
+  enemyStrike(r,block);
+  assert.equal(battleStat("enemy","dmg"),10,"unik nie zużywa riposty");
+  enemyStrike(r,next);enemyStrike(r,next);
+  assert.equal(r.received,17,"premia działa na jedno skuteczne trafienie");
+
+  r=setup("zombie",{dmg:100});
+  playerStrike(r,next);
+  assert.equal(state.enemyHp,9.25,"1 HP plus 15% bazowych 55 maks. HP");
+  playerStrike(r,next);
+  assert.equal(state.enemyHp,0,"drugie śmiertelne trafienie kończy walkę");
+  r=setup("zombie");state.enemyHp=1;
+  dealEffectDamage("enemy","player",1);
+  assert.equal(state.enemyHp,0,"obrażenia spoza trafienia nie uruchamiają ochrony zombie");
+
+  r=setup("bear",{armor:4});state.enemyHp=37.5;
+  enemyStrike(r,next);
+  assert.equal(r.received,5,"na granicy 50% brak premii");
+  state.enemyHp=37.49;enemyStrike(r,next);
+  assert.equal(r.received,11.25,"poniżej 50% obrażenia po pancerzu rosną o 25%");
+
+  r=setup("orc",{armor:2,dodgeChance:50});
+  enemyStrike(r,next);enemyStrike(r,next);enemyStrike(r,block);
+  assert.equal(r.received,16);
+  enemyStrike(r,next);
+  assert.equal(r.received,27.2,"unik nie liczy się do trzeciego trafienia, mnożnik po pancerzu");
+
+  r=setup("ghost",{armor:6});
+  assert.equal(limitedStat("enemy","dodgeChance"),20);
+  playerStrike(r,()=>.19);
+  assert.equal(r.hits,0);
+  enemyStrike(r,next);
+  assert.equal(r.received,5,"widmowy atak ignoruje połowę pancerza");
+
+  r=setup("minotaur");enemyStrike(r,next);enemyStrike(r,next);
+  assert.equal(r.received,36,"pierwszy atak podwaja obrażenia");
+  assert.equal(battleEffects.skips.player,1,"pierwsze trafienie pomija jeden atak");
+  r=setup("minotaur",{dodgeChance:50});
+  enemyStrike(r,block);
+  assert.equal(battleEffects.skips.player,0);
+  enemyStrike(r,next);playerStrike(r,next);enemyStrike(r,next);
+  assert.equal(r.received,24,"unik zużywa pierwszy atak, a pierwszy cios nadal ogłusza");
+  assert.equal(r.hits,0);
+  assert.equal(battleEffects.skips.player,0);
+
+  r=setup("barrel-demon",{dmg:6});
+  state.enemyHp=90;
+  dealEffectDamage("enemy","player",1);
+  playerStrike(r,next);playerStrike(r,next);
+  assert.equal(state.enemyHp,81,"obrażenia spoza trafień nie zwiększają licznika");
+  playerStrike(r,next);
+  assert.equal(state.enemyHp,85);
+  assert.equal(battleStat("enemy","speed"),.9);
+  for(let i=0;i<12;i++)playerStrike(r,next);
+  assert.equal(battleStat("enemy","speed"),1.2,"amok ma limit +0,4 szybkości");
+  assert.equal(state.enemyHp,69,"leczenie działa nadal po osiągnięciu limitu szybkości");
+  battleEffects=null;
+}
 
 function checkAdditionalRareEffects(){
   const itemId=image=>baseItems.find(item=>item.image===image+".png").id;

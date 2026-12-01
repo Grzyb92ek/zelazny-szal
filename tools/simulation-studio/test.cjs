@@ -124,6 +124,12 @@ async function parityTests() {
     const config = selections({enemyId:enemy.id,round:6,hp:85});
     for(let seed=0;seed<8;seed++) await compare(enemy.name,config,seed);
   }
+  for(const [enemyRank,enemyBonuses] of [["common",[]],["uncommon",["hpPercent"]],["rare",["hpPercent","speed"]]]){
+    const config=selections({enemyId:"bandit",enemyRank,enemyBonuses,round:6});
+    await compare("Brudna walka · "+enemyRank,config,5112026,state=>{
+      Object.assign(state,{hp:200,max:200,dmg:4,armor:6,crit:0});
+    });
+  }
   for(const item of catalog.items) {
     for(const rarity of item.rarities) {
       const slot = item.slot === "weapon" ? "left" : item.slot;
@@ -206,7 +212,9 @@ async function parityTests() {
   for(let seed=15;seed<19;seed++) await compare("Zdarzenia, zaawansowany modyfikator i przygotowany efekt",config,seed,fixtures);
   const checks = {outcomes:["win","loss","doubleDeath"],types:["hit","dodge","skip","heal","reflect","finish"],
     effects:["berserk-zadza-krwi","berserkerski-szal","berserk-krwawa-przemiana","berserk-okrzyk-bojowy",
-      "berserk-rage","berserk-wielki-gniew-1","berserk-wielki-gniew-2"],
+      "berserk-rage","berserk-wielki-gniew-1","berserk-wielki-gniew-2",
+      "wolf-hunt-frenzy","skeleton-bone-guard","bandit-dirty-fighting","cultist-curse","goblin-riposte","zombie-undead",
+      "bear-wounded-frenzy","orc-crushing-blow","ghost-spectral-strike","minotaur-ram-damage","minotaur-ram-stun","demon-drunken-heal","demon-drunken-speed"],
     layers:["added","stacked","expired","replaced","onCrit","battleEnded"],strikes:["regular","counter","bonus","extra"],
     critical:["player","enemy"],armor:["prevented","recovered"],
     actions:["damage","heal","healPercent","stat","extraAttack","skipAttack","reduceArmor","gold","survive","scaleAttack","ignoreArmor",
