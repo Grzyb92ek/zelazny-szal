@@ -313,13 +313,14 @@ function enemyPortraitStyle(enemy){
   const image=enemy.image?"url('assets/"+enemy.image+"')":"url('assets/enemies.webp')";
   return "background-image:"+image+";background-size:"+(enemy.image?"contain":"300% 200%")+";background-position:"+(enemy.image?"center":enemySpritePositions[enemy.art]);
 }
-const huntBadgeIcon='<svg class="hunt-badge-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 1v7M16 24v7M1 16h7M24 16h7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><circle cx="16" cy="16" r="2.4" fill="currentColor"/></svg>';
+// Ikona zwoju zadania: ta sama na każdej pasującej karcie.
+const huntBadgeIcon='<svg class="hunt-badge-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M8 5h15a3 3 0 0 1 3 3v15a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4v-1h4v1a1 1 0 0 0 2 0V8a3 3 0 0 0-3-3z" fill="currentColor" opacity=".9"/><path d="M5 22V9a4 4 0 0 1 4-4M13 11h9M13 15h9M13 19h6" fill="none" stroke="#2b1206" stroke-width="2" stroke-linecap="round"/></svg>';
 // Oznaczenie „CEL POLOWANIA”: pokazywane wyłącznie, gdy karta pasuje do aktywnego celu (state.huntTargets, ustawia je mechanika questów).
 function huntBadgeHtml(enemy){
   const targets=enemyHuntMatches(enemy);
   if(!targets.length)return "";
-  const names=targets.map(target=>target.label).filter(Boolean).join(", ");
-  return '<div class="hunt-badge" role="status"'+(names?' title="'+esc(names)+'"':"")+'>'+huntBadgeIcon+'<span class="hunt-badge-text">CEL POLOWANIA</span></div>';
+  const names=[...new Set(targets.map(target=>target.label).filter(Boolean))].join(", ");
+  return '<div class="hunt-badge" role="status"'+(names?' title="'+esc(names)+'" aria-label="Cel polowania: '+esc(names)+'"':"")+'>'+huntBadgeIcon+'<span class="hunt-badge-text">CEL POLOWANIA</span></div>';
 }
 function enemyBonusesHtml(enemy){
   if(!enemy.bonuses?.length)return "";

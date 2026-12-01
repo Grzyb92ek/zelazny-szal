@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-function fresh(){const profile=classById();return {...classBase(profile),classId:profile.id,subclassId:null,skillRanks:{general:new Map(),subclass:new Map()},skillPoints:{general:skillCatalog.settings.general.startingPoints,subclass:skillCatalog.settings.subclass.startingPoints},max:profile.hp,gold:profile.gold,goldCarry:0,round:1,enemyCategory:1,bonusEnemyId:null,level:1,exp:0,passive:null,enemyHp:0,enemy:null,enemyOptions:[],enemyChoice:0,huntTargets:[],gear:{left:null,right:null,armor:null,helmet:null,amulet:null,trinket:null},backpack:createBackpack(),permanentEffects:[],preparedEffects:[],permanentHpBonus:0,effectRunTotals:new Map(),effectRunUses:new Map(),permanentHpSources:new Map(),offers:[],rerollsUsed:0,dead:false,location:null,quests:createQuestState(),skillRewardKeys:new Set(),phase:"start",nickname:"",wins:0,scoreSaved:false,runId:null}}
+function fresh(){const profile=classById();return {...classBase(profile),classId:profile.id,subclassId:null,skillRanks:{general:new Map(),subclass:new Map()},skillPoints:{general:skillCatalog.settings.general.startingPoints,subclass:skillCatalog.settings.subclass.startingPoints},max:profile.hp,gold:profile.gold,goldCarry:0,round:1,enemyCategory:1,bonusEnemyId:null,huntIvOpen:false,level:1,exp:0,passive:null,enemyHp:0,enemy:null,enemyOptions:[],enemyChoice:0,huntTargets:[],gear:{left:null,right:null,armor:null,helmet:null,amulet:null,trinket:null},backpack:createBackpack(),permanentEffects:[],preparedEffects:[],permanentHpBonus:0,effectRunTotals:new Map(),effectRunUses:new Map(),permanentHpSources:new Map(),offers:[],rerollsUsed:0,dead:false,location:null,quests:createQuestState(),skillRewardKeys:new Set(),phase:"start",nickname:"",wins:0,scoreSaved:false,runId:null}}
 let state=fresh(),battleToken=0,pending=null,noticeTimer=null;
 let runRandom;
 // Losowania rozgrywki: generator symulacji (runRandom), potem zapisywalny generator bieżącej gry, na końcu Math.random.
@@ -14,7 +14,7 @@ const browserActions={
   location:location=>{hideEquipmentTooltip();closeInventoryMenu();renderLocation();window.scrollTo(0,0);$(location.focusId).focus({preventScroll:true});persist()},
   questOpen:()=>Boolean($("questBoard").open), openQuest:()=>{$("questBoard").showModal();renderQuests();renderLocationLinks()},
   levelUp:()=>showLevelUp(),
-  closeQuest:()=>{$("questBoard").close();renderQuests();persist()},
+  closeQuest:()=>{$("questBoard").close();renderQuests();render();persist()},
   beforeRound:()=>{if(typeof stopBattleSprites==="function")stopBattleSprites();closeLevelUp()},
   afterRound:()=>{$("combat").classList.add("hidden");$("main").classList.remove("hidden");render();window.scrollTo(0,0)}
 };

@@ -47,6 +47,15 @@ function begin(seed = 1, options = {}) {
 const active = defId => questList("active").find(inst => inst.defId === defId);
 const byDef = defId => questList().filter(inst => inst.defId === defId);
 const win = (count = 1) => {for (let n = 0; n < count; n++) {state.wins++;questAfterVictory(state.quests.activeTrial)}};
+// Polowania: zwycięstwo nad konkretnym wariantem przeciwnika i ukończenie wszystkich celów aktywnego polowania zgodnymi wariantami.
+function huntEnemyFor(objective, rank = objective.ranks[0]) {
+  const base = huntBases(objective, [1, 2, 3, 4])[0];
+  return createEnemyVariant({id:base.id, round:state.round, rank, bonuses:objective.bonuses?.length ? objective.bonuses : undefined, random:rng(3)});
+}
+const winHunt = enemy => {state.wins++;questAfterVictory(state.quests.activeTrial, null, enemy)};
+function completeHunt(inst) {
+  for (const objective of inst.hunt.objectives) for (let n = 0; n < objective.count; n++) winHunt(huntEnemyFor(objective));
+}
 function accepting(ref) {
   if (state.location !== "town") state.location = "town";
   node("questBoard").open = true;
@@ -200,7 +209,7 @@ function battleOnce(hpBefore, enemyHp = 1) {
   check(!questCanAppear(questDef("needs-wins")) && !questCanAppear(questDef("needs-quest")), "wymagane zwycięstwa i wcześniejsze zadania");
   state.wins = 5;
   check(questCanAppear(questDef("needs-wins")), "zwycięstwa odblokowują zadanie");
-  check(!questCanAppear(questDef("hunt-test")) && !questKindHandlers.hunt.feasible(questDef("hunt-test")), "polowanie nie jest jeszcze losowane ani wykonalne");
+  check(!questCanAppear(questDef("hunt-test")) && !questKindHandlers.hunt.feasible(questDef("hunt-test")), "polowanie bez poprawnych celów (stary schemat) jest wyłączone i niewykonalne");
   check(!questCanAppear(questDef("already-level")), "zadanie niewykonalne (poziom już osiągnięty) nie jest losowane");
   check(!questCanAppear(questDef("no-item")), "dostawa wyposażenia jest niewykonalna");
   const first = accepting(questPosted(questDef("limit-test")) ? questDef("limit-test") : null);
@@ -545,6 +554,7 @@ function completed(rewards, extra = {}) {
   if (questKinds[def.kind].delivery) deliverQuest(contract);
   else if (def.kind === "trial") {for (let n = 0; n < def.goal.battles; n++) win()}
   else if (def.kind === "level") {state.level = def.goal.level;questAfterLevel(null)}
+  else if (def.kind === "hunt") completeHunt(contract);
   check(contract.state === "completed" && first.state === "completed", "ukończenie pierwszego kontraktu kończy „Pierwsze zlecenie”");
   check(def.kind === "trial" ? courage.state === "completed" : courage.state === "active", "„Próba odwagi” liczy tylko próby bojowe");
   check(questList().filter(inst => inst.defId === "first-contract").length === 1, "starter jest jedyny");
@@ -662,7 +672,538 @@ function completed(rewards, extra = {}) {
   state.enemyOptions.forEach((option, index) => check(option.hp === baseHp[index] && option.trialBaseHp === undefined, "po próbie HP wariantu wraca"));
 }
 
-return "PASS: zadania — harmonogram, limity, próby, blokady, dostawy, nagrody, atomowość, losowania i zapis";
+// ---------- Polowania: cele, tropienie, kategoria IV, oznaczenia, zapis ----------
+const withRandom = (values, fn) => {
+  const saved = questRandom;
+  let index = 0;
+  questRandom = () => values[Math.min(index++, values.length - 1)];
+  try {return fn()} finally {questRandom = saved}
+};
+const mk = (id, rank = "common", bonuses) => createEnemyVariant({id, round:5, rank, bonuses, random:rng(9)});
+const rollsOf = () => events.filter(event => event.type === "huntRoll");
+function startHunt(defId, seed = 1, level = 10) {
+  begin(seed, {level});
+  state.nickname = "Test";
+  state.location = "arena";
+  state.round = 5;
+  const def = questDef(defId);
+  let inst;
+  if (def.availability === "random") {
+    inst = addQuestInstance(def);
+    state.quests.pool.current = {index:1, wins:0, used:false, offers:[inst.id]};
+    inst = accepting(inst);
+  } else {
+    questRefreshPosted();
+    inst = accepting(def);
+  }
+  check(inst && inst.state === "active" && questHuntActive() === inst, "polowanie " + defId + " jest aktywne");
+  state.location = "arena";
+  return inst;
+}
+const cards = (...specs) => specs.map(spec => Array.isArray(spec) ? mk(...spec) : mk(spec));
+const statsOf = enemy => (enemy.bonuses ?? []).map(row => row.stat).sort();
+
+{
+  const inst = startHunt("beast-hunt");
+  const objective = inst.hunt.objectives[0];
+  const beast = mk("bat");
+  const otherCategory = {...beast, category:beast.category === 1 ? 2 : 1};
+  objective.categories = [beast.category];
+  questSyncHuntTargets();
+  check(huntObjectiveMatches(objective, beast) && !huntObjectiveMatches(objective, otherCategory), "postęp polowania uwzględnia kategorię celu");
+  check(enemyHuntMatches(beast).length === 1 && !enemyHuntMatches(otherCategory).length, "oznaczenie karty uwzględnia kategorię celu");
+}
+
+// Definicje: cele, rodzaje, rangi i nagrody zgodne z katalogiem 20 przeciwników.
+{
+  begin(1);
+  const hunts = questDefs().filter(def => def.kind === "hunt");
+  same(hunts.map(def => def.id).sort(), ["beast-hunt", "blood-harvest", "boar-plague", "great-hunt", "holy-crusade", "hunter", "minotaur-head", "rare-boar", "swamp-dread", "swamp-hunt"], "dziesięć polowań");
+  check(hunts.every(def => def.enabled && def.limit === 1 && def.abandonable), "polowania są jednorazowe i można je porzucić");
+  check(questDefs().filter(def => def.availability === "level" && def.kind === "hunt").map(def => def.minLevel + ":" + def.id).sort().join() === "5:swamp-dread,7:hunter", "questy poziomowe: od poziomu 5 i 7");
+  check(!questDefs().some(def => def.availability === "level" && [10, 15, 20].includes(def.minLevel) && def.kind === "hunt"), "brak questów poziomowych polowań na poziomach 10, 15 i 20");
+  const rewards = id => questRewardsText(questDef(id), questLookup);
+  check(rewards("swamp-dread") === "Nagroda: 1 punkt koła ogólnego" && rewards("hunter") === "Nagroda: 1 punkt koła ogólnego", "nagrody questów poziomowych");
+  check(rewards("boar-plague") === "Nagroda: 150 EXP" && rewards("blood-harvest") === "Nagroda: 1 punkt koła ogólnego" && rewards("beast-hunt") === "Nagroda: 100 EXP", "nagrody kontraktów 1");
+  check(rewards("swamp-hunt") === "Nagroda: 1 punkt koła ogólnego" && rewards("holy-crusade") === "Nagroda: 1 punkt koła ogólnego" && rewards("great-hunt") === "Nagroda: 1 punkt koła podklasy", "nagrody kontraktów 2");
+  check(rewards("minotaur-head") === "Nagroda: 1 punkt koła ogólnego, 75 EXP" && rewards("rare-boar") === "Nagroda: 100 EXP", "nagrody kontraktów 3");
+  const objective = id => huntObjectives(questDef(id))[0];
+  check(objective("boar-plague").count === 3 && objective("boar-plague").freezeBonuses && objective("boar-plague").ranks.join() === "uncommon" && objective("boar-plague").enemyId === "boar", "Plaga dzików");
+  check(objective("blood-harvest").count === 6 && objective("blood-harvest").kinds.join() === "human,humanoid" && objective("blood-harvest").ranks.length === 3, "Krwawe żniwa: rodzaje, nie lista ID");
+  check(!objective("blood-harvest").enemyId && !objective("beast-hunt").enemyId && !objective("holy-crusade").enemyId, "warunki oparte na rodzajach");
+  check(objective("great-hunt").ranks.join() === "rare" && objective("great-hunt").trackRanks.join() === "rare" && objective("hunter").ranks.join() === "rare" && !objective("hunter").kinds.length, "Wielkie polowanie i Łowca: tylko rzadcy");
+  same(huntObjectives(questDef("swamp-hunt")).map(row => row.enemyId + ":" + row.count), ["crocodile:1", "puffer-toad:1"], "Bagienne łowy: dwa cele");
+  check(objective("minotaur-head").ranks.join() === "rare" && objective("rare-boar").ranks.join() === "rare" && objective("swamp-dread").ranks.join() === "uncommon", "rangi konkretnych celów");
+  // Rodzaje i nazwy z katalogu przeciwników.
+  const kindOf = id => worldCatalog.enemies.find(enemy => enemy.id === id)?.kind;
+  check(["peasant", "bandit", "cultist"].every(id => kindOf(id) === "human") && ["goblin", "goblin-warrior", "thief-elf", "orc"].every(id => kindOf(id) === "humanoid"), "ludzie i humanoidzi oddzielnie");
+  check(["skeleton", "zombie", "ghost"].every(id => kindOf(id) === "undead") && ["bat", "monkey", "boar", "bull", "crocodile", "wolf", "bear"].every(id => kindOf(id) === "beast"), "nieumarli i bestie");
+  check(questSettings().huntTrackChances.join() === "35,50,60,80,95,100" && questSettings().huntForcedRanks.uncommon === 80 && questSettings().huntForcedRanks.rare === 20, "ustawienia tropienia");
+  same(questSettings().kindWeights, {trial:35, hunt:30, delivery:20}, "wagi rodzajów: próby 35, polowania 30, dostawy 20");
+}
+
+// Wszystkie sześć progów tropienia, 100% od szóstego rzutu, reset po sukcesie, porażka zwiększa licznik.
+{
+  const inst = startHunt("boar-plague", 11);
+  const chances = [35, 50, 60, 80, 95, 100, 100, 100];
+  for (let counter = 0; counter < chances.length; counter++) {
+    const chance = chances[counter];
+    check(huntTrackChance(questSettings(), counter) === chance, "próg " + counter + " = " + chance + "%");
+    inst.hunt.counter = counter;
+    events.length = 0;
+    const win = cards("bear", "bull", "crocodile");
+    withRandom([chance / 100 - .0001], () => questHuntTrack(win));
+    check(win.some(card => card.id === "boar" && card.rank === "uncommon") && inst.hunt.counter === 0, "tuż poniżej progu " + chance + "% jest sukces i reset licznika");
+    check(rollsOf().length === 1 && rollsOf()[0].chance === chance && rollsOf()[0].success, "jeden rzut zapisany w telemetrii");
+    if (chance < 100) {
+      inst.hunt.counter = counter;
+      const lose = cards("bear", "bull", "crocodile");
+      withRandom([chance / 100], () => questHuntTrack(lose));
+      check(!lose.some(card => card.id === "boar") && inst.hunt.counter === counter + 1, "na progu " + chance + "% jest porażka i wzrost licznika");
+    }
+  }
+  inst.hunt.counter = 40;
+  check(questHuntInfo(inst).chance === 100, "każdy kolejny rzut ma 100%");
+  // Wymuszona karta ma zamrożone premie instancji i zgodną rangę.
+  const frozen = inst.hunt.objectives[0].bonuses;
+  check(frozen.length === 1, "niepospolity cel losuje jedną premię");
+  const forcedCards = cards("bear", "bull", "crocodile");
+  withRandom([.1], () => questHuntTrack(forcedCards));
+  const boar = forcedCards.find(card => card.id === "boar");
+  same(statsOf(boar), frozen.map(row => row.stat), "wymuszony dzik ma zamrożoną premię");
+  check(huntObjectiveMatches(inst.hunt.objectives[0], boar) && forcedCards.length === 3, "pula nadal ma trzy karty");
+}
+
+// Reset licznika również po pominięciu celu, brak naliczania w niedostępnych kategoriach.
+{
+  const inst = startHunt("boar-plague", 12);
+  inst.hunt.counter = 3;
+  events.length = 0;
+  const unavailable = cards("bat", "wolf", "skeleton");
+  const result = withRandom([.01], () => questHuntTrack(unavailable));
+  check(result === null && inst.hunt.counter === 3 && !rollsOf().length, "kategoria I nie ma dzika: bez rzutu i bez zmiany licznika");
+  const second = cards("monkey", "bandit", "zombie");
+  withRandom([.01], () => questHuntTrack(second));
+  check(inst.hunt.counter === 3 && !rollsOf().length, "kategoria II również niedostępna");
+  const standard = cards("bear", "bull", "crocodile");
+  withRandom([.01], () => questHuntTrack(standard));
+  check(inst.hunt.counter === 0 && rollsOf().length === 1, "kategoria III: rzut i reset po sukcesie");
+  // Gracz pomija cel i wybiera inną kartę: licznik nie wraca.
+  const taken = standard.find(card => card.id !== "boar");
+  state.enemyOptions = standard;
+  chooseEnemy(standard.indexOf(taken));
+  check(enemyHuntMatches(state.enemy).length === 0 && inst.hunt.counter === 0, "pominięty cel nie przywraca licznika");
+  questHuntNoteChoice(standard, taken);
+  check(events.some(event => event.type === "huntChoice" && event.taken === false), "pominięcie celu jest zapisane w telemetrii");
+  inst.hunt.counter = 2;
+  const next = cards("bear", "bull", "crocodile");
+  withRandom([.99], () => questHuntTrack(next));
+  check(inst.hunt.counter === 3, "następna kwalifikująca się okazja zwiększa licznik po porażce");
+}
+
+// Naturalny zwykły cel blokuje dodatkowy rzut; zwykli przeciwnicy nigdy nie są wymuszani.
+{
+  const inst = startHunt("beast-hunt", 13);
+  inst.hunt.counter = 4;
+  events.length = 0;
+  const natural = cards("bat", "orc", "skeleton");
+  const result = withRandom([.01], () => questHuntTrack(natural));
+  check(result?.matched && inst.hunt.counter === 0 && !rollsOf().length && natural[0].rank === "common", "zwykła bestia naturalnie zalicza cel, resetuje licznik i pomija rzut");
+  check(events.some(event => event.type === "huntMatch"), "naturalne trafienie w telemetrii");
+  const samples = {common:0, uncommon:0, rare:0};
+  for (let n = 0; n < 2000; n++) {
+    inst.hunt.counter = 5;
+    const pool = cards("orc", "thief-elf", "ghost");
+    const random = rng(n * 31 + 7);
+    withRandom(Array.from({length:12}, () => random()), () => questHuntTrack(pool));
+    const forced = pool.find(card => huntObjectiveMatches(inst.hunt.objectives[0], card));
+    check(forced && forced.kind === "beast" && forced.category === 3, "wymuszona bestia z tej samej kategorii");
+    samples[forced.rank]++;
+  }
+  check(samples.common === 0, "zwykli przeciwnicy nie są wymuszani");
+  check(samples.rare / 2000 > .15 && samples.rare / 2000 < .25 && samples.uncommon / 2000 > .75, "proporcja rang wymuszanych 80/20: " + samples.rare + " rzadkich z 2000");
+}
+
+// Zgodność rang i rodzajów dla polowań grupowych oraz cele wieloetapowe.
+{
+  let inst = startHunt("beast-hunt", 14);
+  const before = JSON.stringify(inst.progress);
+  winHunt(mk("orc"));
+  winHunt(mk("skeleton", "rare"));
+  check(JSON.stringify(inst.progress) !== before && (inst.progress.objectives?.beasts?.wins ?? 0) === 0, "rodzaje spoza celu nie zaliczają postępu");
+  winHunt(mk("bat"));
+  winHunt(mk("wolf", "uncommon"));
+  check(inst.progress.objectives.beasts.wins === 2 && inst.state === "active", "zwykła i niepospolita bestia zaliczają postęp");
+  winHunt(mk("bear", "rare"));
+  check(inst.state === "completed" && same(inst.progress.byRank, {common:1, uncommon:1, rare:1}) === undefined, "wszystkie trzy rangi zaliczają polowanie grupowe");
+
+  inst = startHunt("blood-harvest", 15);
+  for (const [id, rank] of [["peasant", "common"], ["goblin", "uncommon"], ["bandit", "rare"], ["orc", "common"], ["cultist", "uncommon"]]) winHunt(mk(id, rank));
+  winHunt(mk("skeleton"));
+  winHunt(mk("bat", "rare"));
+  check(inst.progress.objectives.folk.wins === 5 && inst.state === "active", "Krwawe żniwa nie zaliczają nieumarłych ani bestii");
+  winHunt(mk("thief-elf", "common"));
+  check(inst.state === "completed", "Krwawe żniwa: ludzie i humanoidzi razem dają sześć");
+
+  inst = startHunt("great-hunt", 16);
+  for (const enemy of [mk("bear"), mk("bear", "uncommon"), mk("skeleton", "rare"), mk("orc", "rare")]) winHunt(enemy);
+  check((inst.progress.objectives?.["rare-beasts"]?.wins ?? 0) === 0, "Wielkie polowanie: zwykłe, niepospolite i rzadkie nie-bestie nie liczą się");
+  for (let n = 0; n < 3; n++) winHunt(mk(["bear", "wolf", "boar"][n], "rare"));
+  check(inst.state === "completed", "Wielkie polowanie: trzy rzadkie bestie");
+
+  inst = startHunt("hunter", 17, 7);
+  for (const enemy of [mk("bear"), mk("skeleton", "uncommon"), mk("orc")]) winHunt(enemy);
+  check((inst.progress.objectives?.rare?.wins ?? 0) === 0, "Łowca: niepospolici i zwykli nie liczą się");
+  for (const id of ["bat", "peasant", "ghost"]) winHunt(mk(id, "rare"));
+  check(inst.state === "completed", "Łowca: trzech rzadkich dowolnego rodzaju");
+
+  inst = startHunt("holy-crusade", 18);
+  for (const [id, rank] of [["skeleton", "common"], ["zombie", "uncommon"], ["ghost", "rare"], ["skeleton", "common"]]) winHunt(mk(id, rank));
+  winHunt(mk("bandit"));
+  check(inst.progress.objectives.undead.wins === 4, "Święta krucjata: tylko nieumarli");
+  winHunt(mk("zombie"));
+  check(inst.state === "completed", "Święta krucjata: pięć wygranych");
+
+  // Bagienne łowy: dwa niezależne cele, kolejność dowolna, jedno zwycięstwo zalicza jeden cel.
+  inst = startHunt("swamp-hunt", 19);
+  check(state.huntTargets.length === 2, "oba cele oznaczone");
+  winHunt(mk("bull"));
+  check(!inst.progress.objectives?.crocodile && !inst.progress.objectives?.toad, "inny przeciwnik z puli nie zalicza celu");
+  winHunt(mk("puffer-toad", "rare"));
+  check(inst.state === "active" && inst.progress.objectives.toad.wins === 1 && state.huntTargets.length === 1 && state.huntTargets[0].enemyId === "crocodile", "po Ropusze zostaje Krokodyl");
+  winHunt(mk("crocodile", "uncommon"));
+  check(inst.state === "completed" && state.huntTargets.length === 0, "oba cele wymagane: dopiero wtedy zadanie jest ukończone");
+}
+
+// Zamrożone premie: zgodność ID, rangi i wszystkich wymaganych premii.
+{
+  let inst = startHunt("boar-plague", 20);
+  const [bonus] = inst.hunt.objectives[0].bonuses;
+  const other = Object.keys(enemyBonusStats).find(stat => stat !== bonus.stat && enemyBonusUseful(mk("boar"), stat));
+  winHunt(mk("boar", "uncommon", [{stat:other, value:1}]));
+  winHunt(mk("boar", "rare", [{stat:bonus.stat, value:bonus.value}, {stat:other, value:1}]));
+  winHunt(mk("boar", "common"));
+  winHunt(mk("bull", "uncommon", [{stat:bonus.stat, value:bonus.value}]));
+  check(!inst.progress.objectives?.boars, "dzik bez zamrożonej premii, inna ranga i inny przeciwnik nie zaliczają postępu");
+  for (let n = 0; n < 3; n++) winHunt(mk("boar", "uncommon", [{stat:bonus.stat, value:bonus.value}]));
+  check(inst.state === "completed", "trzy niepospolite dziki z tą samą statystyką");
+  inst = startHunt("minotaur-head", 21);
+  const stats = inst.hunt.objectives[0].bonuses;
+  check(stats.length === 2 && inst.hunt.objectives[0].ranks.join() === "rare", "rzadki Minotaur ma dwie wylosowane premie");
+  winHunt(mk("minotaur", "rare", [stats[0]]));
+  winHunt(mk("minotaur", "uncommon", [stats[0]]));
+  check(!inst.progress.objectives?.minotaur, "jedna z dwóch premii albo niższa ranga nie wystarcza");
+  winHunt(mk("minotaur", "rare", stats));
+  check(inst.state === "completed", "Głowa Minotaura po zgodności ID, rangi i obu premii");
+  inst = startHunt("rare-boar", 22);
+  check(inst.hunt.objectives[0].bonuses.length === 2, "rzadki dzik ma dwie wylosowane premie");
+  // Konfiguracja jest pełna w instancji i nie zmienia się po zmianie definicji.
+  const snapshot = JSON.stringify(inst.hunt);
+  worldCatalog.quests.find(row => row.id === "rare-boar").goal.objectives[0].count = 5;
+  questDefsCache = undefined;
+  check(JSON.stringify(inst.hunt) === snapshot && inst.hunt.objectives[0].count === 1, "instancja przechowuje własną konfigurację celu");
+  worldCatalog.quests.find(row => row.id === "rare-boar").goal.objectives[0].count = 1;
+  questDefsCache = undefined;
+}
+
+// Kategoria IV: naturalna pula, wymuszona pula, jeden rzut, brak dodatkowych cykli.
+{
+  // Bagienne łowy po Krokodylu: jedyny cel to Ropucha Pucha (tylko IV).
+  let inst = startHunt("swamp-hunt", 23);
+  winHunt(mk("crocodile"));
+  check(state.huntTargets.length === 1 && state.huntTargets[0].enemyId === "puffer-toad", "pozostała tylko Ropucha Pucha");
+  // (a) naturalna pula IV: rzut zastępuje kartę IV celem.
+  state.bonusEnemyId = "minotaur";
+  state.enemyCategory = 3;
+  state.huntIvOpen = true;
+  inst.hunt.counter = 0;
+  events.length = 0;
+  withRandom([.01], () => enemySetup());
+  check(rollsOf().length === 1, "jeden rzut tropienia podczas naturalnej puli IV");
+  let pool = state.enemyOptions;
+  check(pool.filter(card => card.category === 4).length === 1 && pool.find(card => card.category === 4).id === "puffer-toad" && pool.filter(card => card.category === 3).length === 2, "pula IV: Ropucha Pucha i dwóch przeciwników III");
+  check(new Set(pool.map(enemyVariantKey)).size === pool.length && new Set(pool.filter(card => card.category === 3).map(card => card.id)).size === 2, "unikalność puli");
+  check(pool.find(card => card.id === "puffer-toad").rank !== "common" && state.enemyCategory === 4 && inst.hunt.counter === 0, "wymuszony cel IV z rangą niezwykłą, reset licznika");
+  // porażka rzutu zostawia naturalnego Minotaura i zwiększa licznik
+  state.bonusEnemyId = "minotaur";
+  state.enemyCategory = 3;
+  state.huntIvOpen = true;
+  events.length = 0;
+  withRandom([.99], () => enemySetup());
+  check(rollsOf().length === 1 && !rollsOf()[0].success && inst.hunt.counter === 1 && state.enemyOptions.some(card => card.id === "minotaur"), "porażka: naturalny Minotaur, licznik 1");
+  // naturalny cel IV: zwykła Ropucha jest celem, więc rzut nie jest wykonywany
+  state.bonusEnemyId = "puffer-toad";
+  state.enemyCategory = 3;
+  events.length = 0;
+  const countBefore = inst.hunt.counter;
+  withRandom([.01], () => enemySetup());
+  check(!rollsOf().length && inst.hunt.counter === 0 && countBefore === 1 && state.enemyOptions.some(card => card.id === "puffer-toad"), "naturalna Ropucha blokuje rzut i resetuje licznik");
+  check(state.enemyOptions.every(card => enemyHuntMatches(card).length === (card.id === "puffer-toad" ? 1 : 0)), "oznaczona tylko pasująca karta");
+  worldCatalog.questSettings.huntCategoryFour = false;
+  state.bonusEnemyId = "minotaur";
+  events.length = 0;
+  withRandom([.01], () => enemySetup());
+  check(!rollsOf().length && state.enemyOptions.some(card => card.id === "minotaur"), "wyłączona integracja IV zachowuje naturalną kartę IV");
+  worldCatalog.questSettings.huntCategoryFour = true;
+  // (b) pula IV nie powstaje naturalnie: jeden rzut i pula z celem oraz dwiema opcjami III
+  state.bonusEnemyId = null;
+  state.enemyCategory = 1;
+  state.huntIvOpen = true;
+  inst.hunt.counter = 0;
+  events.length = 0;
+  withRandom([.01], () => enemySetup());
+  pool = state.enemyOptions;
+  check(rollsOf().length === 1 && pool.length === 3 && pool.filter(card => card.category === 4).map(card => card.id).join() === "puffer-toad" && pool.filter(card => card.category === 3).length === 2 && state.enemyCategory === 4,
+    "wymuszona pula IV: cel IV i dwie standardowe opcje III, jeden rzut");
+  // powrót do kategorii I po zwycięstwie na dowolnej ścieżce IV, bez nowego cyklu
+  const iii = pool.find(card => card.category === 3);
+  state.wins++;
+  advanceEnemyRotation(iii);
+  check(state.enemyCategory === 1 && state.bonusEnemyId === null && state.huntIvOpen === false, "po wyborze III z puli IV wracamy do kategorii I bez nowego losowania");
+  state.enemyCategory = 4;
+  advanceEnemyRotation(pool.find(card => card.category === 4));
+  check(state.enemyCategory === 1 && state.bonusEnemyId === null && !state.huntIvOpen, "po wyborze celu IV wracamy do kategorii I");
+  // porażka rzutu przy braku naturalnej puli: zwykła pula kategorii I, licznik rośnie
+  state.bonusEnemyId = null;
+  state.enemyCategory = 1;
+  state.huntIvOpen = true;
+  inst.hunt.counter = 1;
+  events.length = 0;
+  withRandom([.99], () => enemySetup());
+  check(rollsOf().length === 1 && inst.hunt.counter === 2 && state.enemyCategory === 1 && state.enemyOptions.every(card => card.category === 1), "porażka rzutu IV: standardowa pula I");
+  // bez okazji IV (huntIvOpen=false) kategorie standardowe nie naliczają prób
+  state.huntIvOpen = false;
+  events.length = 0;
+  withRandom([.01], () => enemySetup());
+  check(!rollsOf().length && inst.hunt.counter === 2, "kategoria I bez celu: brak rzutu i licznika");
+  // wyłączona integracja IV
+  worldCatalog.questSettings.huntCategoryFour = false;
+  state.huntIvOpen = true;
+  withRandom([.01], () => enemySetup());
+  check(state.enemyOptions.every(card => card.category === 1) && inst.hunt.counter === 2, "bez integracji IV polowanie nie wymusza puli IV");
+  worldCatalog.questSettings.huntCategoryFour = true;
+  // grupowe polowanie nie wymusza IV, gdy cele są dostępne w kategoriach standardowych
+  inst = startHunt("beast-hunt", 24);
+  state.bonusEnemyId = null;
+  state.enemyCategory = 1;
+  state.huntIvOpen = true;
+  events.length = 0;
+  withRandom([.01], () => enemySetup());
+  check(state.enemyCategory === 1 && state.enemyOptions.every(card => card.category === 1), "polowanie grupowe nie wymusza kategorii IV");
+  // Bagienne łowy z niewykonanym Krokodylem też nie wymuszają IV.
+  inst = startHunt("swamp-hunt", 25);
+  state.bonusEnemyId = null;
+  state.enemyCategory = 1;
+  state.huntIvOpen = true;
+  withRandom([.01], () => enemySetup());
+  check(state.enemyCategory === 1, "Bagienne łowy z Krokodylem w grze nie wymuszają IV");
+  // Postrach bagien: poziom 5, cel tylko IV, wymuszenie przy okazji
+  inst = startHunt("swamp-dread", 26, 5);
+  state.bonusEnemyId = null;
+  state.enemyCategory = 1;
+  state.huntIvOpen = true;
+  events.length = 0;
+  withRandom([.01], () => enemySetup());
+  const toad = state.enemyOptions.find(card => card.id === "puffer-toad");
+  check(rollsOf().length === 1 && toad && toad.rank === "uncommon" && statsOf(toad).join() === inst.hunt.objectives[0].bonuses.map(row => row.stat).join(), "Postrach bagien: niepospolita Ropucha z zamrożoną premią");
+}
+
+// Oznaczenia wszystkich pasujących kart (również zwykłych) bez zastępowania ramki rzadkości.
+{
+  const inst = startHunt("beast-hunt", 27);
+  state.enemyOptions = cards("bat", ["wolf", "uncommon"], "orc");
+  selectEnemyOption(0);
+  const matching = state.enemyOptions.map(card => enemyHuntMatches(card).length);
+  same(matching, [1, 1, 0], "pasują zwykła i niepospolita bestia, nie Ork");
+  const html = state.enemyOptions.map((card, index) => enemyCardHtml(card, index, index === 0, 3));
+  check(html[0].includes("CEL POLOWANIA") && html[0].includes("is-hunt-target") && html[0].includes("rank-common"), "zwykła karta: oznaczenie i własna ramka rzadkości");
+  check(html[1].includes("CEL POLOWANIA") && html[1].includes("is-hunt-target") && html[1].includes("rank-uncommon"), "niepospolita karta: oznaczenie i ramka rzadkości");
+  check(!html[2].includes("CEL POLOWANIA") && !html[2].includes("is-hunt-target"), "niepasująca karta bez oznaczenia");
+  check(html[0].includes("hunt-badge-icon") && state.huntTargets[0].label === "Bestie", "ikona zwoju i opis celu");
+}
+
+// Przyjęcie i porzucenie bez przelosowania puli; limity zadań bojowych i kontraktów.
+{
+  begin(28, {level:10});
+  state.nickname = "Test";
+  state.location = "arena";
+  state.round = 5;
+  enemySetup();
+  state.enemyOptions[0] = mk("bat", "rare");
+  selectEnemyOption(0);
+  const pool = JSON.stringify(state.enemyOptions), rngBefore = JSON.stringify(state.quests.rng), runBefore = state.runRng?.state?.();
+  const def = questDef("beast-hunt");
+  let inst = addQuestInstance(def);
+  state.quests.pool.current = {index:1, wins:0, used:false, offers:[inst.id]};
+  const rngMid = state.quests.rng.n;
+  inst = accepting(inst);
+  check(JSON.stringify(state.enemyOptions) === pool && state.quests.rng.n === rngMid, "przyjęcie nie przelosowuje puli ani nie zużywa losowań");
+  check(enemyHuntMatches(state.enemyOptions[0]).length === 1 && state.huntTargets.length === 1, "aktualna pula zostaje oznaczona po przyjęciu");
+  check(state.runRng?.state?.() === runBefore, "przyjęcie nie zużywa losowań walki");
+  state.location = "town";
+  state.location = "arena";
+  check(JSON.stringify(state.enemyOptions) === pool, "zmiana lokacji nie zmienia puli");
+  // Limity: jedno aktywne zadanie bojowe i jeden aktywny kontrakt.
+  const trial = addQuestInstance(questDef("weakness"));
+  const hunt2 = addQuestInstance(questDef("holy-crusade"));
+  const delivery = addQuestInstance(questDef("city-tax"));
+  state.quests.pool.current = {index:2, wins:0, used:false, offers:[trial.id, hunt2.id, delivery.id]};
+  check(/Aktywne jest już polowanie: Łowy na bestie/.test(questAcceptBlock(questDef("weakness"), trial)), "próba bojowa blokowana przez polowanie");
+  check(/Aktywne jest już polowanie/.test(questAcceptBlock(questDef("holy-crusade"), hunt2)), "drugie polowanie zablokowane");
+  check(/aktywny kontrakt/.test(questAcceptBlock(questDef("city-tax"), delivery)), "limit jednego aktywnego kontraktu losowego");
+  // Porzucenie.
+  const hunted = JSON.stringify(state.enemyOptions);
+  abandonQuest(inst);
+  check(inst.state === "abandoned" && state.quests.activeTrial === null && state.huntTargets.length === 0, "porzucenie zdejmuje oznaczenia i zajęty slot");
+  check(JSON.stringify(state.enemyOptions) === hunted && enemyHuntMatches(state.enemyOptions[0]).length === 0, "porzucenie nie usuwa ani nie przelosowuje przeciwników");
+  check(state.quests.uses["beast-hunt"] === 1, "kontrakt losowy pozostaje wykorzystany po porzuceniu");
+  // Polowanie blokuje próbę także w odwrotnej kolejności.
+  const trialActive = accepting(trial);
+  check(trialActive?.state === "active", "próba bojowa po porzuconym polowaniu: " + questAcceptBlock(questDef("weakness"), trial));
+  const hunt3 = addQuestInstance(questDef("great-hunt"));
+  state.quests.pool.current = {index:3, wins:0, used:false, offers:[hunt3.id]};
+  const huntBlock = questAcceptBlock(questDef("great-hunt"), hunt3);
+  check(/Aktywna jest już próba bojowa: Osłabienie/.test(huntBlock), "aktywna próba blokuje polowanie: " + huntBlock);
+}
+
+// Questy poziomowe: dostępne po osiągnięciu poziomu, wymagają przyjęcia, premie losowane raz.
+{
+  begin(29);
+  state.nickname = "Test";
+  check(!questPosted(questDef("swamp-dread")) && !questPosted(questDef("hunter")), "poniżej poziomu 5 questy poziomowe nie są na tablicy");
+  state.level = 5;
+  questAfterLevel(null);
+  check(questPosted(questDef("swamp-dread")) && !questPosted(questDef("hunter")), "poziom 5: Postrach bagien");
+  const config = JSON.stringify(state.quests.huntRolls["swamp-dread"]);
+  check(state.quests.huntRolls["swamp-dread"][0].bonuses.length === 1 && !questList().some(inst => inst.defId === "swamp-dread"), "premia wylosowana przy udostępnieniu, zadanie czeka na przyjęcie");
+  for (let n = 0; n < 3; n++) questBoardModel();
+  questRefreshPosted();
+  check(JSON.stringify(state.quests.huntRolls["swamp-dread"]) === config, "ponowne otwarcie tablicy nie przelosowuje premii");
+  const rngN = state.quests.rng.n;
+  const accepted = accepting(questDef("swamp-dread"));
+  check(accepted && JSON.stringify(accepted.hunt.objectives) === config && state.quests.rng.n === rngN, "instancja dostaje zapisaną konfigurację bez nowego losowania");
+  // Porzucenie wraca na tablicę z tą samą konfiguracją.
+  abandonQuest(accepted);
+  check(questPosted(questDef("swamp-dread")) && JSON.stringify(state.quests.huntRolls["swamp-dread"]) === config, "porzucony quest poziomowy wraca z tą samą konfiguracją");
+  const again = accepting(questDef("swamp-dread"));
+  check(JSON.stringify(again.hunt.objectives) === config && again.id !== accepted.id, "ponowne przyjęcie: ta sama konfiguracja, nowa instancja");
+  state.level = 7;
+  questAfterLevel(null);
+  check(questPosted(questDef("hunter")), "poziom 7: Łowca");
+  check(/Aktywne jest już polowanie: Postrach bagien/.test(questAcceptBlock(questDef("hunter"), null)), "quest poziomowy też jest objęty limitem jednego zadania bojowego");
+}
+
+// Autozapis: pełna konfiguracja, licznik, pula i postęp; brak podwójnego zaliczenia; jednorazowość nagród; zgodność ze starszymi zapisami.
+{
+  const inst = startHunt("minotaur-head", 30);
+  inst.hunt.counter = 3;
+  const forced = cards("bear", "bull", "crocodile");
+  state.enemyCategory = 3;
+  state.enemyOptions = forced;
+  selectEnemyOption(0);
+  state.phase = "main";
+  state.hp = state.max;
+  const roundTripState = () => saveRestoreState(JSON.parse(JSON.stringify(saveEncodeState())));
+  let stored = roundTripState();
+  check(saveStateError(stored, saveStablePhases) === null, "stan z polowaniem przechodzi kontrolę zapisu: " + saveStateError(stored, saveStablePhases));
+  same(stored.quests.instances[inst.id].hunt, inst.hunt, "pełna konfiguracja celu, premie i licznik są zapisane");
+  same(stored.quests.rng, state.quests.rng, "stan strumienia losowań zadań jest zapisany");
+  // zapis nie zużywa losowań
+  check(JSON.stringify(roundTripState().quests.rng) === JSON.stringify(state.quests.rng), "zapis i odczyt nie zużywają losowań zadań");
+  const live = state;
+  state = stored;
+  questSyncHuntTargets();
+  check(state.huntTargets.length === 1 && state.huntTargets[0].enemyId === "minotaur" && state.huntTargets[0].bonuses.length === 2, "oznaczenia odtworzone po wczytaniu");
+  // Brak podwójnego zaliczania tego samego zwycięstwa.
+  const restored = state.quests.instances[inst.id];
+  state.wins++;
+  const enemy = mk("minotaur", "rare", restored.hunt.objectives[0].bonuses);
+  state.quests.activeTrial = restored.id;
+  questAfterVictory(restored.id, null, enemy);
+  const winsAfter = restored.progress.objectives.minotaur.wins;
+  questAfterVictory(restored.id, null, enemy);
+  check(winsAfter === 1 && restored.progress.objectives.minotaur.wins === 1 && restored.state === "completed", "to samo zwycięstwo nie jest zaliczone dwa razy");
+  // Odbiór po wczytaniu: jednorazowo, punkty i EXP przez wspólny mechanizm.
+  state.location = "menu";
+  const before = pts(), expBefore = state.exp, levelBefore = state.level;
+  check(claimQuest(restored, {}) && restored.state === "claimed", "odbiór nagrody polowania");
+  check(state.skillPoints.general === before.general + 1, "punkt ogólny przyznany raz");
+  const after = roundTripState();
+  state = after;
+  check(claimQuest(after.quests.instances[inst.id], {}) === false, "po zapisie i wczytaniu nagroda nie jest odbierana ponownie");
+  check(state.skillPoints.general === before.general + 1, "punkty nie zostały przyznane drugi raz");
+  state = live;
+  // Zapis sprzed polowań: bez huntRolls, bez huntIvOpen i bez instancji polowań.
+  begin(31);
+  state.nickname = "Test";
+  state.location = "arena";
+  enemySetup();
+  const legacy = JSON.parse(JSON.stringify(saveEncodeState()));
+  delete legacy.huntIvOpen;
+  delete legacy.quests.huntRolls;
+  const restoredLegacy = saveRestoreState(legacy);
+  check(saveStateError(restoredLegacy, saveStablePhases) === null && restoredLegacy.huntIvOpen === false, "zapis sprzed polowań wczytuje się bez zmian: " + saveStateError(restoredLegacy, saveStablePhases));
+  // Uszkodzona konfiguracja polowania jest odrzucana.
+  const withHunt = startHunt("beast-hunt", 32);
+  const bad = JSON.parse(JSON.stringify(saveEncodeState()));
+  bad.quests.instances[withHunt.id].hunt.objectives[0].ranks = ["legendary"];
+  check(saveStateError(saveRestoreState(bad), saveStablePhases) === "niepoprawne zadania", "uszkodzone cele polowania są odrzucane");
+}
+
+// Walidacja definicji i ustawień (wspólna z GDS).
+{
+  const enemiesMap = new Map(worldCatalog.enemies.map(enemy => [enemy.id, enemy]));
+  const context = {ids:new Set(worldCatalog.quests.map(row => row.id)), enemies:enemiesMap, settings:enemySettingsOf(worldCatalog)};
+  const base = JSON.parse(JSON.stringify(worldCatalog.quests.find(row => row.id === "boar-plague")));
+  check(validateQuestDefinition(base, context).length === 0, "poprawne polowanie przechodzi walidację");
+  const bad = (change, text) => {
+    const row = JSON.parse(JSON.stringify(base));
+    change(row.goal.objectives[0], row);
+    check(validateQuestDefinition(row, context).length > 0, "walidacja odrzuca: " + text);
+  };
+  bad(objective => {objective.enemyId = "nie-ma"}, "nieznany przeciwnik");
+  bad(objective => {objective.ranks = ["common"]}, "zamrożone premie dla zwykłej rangi");
+  bad(objective => {objective.ranks = ["uncommon", "rare"]}, "zamrożone premie przy dwóch rangach");
+  bad(objective => {delete objective.enemyId}, "zamrożone premie bez konkretnego przeciwnika");
+  bad(objective => {objective.trackRanks = ["rare"]}, "ranga tropienia spoza rang zaliczających");
+  bad(objective => {objective.ranks = ["elite"]}, "ranga zarezerwowana");
+  bad(objective => {objective.count = 0}, "liczba zwycięstw");
+  bad(objective => {objective.kinds = ["nie-ma"]}, "nieznany rodzaj");
+  bad(objective => {objective.bonuses = []}, "nieznane pole celu");
+  bad((objective, row) => {row.goal.objectives = []}, "brak celów");
+  bad((objective, row) => {row.goal.objectives = [objective, {...objective}]}, "powtórzone ID celu");
+  bad((objective, row) => {row.abandonable = false;row.kind = "trial";row.abandonable = true}, "nieprawidłowa próba");
+  check(validateQuestSettings({...questSettingsDefaults, huntTrackChances:[35, 50]}).length > 0, "sekwencja tropienia musi kończyć się na 100%");
+  check(validateQuestSettings({...questSettingsDefaults, huntForcedRanks:{uncommon:0, rare:0}}).length > 0, "proporcje rang wymuszanych wymagają dodatniej wagi");
+  check(validateQuestSettings({...questSettingsDefaults, kindWeights:{hunt:-1}}).length > 0 && validateQuestSettings({...questSettingsDefaults, huntCategoryFour:"tak"}).length > 0, "wagi i integracja IV");
+  check(validateQuestSettings(questSettingsDefaults).length === 0 && validateQuestSettings({firstPoolWins:3, poolEveryWins:3, offerCount:3, maxActiveContracts:1}).length === 0, "ustawienia domyślne i starsze są poprawne");
+}
+
+// Wagi rodzajów w losowaniu kontraktów: normalizacja względem dostępnych grup, preferencja trzech różnych rodzajów.
+{
+  const counts = {trial:0, hunt:0, delivery:0, other:0}, mixes = {};
+  for (let seed = 1; seed <= 400; seed++) {
+    begin(seed, {level:10});
+    state.quests.pool.generated = 0;
+    const picks = questDrawContracts();
+    const groups = picks.map(def => questKindGroup(def.kind) ?? "other");
+    for (const group of groups) counts[group]++;
+    mixes[groups.slice().sort().join("+")] = (mixes[groups.slice().sort().join("+")] ?? 0) + 1;
+  }
+  check(Object.keys(mixes).join() === "delivery+hunt+trial", "gdy dostępne są trzy rodzaje, pula zawsze ma trzy różne rodzaje: " + JSON.stringify(mixes));
+  begin(500, {level:10});
+  const defs = questDefs().filter(def => def.availability === "random" && questCanAppear(def));
+  const first = {trial:0, hunt:0, delivery:0};
+  for (let n = 0; n < 6000; n++) first[questKindGroup(questPickFromGroups(defs, questSettings()).kind)]++;
+  check(first.trial / 6000 > .35 && first.trial / 6000 < .47 && first.hunt / 6000 > .30 && first.hunt / 6000 < .42 && first.delivery / 6000 > .18 && first.delivery / 6000 < .30,
+    "pierwszy wybór zgodny z wagami 35/30/20: " + JSON.stringify(first));
+  // Dostępność kwalifikujących się definicji: bez polowań na poziomie 1 normalizacja dotyczy pozostałych grup.
+  begin(501, {level:1});
+  const low = questDefs().filter(def => def.availability === "random" && questCanAppear(def));
+  check(low.every(def => def.kind !== "hunt"), "na poziomie 1 nie ma kwalifikujących się polowań");
+}
+
+return "PASS: zadania — harmonogram, limity, próby, blokady, dostawy, nagrody, atomowość, losowania, zapis, polowania i tropienie";
 `;
 
 const run = new Function("document", "window", "setTimeout", "clearTimeout", "localStorage", "assert", "node", scripts + "\nreturn (async()=>{" + body + "})();");

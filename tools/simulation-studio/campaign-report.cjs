@@ -108,6 +108,32 @@ function questSection(result,brief) {
     "\n\n„Przepadło” to oferty zastąpione nową pulą albo odrzucone po wyborze innego kontraktu. „W toku na końcu” to zadania przyjęte, ale niewykonane. „Pominięte” to oferty dostępne do końca rozgrywki bez przyjęcia.";
 }
 
+// Polowania i tropienie: próby, spotkania naturalne i wymuszone, wybory i pominięcia celu, postęp wg rzadkości, czas blokowania i ryzyko.
+function huntSection(result,brief) {
+  const h=result.hunts;
+  if(!h||!(h.rolls||h.natural||h.wins||h.taken||h.skipped||(result.quests??[]).some(row=>row.kind==="hunt"&&row.accepted)))return null;
+  const p=h.perRun;
+  const lines=[
+    `- Rzuty tropienia ${n(h.rolls)} (udane ${n(h.successes)}, ${pct(h.rolls?h.successes/h.rolls:null)}), wymuszone cele ${n(h.forced)} (w tym pule IV ${n(h.forcedIV)}), naturalne trafienia w cel ${n(h.natural)}.`,
+    `- Wybory: oznaczona karta wybrana ${n(h.taken)}, pominięta ${n(h.skipped)} (${pct(h.taken+h.skipped?h.taken/(h.taken+h.skipped):null)} wyborów).`,
+    `- Postęp według rzadkości pokonanych przeciwników: zwykli ${n(h.winsByRank.common)}, niepospolici ${n(h.winsByRank.uncommon)}, rzadcy ${n(h.winsByRank.rare)} (razem ${n(h.wins)}).`,
+    `- Walki w czasie polowania ${n(h.fights)}, porażki ${n(h.deaths)} (${pct(h.deathRate)}). Dodatkowe starcia kategorii IV łącznie ${n(h.ivEncounters)} (${n(p.ivEncounters)} na rozgrywkę).`,
+    `- Blokowanie slotu zadań: ${n(h.blockRounds)} rund łącznie (kontrakty losowe ${n(h.contractBlockRounds)}), niezakończone na końcu ${n(h.blockedOpen)}. Na rozgrywkę: tropienia ${n(p.rolls)}, wymuszone ${n(p.forced)}, rundy blokady ${n(p.blockRounds)}.`
+  ];
+  const rows=(result.quests??[]).filter(row=>row.kind==="hunt");
+  const head=["Polowanie","Przyjęte","Ukończone","% ukończenia","Porzucone","Rzuty tropienia","Udane","Wymuszone","Naturalne","Wybrany cel","Pominięty cel","Walki","Śmierci","% śmierci","Śr. rund blokady","W toku na końcu"];
+  const body=rows.map(row=>[row.name,n(row.accepted),n(row.completed),pct(row.completeRate),n(row.abandoned),n(row.huntRolls),n(row.huntRollSuccess),n(row.huntForced),n(row.huntNatural),
+    n(row.huntTaken),n(row.huntSkipped),n(row.huntFights),n(row.huntDeaths),pct(row.huntDeathRate),n(row.meanBlockRounds),n(row.unfinished)]);
+  const risky=(result.variants??[]).filter(row=>row.rank!=="common"&&(row.wins+row.losses)>=5).sort((a,b)=>b.lossRate-a.lossRate||b.encounters-a.encounters).slice(0,brief?3:8);
+  const marked=(result.huntTargets??[]).slice(0,brief?3:10);
+  return "### Polowania i tropienie\n\n"+lines.join("\n")+(rows.length?"\n\n"+table(head,brief?body.slice(0,6):body):"")+
+    (marked.length?"\n\nWalki z oznaczonym celem (wariant · starcia · porażki):\n\n"+table(["Wariant","Ranga","Starcia","Wygrane","Porażki","% porażek"],
+      marked.map(row=>[row.name,row.rankName??row.rank,n(row.encounters),n(row.wins),n(row.losses),pct(row.lossRate)])):"")+
+    (risky.length?"\n\nNajgroźniejsze warianty niezwykłych rang (wszystkie starcia, co najmniej 5 rozstrzygnięć):\n\n"+table(["Wariant","Ranga","Starcia","Porażki","% porażek"],
+      risky.map(row=>[row.name,row.rankName??row.rank,n(row.encounters),n(row.losses),pct(row.lossRate)])):"")+
+    "\n\nSzansa tropienia to osobny rzut z zapisanego strumienia zadań, a nie naturalna szansa wystąpienia przeciwnika. „Rundy blokady” liczą czas od przyjęcia do ukończenia, porzucenia lub końca rozgrywki.";
+}
+
 function context(result,brief=false) {
   const parts=[];
   const top=(rows,transform,size=brief?3:10)=>rows.slice(0,size).map(transform);
@@ -125,6 +151,8 @@ function context(result,brief=false) {
   ].join("\n"));
   const quests=questSection(result,brief);
   if(quests)parts.push(quests);
+  const hunts=huntSection(result,brief);
+  if(hunts)parts.push(hunts);
   const effectRows=Object.entries(result.playerEffects??{}).sort((a,b)=>b[1]-a[1]);
   const effectName=row=>row.action==="amplifyStat"?row.name+" (wzmocnienie kumulacji)":
     row.action==="damagePerStack"?row.name+" (obrażenia od kumulacji)":row.name;
@@ -247,8 +275,10 @@ function csv(report) {
       row("Rozkład",name,id,metrics[id]);
       for(const [value,count] of metrics[id].histogram)row("Histogram",name,id,{value,count});
     }
+    if(metrics.hunts)row("Polowania – podsumowanie",name,"",{...metrics.hunts,winsByRank:undefined,perRun:undefined,"postęp: zwykli":metrics.hunts.winsByRank.common,"postęp: niepospolici":metrics.hunts.winsByRank.uncommon,
+      "postęp: rzadcy":metrics.hunts.winsByRank.rare,...Object.fromEntries(Object.entries(metrics.hunts.perRun).map(([key,value])=>["na rozgrywkę: "+key,value]))});
     if(metrics.questTotals)row("Zadania – podsumowanie",name,"",{...metrics.questTotals,perRun:undefined,...Object.fromEntries(Object.entries(metrics.questTotals.perRun).map(([key,value])=>["na rozgrywkę: "+key,value]))});
-    for(const id of ["items","acquisition","enemies","enemyRanks","enemyKinds","enemyBonuses","pathOffers","rounds","abilities","paths","survival","skills","quests","skillRanks","openings","pointSources","effectActivations"]){
+    for(const id of ["items","acquisition","enemies","enemyRanks","enemyKinds","enemyBonuses","pathOffers","rounds","abilities","paths","survival","skills","quests","skillRanks","openings","pointSources","effectActivations","variants","huntTargets"]){
       const entries=id==="abilities"?abilitiesForDisplay(metrics[id]):metrics[id]??[];
       entries.forEach((item,index)=>row(id,name,index+1,item));
     }

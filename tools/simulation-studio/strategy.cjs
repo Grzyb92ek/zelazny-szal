@@ -1,7 +1,7 @@
 const {configurationError} = require("./config.cjs");
 const {controls:upgradeControls,rarePlanner} = require("./upgrade-planner.cjs");
 const {planWheel} = require("./skill-planner.cjs");
-const {questControls,questDecision} = require("./quest-strategy.cjs");
+const {questControls,questDecision,huntPathValue} = require("./quest-strategy.cjs");
 
 const statKeys = ["hp","armor","dmg","speed","crit","critD","regen","goldBonus","healOnHit","damageReflect",
   "armorPenetration","critFloor","damageReduction","attackDamageBonus","blockChance","blockPower","dodgeChance","shopDiscount","shopRerolls","damageTaken","maxHpPercent"];
@@ -22,9 +22,9 @@ const preset = (name,weights={},effects={},settings={}) => ({name,weights:{...de
 const presets = {
   random:preset("Losowa",{},{},{random:true}),
   balanced:preset("Zbalansowana"),
-  offensive:preset("Ofensywna",{dmg:4.4,armorPenetration:3.9,armor:.9,hp:.11},{scaleAttack:4,ignoreArmor:3,damageFromStat:4},{risk:.75,questRisk:.8}),
-  defensive:preset("Defensywna",{hp:.55,armor:4,regen:2.4,damageReduction:1.2},{survive:6,healPercent:4,skipAttack:4},{risk:.15,potionUse:.78,questRisk:.2}),
-  berserker:preset("Berserker",{speed:34,crit:1.15,critD:.25,attackDamageBonus:1.15},{extraAttack:6,scaleAttack:3},{risk:.7,questRisk:.7}),
+  offensive:preset("Ofensywna",{dmg:4.4,armorPenetration:3.9,armor:.9,hp:.11},{scaleAttack:4,ignoreArmor:3,damageFromStat:4},{risk:.75,questRisk:.8,huntSafety:1}),
+  defensive:preset("Defensywna",{hp:.55,armor:4,regen:2.4,damageReduction:1.2},{survive:6,healPercent:4,skipAttack:4},{risk:.15,potionUse:.78,questRisk:.2,huntSafety:.45}),
+  berserker:preset("Berserker",{speed:34,crit:1.15,critD:.25,attackDamageBonus:1.15},{extraAttack:6,scaleAttack:3},{risk:.7,questRisk:.7,huntSafety:.9}),
   vampire:preset("Wampir",{healOnHit:9,speed:23,regen:1},{scaleHitHeal:7,overflowDamage:5,heal:4},{potionUse:.49,risk:.6}),
   thorns:preset("Ciernie",{damageReflect:8,hp:.36,armor:3.2},{reflectFromArmor:7,scaleReflect:7,survive:4},{risk:.25}),
   guardian:preset("Obrońca",{blockChance:2.6,blockPower:.9,armor:3.4,hp:.38,damageReflect:2.2},
@@ -212,7 +212,7 @@ function player(strategy) {
       if(plans.length&&(state.opening||plans[0].score>0))return plans[0].action;
     }
     // Zadania: odbiór zawsze, dostawa po opłacalnej decyzji, przyjęcie lub pominięcie kontraktu wg wartości nagród, kosztu i ryzyka.
-    const quest=questDecision(state,actions,strategy,random,entry=>item(entry,enemy));
+    const quest=questDecision(state,actions,strategy,random,entry=>item(entry,enemy),target=>assessEnemy(state.context?.().stats??{},state.hp,target).risk);
     if(quest)return quest;
     const hpRatio=hp/max, damageTaken=state.context?.().stats.damageTaken??0;
     const incoming=Math.max(1,((enemy?.damage??1)-state.armor)*(1+damageTaken/100));
@@ -284,12 +284,16 @@ function player(strategy) {
     const options=view.options;
     if(options.length<2)return 0;
     if(strategy.random)return Math.floor(random()*options.length);
-    if(!strategy.pathRisk&&!strategy.pathFit&&!strategy.pathRarity&&!strategy.pathReward)return 0;
+    const huntable=strategy.huntFocus>0&&options.some(option=>option.hunt);
+    if(!strategy.pathRisk&&!strategy.pathFit&&!strategy.pathRarity&&!strategy.pathReward&&!huntable)return 0;
     const rows=options.map(option=>({option,...assessEnemy(view.stats,view.hp,option)}));
     const best=Math.max(1,...rows.map(row=>row.reward));
+    // Oznaczona karta zyskuje wartość realizacji celu, chyba że walka grozi zbyt wysokim ryzykiem (wtedy cel jest pomijany).
+    const huntValue=huntPathValue(view);
     let choice=0,top=-Infinity;
     for(const [index,row] of rows.entries()){
-      const score=strategy.pathFit*row.fit-strategy.pathRisk*Math.min(3,row.risk)+strategy.pathRarity*(rarityOrder[row.option.rank]??0)+strategy.pathReward*row.reward/best;
+      const hunt=row.option.hunt?(row.risk>strategy.huntSafety?-100:strategy.huntFocus*huntValue):0;
+      const score=strategy.pathFit*row.fit-strategy.pathRisk*Math.min(3,row.risk)+strategy.pathRarity*(rarityOrder[row.option.rank]??0)+strategy.pathReward*row.reward/best+hunt;
       if(score>top+1e-9){top=score;choice=index}
     }
     return choice;

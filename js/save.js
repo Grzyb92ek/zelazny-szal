@@ -144,7 +144,25 @@ function saveQuestsError(q){
     if(!inst||inst.id!==id||!saveQuestStates.includes(inst.state)||!worldCatalog.quests.some(row=>row.id===inst.defId))return bad;
   }
   if(q.activeTrial!==null&&q.instances[q.activeTrial]?.state!=="active")return bad;
+  // Polowania: pełna konfiguracja celów w instancji (z zamrożonymi premiami), licznik tropienia i postęp. Starsze zapisy nie mają ani polowań, ani huntRolls.
+  if(q.huntRolls!==undefined&&(!q.huntRolls||typeof q.huntRolls!=="object"||Object.values(q.huntRolls).some(list=>!saveHuntObjectivesOk(list))))return bad;
+  for(const id of q.order){
+    const inst=q.instances[id];
+    if(inst.kind!=="hunt")continue;
+    if(!inst.hunt||!Number.isInteger(inst.hunt.counter)||inst.hunt.counter<0||!saveHuntObjectivesOk(inst.hunt.objectives))return bad;
+    const wins=inst.progress?.objectives;
+    if(wins!==undefined&&(!wins||typeof wins!=="object"||Object.entries(wins).some(([key,row])=>!inst.hunt.objectives.some(objective=>objective.id===key)||!Number.isInteger(row?.wins)||row.wins<0)))return bad;
+  }
   return null;
+}
+// Lista celów polowania: znane rangi, dodatnia liczba zwycięstw i poprawne zamrożone premie.
+function saveHuntObjectivesOk(list){
+  return Array.isArray(list)&&list.length>0&&list.length<=6&&new Set(list.map(row=>row?.id)).size===list.length&&list.every(row=>row&&typeof row==="object"&&typeof row.id==="string"&&
+    Number.isInteger(row.count)&&row.count>=1&&Array.isArray(row.ranks)&&row.ranks.length>0&&row.ranks.every(rank=>questHuntRanks.includes(rank))&&
+    Array.isArray(row.trackRanks)&&row.trackRanks.every(rank=>questHuntTrackRanks.includes(rank)&&row.ranks.includes(rank))&&
+    Array.isArray(row.kinds)&&Array.isArray(row.tags)&&
+    (row.categories===undefined||(Array.isArray(row.categories)&&row.categories.every(category=>Number.isInteger(category)&&category>=1&&category<=4)))&&
+    (row.bonuses===null||row.bonuses===undefined||(Array.isArray(row.bonuses)&&row.bonuses.every(bonus=>bonus&&enemyBonusStats[bonus.stat]&&saveNum(bonus.value)))));
 }
 function saveStateError(s,allowedPhases){
   if(!s||typeof s!=="object")return "brak stanu";
@@ -169,6 +187,7 @@ function saveStateError(s,allowedPhases){
   if(!(s.skillRewardKeys instanceof Set))return "niepoprawne nagrody";
   const questsError=saveQuestsError(s.quests);
   if(questsError)return questsError;
+  if(s.huntIvOpen!==undefined&&typeof s.huntIvOpen!=="boolean")return "niepoprawne pole huntIvOpen";
   const noEnemy=s.enemy===null&&s.phase==="main";
   if(!noEnemy&&!saveEnemyOk(s.enemy))return "niepoprawny przeciwnik";
   return saveOptionsError(s);
@@ -358,6 +377,8 @@ function saveApplyRun(probe){
   attachRunRng(state,Number.isInteger(data.rng)?data.rng:saveEntropy());
   // Zapis sprzed zadań (bez state.quests) kontynuuje z zadaniami startowymi.
   if(!state.quests.started&&state.phase!=="dead")questStartRun();
+  // Oznaczenia kart wynikają z aktywnego polowania, więc po wczytaniu liczymy je ponownie (bez żadnego losowania).
+  questSyncHuntTargets();
   for(const id of ["startScreen","nameSelect","classSelect","subclassSelect","rankingSelect","gameOver","upgradeNotice","continue"])$(id).classList.add("hidden");
   $("combat").classList.add("hidden");
   $("main").classList.remove("hidden");

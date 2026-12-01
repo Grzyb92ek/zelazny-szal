@@ -772,9 +772,11 @@ button.gear-slot,button.backpack-slot {cursor:pointer;touch-action:manipulation;
   color:#ffd86a;font:800 clamp(14px,1.4vw,17px)/1.1 var(--ui-title);letter-spacing:.8px;text-shadow:0 1px 0 #000,0 0 8px #ff8a2a;animation:uiAlertPulse 1.6s ease-in-out infinite}
 .hunt-badge-icon {flex:none;width:24px;height:24px;color:#ff9d2e;filter:drop-shadow(0 0 3px #000)}
 .hunt-badge-text {min-width:0;overflow-wrap:anywhere;text-align:center}
-.enemy-card.is-hunt-target {border-style:double;border-width:5px}
+/* Niezależna pulsująca ramka celu: osobny obrys na zewnątrz, więc kolor rzadkości na ramce karty zostaje bez zmian. */
+.enemy-card.is-hunt-target {outline:3px solid #ffb43a;outline-offset:4px;animation:huntOutlinePulse 1.6s ease-in-out infinite}
+@keyframes huntOutlinePulse {0%,100% {outline-color:#ffb43a;box-shadow:0 0 6px 1px rgba(255,138,42,.45)} 50% {outline-color:#fff0a8;box-shadow:0 0 18px 5px rgba(255,170,60,.85)}}
 @media(prefers-reduced-motion:reduce) {
-  .hunt-badge,.enemy-card {animation:none;transition:none}
+  .hunt-badge,.enemy-card,.enemy-card.is-hunt-target {animation:none;transition:none}
 }
 /* Zadania: karty na tablicy i w dzienniku, aktywna próba bojowa, blokady. */
 .quest-card {display:grid;gap:4px;padding:8px 10px;margin:8px 0;text-align:left}
@@ -784,6 +786,10 @@ button.gear-slot,button.backpack-slot {cursor:pointer;touch-action:manipulation;
 .quest-hardships,.quest-reward-list,.trial-lines {margin:0;padding-left:20px}
 .quest-hardships li {color:#ff9a7a}
 .quest-goal {font-weight:600}
+.quest-hunt-list {margin:0;padding-left:20px;display:grid;gap:4px}
+.quest-hunt-list li.is-done strong {color:#9be28a;text-decoration:line-through}
+.quest-tracking {margin-top:4px;padding:6px 8px;border:1px solid #ffb43a;background:rgba(90,42,12,.35);border-radius:4px}
+.quest-tracking-chance {color:#ffd86a;font-weight:700}
 .quest-cost {color:#ffd36b}
 .quest-status {color:#9bd78a;font-weight:700}
 .quest-block,.shop-block {margin:4px 0 0;color:#ff7777;font-weight:700}

@@ -261,6 +261,19 @@ state.huntTargets=[{id:"q2",enemyId:"bull"}];
 assert(!cardHtml(1).includes("CEL POLOWANIA")&&cardHtml(2).includes("hunt-badge"));
 assert(cardHtml(1).includes("rank-uncommon")&&cardHtml(1).includes("Niepospolity")&&cardHtml(1).includes("Bestia")&&cardHtml(1).includes("+3 pancerza"));
 assert(cardHtml(0).includes("rank-common")&&!cardHtml(0).includes("Premie rzadkości"));
+// Cele polowań grupowych: listy rang, rodzajów i znaczników; zwykłe karty też są oznaczane, ramka rzadkości zostaje.
+state.huntTargets=[{id:"g1",kinds:["beast"],ranks:["common","uncommon","rare"],label:"Bestie"}];
+assert(cards.map((enemy,index)=>cardHtml(index).includes("CEL POLOWANIA")).every(Boolean),"zwykli i niepospolici przedstawiciele rodzaju są oznaczeni");
+assert(cardHtml(0).includes("rank-common")&&cardHtml(0).includes("is-hunt-target")&&cardHtml(1).includes("rank-uncommon"),"oznaczenie nie zastępuje ramki rzadkości");
+state.huntTargets=[{id:"g2",kinds:["beast"],ranks:["rare"],label:"Rzadkie bestie"}];
+assert(cards.every((enemy,index)=>!cardHtml(index).includes("CEL POLOWANIA")),"inna ranga nie jest oznaczana");
+state.huntTargets=[{id:"g3",kinds:["human","humanoid"],ranks:["common"]}];
+assert(cards.every((enemy,index)=>!cardHtml(index).includes("CEL POLOWANIA")),"inny rodzaj nie jest oznaczany");
+state.huntTargets=[{id:"g4",tags:["predator","reptile"],ranks:["common"]}];
+assert.equal(enemyHuntMatches(createEnemyVariant({id:"crocodile",round:1,rank:"common",bonuses:[]})).length,1,"znaczniki wymagają wszystkich wskazanych");
+assert.equal(enemyHuntMatches(createEnemyVariant({id:"wolf",round:1,rank:"common",bonuses:[]})).length,0,"brak jednego ze znaczników");
+state.huntTargets=[{id:"g5",enemyId:"bat",ranks:["common"]},{id:"g6",kinds:["beast"]}];
+assert.equal(enemyHuntMatches(cards[0]).length,2,"jedna karta może pasować do kilku celów");
 state.huntTargets=[];
 
 assert.equal(JSON.stringify(worldCatalog),catalogBefore,"katalog niezmieniony po całym teście");

@@ -27,6 +27,34 @@ function questRewardLines(def, inst) {
   });
 }
 
+// Cele polowania: opis z rodzajami, rangami i wymaganymi premiami (wylosowanymi przed przyjęciem), a dla aktywnego polowania postęp i tropienie.
+function questHuntTracking(inst) {
+  const info = questHuntInfo(inst);
+  const box = questEl("div", undefined, "quest-tracking");
+  questPut(box, questEl("div", "Tropienie: szansa następnej kwalifikującej się próby to " + info.chance + "% (nieudane próby: " + info.counter + ").", "quest-tracking-chance"));
+  questPut(box, questEl("div", info.trackable ? "Tropienie działa teraz w kategoriach: " + info.categories.map(category => questCategoryNames[category]).join(", ") + "." :
+    "Żaden niewykonany cel nie jest teraz tropiony. Pojawi się wyłącznie naturalnie.", "small"));
+  questPut(box, questEl("div", "To nie jest naturalna szansa wystąpienia przeciwnika. To osobny rzut: przy sukcesie jedna karta w kolejnej puli zostaje podmieniona na cel, a każda nieudana próba zwiększa szansę. Zwykli przeciwnicy nie są wymuszani.", "small quest-note"));
+  return box;
+}
+
+function questHuntBlock(def, inst) {
+  const box = questEl("div", undefined, "quest-hunt");
+  const list = questEl("ul", undefined, "quest-hunt-list");
+  for (const objective of questHuntObjectivesOf(def, inst)) {
+    const wins = inst?.progress.objectives?.[objective.id]?.wins ?? 0;
+    const item = questEl("li", undefined, inst && wins >= objective.count ? "is-done" : "");
+    questPut(item, questEl("strong", (objective.label || objective.id) + (inst && inst.state !== "available" ? " — " + Math.min(wins, objective.count) + "/" + objective.count : "")),
+      questEl("div", huntObjectiveText(objective, questLookup, enemyBonusText), "small"));
+    const note = huntNothingTrackedText(objective);
+    if (note) questPut(item, questEl("div", note, "small quest-note"));
+    list.appendChild(item);
+  }
+  questPut(box, questEl("div", "Cele polowania:", "quest-label"), list);
+  if (inst?.state === "active") questPut(box, questHuntTracking(inst));
+  return box;
+}
+
 function questCard(def, inst, status) {
   const card = questEl("div", undefined, "item quest-card quest-card--" + def.kind);
   card.setAttribute("data-quest", def.id);
@@ -34,6 +62,7 @@ function questCard(def, inst, status) {
     questEl("span", questAvailabilities[def.availability] + " · " + questKinds[def.kind].label, "quest-kind small")));
   if (def.description) questPut(card, questEl("div", def.description, "quest-description"));
   questPut(card, questEl("div", questGoalText(def, questLookup), "quest-goal"));
+  if (def.kind === "hunt") questPut(card, questHuntBlock(def, inst));
   const hardships = questHardships(def);
   if (hardships.length) {
     questPut(card, questEl("div", "Utrudnienia:", "quest-label"), questPut(questEl("ul", undefined, "quest-hardships"), ...hardships.map(text => questEl("li", text))));
@@ -145,17 +174,19 @@ function questLogEntry(inst) {
       questPut(card, button);
       if (reason) questPut(card, questEl("p", reason, "quest-block"));
     }
-    if (def.abandonable && !questCombatKind(def.kind)) {
-      const button = questEl("button", "Porzuć zadanie", "btn quest-abandon");
-      button.title = "Porzucenie nie daje nagrody i nie przywraca wykorzystanej puli.";
+    if (def.abandonable && !questNoAbandon(def.kind)) {
+      const hunt = def.kind === "hunt";
+      const button = questEl("button", hunt ? "Porzuć polowanie" : "Porzuć zadanie", "btn quest-abandon");
+      button.title = hunt ? "Porzucenie zdejmuje oznaczenia i wpływ tropienia, ale nie usuwa już wygenerowanych przeciwników." : "Porzucenie nie daje nagrody i nie przywraca wykorzystanej puli.";
       button.onclick = () => {
-        if (confirm("Porzucić zadanie „" + def.name + "”? Nie dostaniesz nagrody, a wykorzystana pula nie wróci.")) {
+        if (confirm(hunt ? "Porzucić polowanie „" + def.name + "”? Postęp przepadnie, a oznaczenia i tropienie znikną. Już wygenerowani przeciwnicy zostaną." :
+            "Porzucić zadanie „" + def.name + "”? Nie dostaniesz nagrody, a wykorzystana pula nie wróci.")) {
           abandonQuest(inst);
           renderQuests();
         }
       };
       questPut(card, button);
-    } else if (questCombatKind(def.kind)) questPut(card, questEl("p", "Próby bojowej nie można porzucić.", "small quest-note"));
+    } else if (questNoAbandon(def.kind)) questPut(card, questEl("p", "Próby bojowej nie można porzucić.", "small quest-note"));
   }
   if (inst.state === "completed") {
     const reason = questClaimBlock(inst);
@@ -170,6 +201,12 @@ function questLogEntry(inst) {
 }
 
 function trialBannerLines() {
+  const hunt = questHuntActive();
+  if (hunt) {
+    const info = questHuntInfo(hunt);
+    return {title:"Aktywne polowanie: " + questDef(hunt.defId).name, lines:[...info.objectives.map(objective => (objective.label || objective.id) + ": " + Math.min(objective.wins, objective.count) + "/" + objective.count),
+      "Szansa następnej próby tropienia: " + info.chance + "% (osobny rzut, nie szansa naturalna)"], icon:"🎯"};
+  }
   const inst = questTrial();
   if (!inst) return null;
   const def = questDef(inst.defId), progress = questProgress(inst);
@@ -183,7 +220,7 @@ function renderTrialBanners() {
     box.replaceChildren();
     box.hidden = !banner;
     if (!banner) continue;
-    questPut(box, questEl("strong", "⚔ " + banner.title), questPut(questEl("ul", undefined, "trial-lines"), ...banner.lines.map(text => questEl("li", text))));
+    questPut(box, questEl("strong", (banner.icon ?? "⚔") + " " + banner.title), questPut(questEl("ul", undefined, "trial-lines"), ...banner.lines.map(text => questEl("li", text))));
   }
 }
 

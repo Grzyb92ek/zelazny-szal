@@ -2,8 +2,11 @@ const {structuredClone} = globalThis;
 const {enemyRankIds} = require("../../js/enemy-rules.js");
 const complete = new Set(["death","roundLimit"]);
 const tables = ["items","combos","enemies","rounds","abilities","paths","acquisition","rareItems","plans","rareEffectPairs","quests",
-  "skillRanks","openings","pointSources","effectActivations","enemyRanks","enemyKinds","enemyBonuses","pathOffers"];
-const questTotalKeys = ["pools","exp","gold","spentGold","generalPoints","subclassPoints","potions","spentPotions","items","levels","accepted","completed","claimed","abandoned"];
+  "skillRanks","openings","pointSources","effectActivations","enemyRanks","enemyKinds","enemyBonuses","pathOffers","variants","huntTargets"];
+// Polowania: próby tropienia, spotkania naturalne i wymuszone, wybory i pominięcia celu, postęp wg rangi, czas blokowania slotu i dodatkowe starcia IV.
+const huntTotalKeys = ["huntRolls","huntRollSuccess","huntForced","huntForcedIV","huntNatural","huntTaken","huntSkipped","huntWins","huntWinsCommon","huntWinsUncommon","huntWinsRare",
+  "huntFights","huntDeaths","blockRounds","contractBlockRounds","blockedOpen","ivEncounters"];
+const questTotalKeys = ["pools","exp","gold","spentGold","generalPoints","subclassPoints","potions","spentPotions","items","levels","accepted","completed","claimed","abandoned",...huntTotalKeys];
 const economyKeys = ["earned","spent","unused","battleGold","salesGold","questGold","purchaseGold","rerollGold",
   "stolenGold","startGold","interestGold","stealAttempts","stealSuccesses","stealEmpty","stolenBattles","buy","sell","equip","unequip","promote","merge","reroll","use","accept","claim","deliver","abandon","skill"];
 const goldKeys=new Set(["earned","spent","unused","battleGold","salesGold","questGold","purchaseGold","rerollGold","stolenGold","startGold","interestGold"]);
@@ -38,6 +41,8 @@ function campaignSummary() {
 
 function campaignTelemetry(total,index,seed,{detail=true,trace=false}={}) {
   const equipped=new Map(), acquisition=new Map(), combos=new Map(), route=[], diagnoses=new Map(), log=trace?[]:null;
+  // Zadania zajmujące slot (kontrakt losowy albo zadanie bojowe): od przyjęcia do ukończenia, porzucenia lub końca rozgrywki.
+  const held=new Map();
   const outcome = {bestRound:0,omitted:0};
   let current,rareCount=0,firstRare,plan,startGold=0,opening;
   const noteItem = (item,key,n=1) => {if(item) count(entry(total.items,itemKey(item),{id:item.id,name:item.name,rarity:item.rarity}),key,n)};
@@ -144,9 +149,28 @@ function campaignTelemetry(total,index,seed,{detail=true,trace=false}={}) {
       row.kind??=data.kind;row.availability??=data.availability;
       const key={offered:"offered",accepted:"accepted",completed:"completed",claimed:"claimed",abandoned:"abandoned",expired:"expired",delivered:"delivered"}[data.type];
       if(key)count(row,key);
-      if(data.type==="accepted"){count(totals,"accepted");count(row,"acceptRound",data.round);count(row,"acceptLevel",data.level)}
-      if(data.type==="completed"){count(totals,"completed");count(row,"completeRound",data.round)}
-      if(data.type==="abandoned")count(totals,"abandoned");
+      const release=()=>{
+        const hold=held.get(data.id);
+        if(!hold)return;
+        held.delete(data.id);
+        count(row,"blockRounds",data.round-hold.round);count(totals,"blockRounds",data.round-hold.round);
+        if(hold.random)count(totals,"contractBlockRounds",data.round-hold.round);
+      };
+      if(data.type==="accepted"){
+        count(totals,"accepted");count(row,"acceptRound",data.round);count(row,"acceptLevel",data.level);
+        // Slot zajmują tylko kontrakty losowe i zadania bojowe (próby, polowania); zadania startowe i poziomowe działają równolegle.
+        if(data.availability==="random"||data.kind==="hunt"||data.kind==="trial")held.set(data.id,{round:data.round,defId:data.defId,random:data.availability==="random"});
+      }
+      if(data.type==="completed"){count(totals,"completed");count(row,"completeRound",data.round);release()}
+      if(data.type==="abandoned"){count(totals,"abandoned");release()}
+      if(data.type==="huntRoll"){count(totals,"huntRolls");count(row,"huntRolls");if(data.success){count(totals,"huntRollSuccess");count(row,"huntRollSuccess")}}
+      if(data.type==="huntMatch"){count(totals,"huntNatural");count(row,"huntNatural")}
+      if(data.type==="huntForced"){count(totals,"huntForced");count(row,"huntForced");if(data.category===4)count(totals,"huntForcedIV")}
+      if(data.type==="huntChoice"){const field=data.taken?"huntTaken":"huntSkipped";count(totals,field);count(row,field)}
+      if(data.type==="huntProgress"){
+        const field="huntWins"+data.rank.charAt(0).toUpperCase()+data.rank.slice(1);
+        for(const target of [totals,row]){count(target,"huntWins");count(target,field)}
+      }
       if(data.type==="delivered"){
         if(data.gold<0){count(row,"spentGold",cents(-data.gold));count(totals,"spentGold",cents(-data.gold))}
         if(data.potions){count(row,"spentPotions",data.potions);count(totals,"spentPotions",data.potions)}
@@ -161,7 +185,7 @@ function campaignTelemetry(total,index,seed,{detail=true,trace=false}={}) {
         }
       }
     }else if(type==="encounter"){
-      current={effects:new Map(),activePlayer:new Set(),activatedRows:new Set(),rarePairs:[],enemy:data.enemy,trial:data.trial??null};
+      current={effects:new Map(),activePlayer:new Set(),activatedRows:new Set(),rarePairs:[],enemy:data.enemy,trial:data.trial??null,hunt:data.hunt??null,huntTarget:Boolean(data.huntTarget)};
       if(data.enemy.skillName)battleEffect("ability:"+data.enemy.skill,data.enemy.skillName,"ability",false);
       const items=data.gear.map(item=>({id:itemKey(item),name:itemLabel(item)}));
       const effects=[...new Map(data.effects.map(effect=>[effect.id,effect])).values()];
@@ -254,6 +278,22 @@ function campaignTelemetry(total,index,seed,{detail=true,trace=false}={}) {
       points("enemy",data.enemy.id,data.points);
       points("level",null,data.levelPoints);
       total.battles++;
+      const lost=["loss","doubleDeath"].includes(data.outcome);
+      // Warianty przeciwników (ID i ranga), w tym rzadki Minotaur: spotkania i porażki niezależnie od polowań.
+      const variantRow=entry(total.variants,data.enemy.id+":"+(data.enemy.rank??"common"),{id:data.enemy.id,name:data.enemy.name,rank:data.enemy.rank??"common",
+        rankName:data.enemy.rankName,categoryLabel:String(data.enemy.category)});
+      count(variantRow,"encounters");count(variantRow,lost?"losses":data.outcome==="win"?"wins":"interrupted");
+      if(data.enemy.category===4)count(total.questTotals,"ivEncounters");
+      // Ryzyko polowań: walki podczas aktywnego polowania i porażki w nich, a osobno walki z oznaczonym celem.
+      if(current?.hunt){
+        const huntRow=entry(total.quests,current.hunt,{id:current.hunt,name:current.hunt});
+        count(huntRow,"huntFights");count(total.questTotals,"huntFights");
+        if(lost){count(huntRow,"huntDeaths");count(total.questTotals,"huntDeaths")}
+      }
+      if(current?.huntTarget){
+        const targetRow=entry(total.huntTargets,data.enemy.id+":"+(data.enemy.rank??"common"),{id:data.enemy.id,name:data.enemy.name,rank:data.enemy.rank??"common",rankName:data.enemy.rankName});
+        count(targetRow,"encounters");count(targetRow,lost?"losses":data.outcome==="win"?"wins":"interrupted");
+      }
       // Ryzyko prób: walki rozegrane pod utrudnieniami i porażki w tych walkach.
       if(current?.trial){
         const trialRow=entry(total.quests,current.trial,{id:current.trial,name:current.trial});
@@ -312,6 +352,14 @@ function campaignTelemetry(total,index,seed,{detail=true,trace=false}={}) {
     count(total.outcomes,run.outcome);
     concludePlan(run.outcome,plan?.blocker);
     // Zadania, które na końcu rozgrywki były w toku lub nadal czekały na przyjęcie, liczą się jako niewykonane lub pominięte.
+    // Zadania nadal trzymające slot na końcu rozgrywki blokowały go do ostatniej rundy.
+    for(const hold of held.values()){
+      const target=entry(total.quests,hold.defId,{id:hold.defId,name:hold.defId});
+      count(target,"blockRounds",run.round-hold.round);count(target,"blockedOpen");
+      count(total.questTotals,"blockRounds",run.round-hold.round);count(total.questTotals,"blockedOpen");
+      if(hold.random)count(total.questTotals,"contractBlockRounds",run.round-hold.round);
+    }
+    held.clear();
     for(const [defId,row] of Object.entries(run.quests?.defs??{})){
       const target=entry(total.quests,defId,{id:defId,name:defId});
       count(target,"unfinished",row.active);count(target,"ignored",row.available);
@@ -413,9 +461,23 @@ function questRows(total) {
     offered:row.offered??0,accepted:row.accepted??0,completed:row.completed??0,claimed:row.claimed??0,abandoned:row.abandoned??0,expired:row.expired??0,
     unfinished:row.unfinished??0,ignored:row.ignored??0,exp:row.exp??0,gold:(row.gold??0)/100,spentGold:(row.spentGold??0)/100,generalPoints:row.generalPoints??0,
     subclassPoints:row.subclassPoints??0,potions:row.potions??0,spentPotions:row.spentPotions??0,items:row.items??0,levels:row.levels??0,
+    huntRolls:row.huntRolls??0,huntRollSuccess:row.huntRollSuccess??0,huntForced:row.huntForced??0,huntNatural:row.huntNatural??0,huntTaken:row.huntTaken??0,
+    huntSkipped:row.huntSkipped??0,huntWins:row.huntWins??0,huntFights:row.huntFights??0,huntDeaths:row.huntDeaths??0,huntDeathRate:questRate(row.huntDeaths??0,row.huntFights??0),
+    blockRounds:row.blockRounds??0,meanBlockRounds:questRate(row.blockRounds??0,row.accepted??0),blockedOpen:row.blockedOpen??0,
     acceptRate:questRate(row.accepted??0,row.offered??0),completeRate:questRate(row.completed??0,row.accepted??0),
     meanAcceptRound:questRate(row.acceptRound??0,row.accepted??0),meanCompleteRound:questRate(row.completeRound??0,row.completed??0)}))
     .sort((a,b)=>kindOrder.indexOf(a.kind)-kindOrder.indexOf(b.kind)||a.id.localeCompare(b.id));
+}
+// Wiersze wariantów i oznaczonych celów: spotkania, wygrane i porażki z wartością ryzyka (odsetek porażek).
+const variantRows=map=>[...map.values()].map(row=>({...row,encounters:row.encounters??0,wins:row.wins??0,losses:row.losses??0,
+  lossRate:questRate(row.losses??0,(row.wins??0)+(row.losses??0))})).sort((a,b)=>b.encounters-a.encounters||a.id.localeCompare(b.id)||a.rank.localeCompare(b.rank));
+function huntSummary(total) {
+  const t=total.questTotals, runs=total.completed, per=value=>runs?value/runs:null;
+  return {rolls:t.huntRolls,successes:t.huntRollSuccess,forced:t.huntForced,forcedIV:t.huntForcedIV,natural:t.huntNatural,taken:t.huntTaken,skipped:t.huntSkipped,
+    wins:t.huntWins,winsByRank:{common:t.huntWinsCommon,uncommon:t.huntWinsUncommon,rare:t.huntWinsRare},fights:t.huntFights,deaths:t.huntDeaths,
+    deathRate:questRate(t.huntDeaths,t.huntFights),blockRounds:t.blockRounds,contractBlockRounds:t.contractBlockRounds,blockedOpen:t.blockedOpen,ivEncounters:t.ivEncounters,
+    perRun:{rolls:per(t.huntRolls),forced:per(t.huntForced),natural:per(t.huntNatural),taken:per(t.huntTaken),skipped:per(t.huntSkipped),wins:per(t.huntWins),
+      blockRounds:per(t.blockRounds),contractBlockRounds:per(t.contractBlockRounds),ivEncounters:per(t.ivEncounters)}};
 }
 function questTotalsResult(total) {
   const t=total.questTotals, runs=total.completed, per=value=>runs?value/runs:null;
@@ -456,7 +518,7 @@ function campaignResult(total,count,minGroup=5) {
     playerEffects:Object.fromEntries(sorted(Object.entries(total.playerEffects))),
     economy:Object.fromEntries(Object.entries(total.economy).map(([key,value])=>[key,goldKeys.has(key)?value/100:value])),
     goldLedger:goldLedger(total),
-    questTotals:questTotalsResult(total),quests:questRows(total),
+    questTotals:questTotalsResult(total),hunts:huntSummary(total),variants:variantRows(total.variants),huntTargets:variantRows(total.huntTargets),quests:questRows(total),
     items,rarity,acquisition:sorted(total.acquisition).map(([,row])=>withEffectiveness(row)),
     enemies:sorted(total.enemies).map(([id,row])=>({id,...row,lossRate:(row.losses??0)/Math.max(1,(row.losses??0)+(row.wins??0))})),
     enemyRanks:[...total.enemyRanks].sort(([a],[b])=>enemyRankIds.indexOf(a)-enemyRankIds.indexOf(b)).map(([id,row])=>enemyClass(row)),

@@ -2,7 +2,9 @@
 const assert = require("node:assert/strict");
 const {snapshot,createEngine} = require("./engine.cjs");
 const {normalize,player} = require("./strategy.cjs");
-const {questDecision,rewardValue,hardshipCost} = require("./quest-strategy.cjs");
+const {questDecision,rewardValue,hardshipCost,huntPathValue,huntCost} = require("./quest-strategy.cjs");
+const fs = require("node:fs");
+const path = require("node:path");
 const {campaignConfig} = require("./campaign-config.cjs");
 const {campaignSummary,campaignTelemetry,campaignResult} = require("./campaign-stats.cjs");
 const {exportReport} = require("./report.cjs");
@@ -114,4 +116,83 @@ assert.ok(pools > 500 && accepted > 500 && claims > 300,"rozgrywki dotykają ca�
   assert.match(exportReport(report,"csv"),/Zadania/);
 }
 
-console.log("PASS: zadania w Simulation Studio — decyzje strategii, limity w 480 rozgrywkach, telemetria, determinizm i raport.");
+// ---------- Polowania: decyzje strategii, wspólne reguły z grą, niezmienniki, telemetria i raport ----------
+{
+  const rewards = (extra = {}) => ({exp:0,gold:0,generalPoints:0,subclassPoints:0,potions:0,items:[],choices:[],...extra});
+  const objective = (extra = {}) => ({id:"o",count:3,wins:0,ranks:["common","uncommon","rare"],trackRanks:["uncommon","rare"],enemyId:null,kinds:["beast"],frozen:false,bonuses:[],
+    bases:[{id:"bear",category:3,minLevel:1},{id:"wolf",category:1,minLevel:1}],...extra});
+  const hunt = (objectives,extra = {}) => ({type:"accept",id:"h",kind:"hunt",availability:"random",cost:{gold:0,potions:0},battles:0,modifiers:[],rules:[],
+    rewards:rewards({exp:100}),age:0,hunt:{objectives,counter:0,chance:35},...extra});
+  const state = {level:6,hp:100,max:100,gold:60,potions:0,potionPrice:8,regen:6,armor:3};
+  const random = () => .9, value = () => 0;
+  const strategy = normalize("balanced");
+  const easy = hunt([objective()], {rewards:rewards({generalPoints:1})});
+  assert.equal(questDecision(state,[easy],strategy,random,value),easy,"opłacalne polowanie na bestie jest przyjmowane");
+  const minotaur = hunt([objective({count:1,ranks:["rare"],trackRanks:["rare"],kinds:[],enemyId:"minotaur",frozen:true,bonuses:["armor","speed"],bases:[{id:"minotaur",category:4,minLevel:5}]})],{rewards:rewards({exp:75})});
+  assert.ok(huntCost(minotaur,state,strategy) > huntCost(easy,state,strategy) / 3,"koszt rośnie z kategorią i zamrożonymi premiami");
+  assert.equal(questDecision(state,[minotaur],normalize("defensive"),random,value),null,"mała nagroda za rzadkiego Minotaura jest pomijana przez ostrożną strategię");
+  assert.equal(questDecision({...state,hp:40},[easy],strategy,random,value),null,"niskie HP blokuje wejście w polowanie");
+  const stalled = {type:"abandon",id:"h",kind:"hunt",availability:"random",cost:{gold:0,potions:0},age:30,hunt:{objectives:[objective({wins:0})]},rewards:rewards()};
+  assert.equal(questDecision(state,[stalled],strategy,random,value),stalled,"polowanie bez postępu po długim czasie jest porzucane");
+  const progressing = {...stalled,hunt:{objectives:[objective({wins:2})]}};
+  assert.equal(questDecision(state,[progressing],strategy,random,value),null,"polowanie z postępem nie jest porzucane");
+  // Wybór ścieżki: oznaczona karta wygrywa, chyba że ryzyko przekracza próg bezpieczeństwa.
+  const view = (cards,extra = {}) => ({round:5,hp:100,max:100,level:6,stats:{dmg:20,armor:5,speed:1},hunt:{id:"h",left:3,rewards:rewards({generalPoints:1}),counter:0},options:cards,...extra});
+  const card = (extra = {}) => ({id:"x",rank:"common",category:3,hp:40,damage:6,armor:0,speed:1,gold:6,exp:50,hunt:false,...extra});
+  const decide = player(strategy);
+  assert.ok(huntPathValue(view([card()])) > 0 && huntPathValue({...view([card()]),hunt:null}) === 0);
+  assert.equal(decide.chooseEnemy(view([card(),card({id:"y",hunt:true})]),random),1,"strategia wybiera oznaczony cel");
+  assert.equal(decide.chooseEnemy(view([card({id:"y",hunt:true,damage:400,hp:800}),card()]),random),1,"zbyt ryzykowny cel jest pomijany");
+  assert.equal(player(normalize("balanced",{huntFocus:0})).chooseEnemy(view([card(),card({hunt:true})]),random),0,"bez nastawienia na polowania cele są ignorowane");
+  assert.throws(() => normalize("balanced",{huntSafety:9}),/huntSafety/);
+}
+
+{
+  // Algorytm tropienia jest wyłącznie we wspólnych regułach gry: Simulation Studio ma tylko telemetrię i strategie.
+  const dir = __dirname;
+  for (const name of fs.readdirSync(dir).filter(name => /\.(cjs|js)$/.test(name) && !name.startsWith("test"))) {
+    const text = fs.readFileSync(path.join(dir,name),"utf8");
+    assert.ok(!/huntTrackChance\(|questHuntRoll\(|huntPickRank\(/.test(text),name + " nie może dublować algorytmu tropienia");
+  }
+  const game = fs.readFileSync(path.join(dir,"../../js/quests.js"),"utf8");
+  assert.ok(/function questHuntRoll\(/.test(game) && /function questHuntTrack\(/.test(game),"algorytm jest w js/quests.js");
+}
+
+{
+  const total = campaignSummary();
+  let runs = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    for (const preset of ["balanced","defensive","offensive","berserker"]) {
+      const meter = campaignTelemetry(total,seed,seed,{detail:true});
+      const result = engine.runCampaign(build,seed,player(normalize(preset)),{observe:meter.observe,trace:(type,state) => {
+        assert.ok(state.quests.active.combat <= 1,"najwyżej jedno zadanie bojowe: próba albo polowanie");
+        assert.ok(state.quests.active.contracts <= 1);
+      }});
+      meter.finish(result);
+      runs++;
+      assert.ok(["death","roundLimit"].includes(result.outcome),preset + "/" + seed + ": " + result.outcome + " " + result.message);
+    }
+  }
+  const results = campaignResult(total,runs);
+  const hunts = results.hunts;
+  assert.ok(hunts.rolls > 50 && hunts.forced > 0 && hunts.wins > 20 && hunts.taken > 0,"polowania pojawiają się w rozgrywkach: " + JSON.stringify(hunts));
+  assert.ok(hunts.successes <= hunts.rolls && hunts.forced <= hunts.successes,"wymuszone cele wynikają z udanych rzutów (jeden rzut = najwyżej jedna podmiana)");
+  assert.equal(hunts.winsByRank.common + hunts.winsByRank.uncommon + hunts.winsByRank.rare,hunts.wins,"postęp według rzadkości sumuje się do postępu");
+  assert.ok(hunts.forcedIV <= hunts.forced && hunts.ivEncounters >= 0);
+  // Brak farmienia IV: starć z przeciwnikami IV nigdy nie ma więcej niż starć z przeciwnikami III.
+  const cat = label => results.variants.filter(row => row.categoryLabel === label).reduce((sum,row) => sum + row.encounters,0);
+  assert.ok(hunts.ivEncounters <= cat("3"),"starcia IV (" + hunts.ivEncounters + ") nie przekraczają starć III (" + cat("3") + ")");
+  const huntRows = results.quests.filter(row => row.kind === "hunt");
+  assert.ok(huntRows.length === 10 && huntRows.every(row => row.accepted >= row.completed && row.completed >= row.claimed));
+  assert.ok(huntRows.some(row => row.blockRounds > 0) && results.variants.some(row => row.rank !== "common"));
+  const markdown = exportReport({kind:"campaign",status:"completed",meta:{...input.meta,date:new Date().toISOString(),hardware:{},config:{...config,seed:1,count:runs},build:{className:"Barbarzyńca",subclassName:"Berserk"}},
+    groups:[{id:"b",preset:"balanced",params:normalize("balanced"),results,performance:{}}],results,
+    performance:{seconds:1,processed:runs,completed:runs,battles:1,bestRound:1,peakRssBytes:1,runsPerSecond:60}},"md");
+  assert.match(markdown,/### Polowania i tropienie/);
+  assert.match(markdown,/Rzuty tropienia/);
+  assert.match(markdown,/osobny rzut z zapisanego strumienia zadań/);
+  // Determinizm: ten sam seed daje ten sam przebieg polowań.
+  assert.deepEqual(engine.runCampaign(build,3,player(normalize("balanced")),{}),engine.runCampaign(build,3,player(normalize("balanced")),{}));
+}
+
+console.log("PASS: zadania w Simulation Studio — decyzje strategii, limity w 480 rozgrywkach, polowania i tropienie, telemetria, determinizm i raport.");

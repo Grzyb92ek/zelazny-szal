@@ -392,7 +392,7 @@ function* battleSteps(r,active,runtime={}){
   // Po rozliczeniu doświadczenia: rotacja kategorii i jedno losowanie dodatkowego starcia po kategorii 3.
   if(!state.dead)advanceEnemyRotation(enemy);
   // Zadania liczą zwycięstwo dopiero po pełnym rozliczeniu walki (nagrody, regeneracja, EXP, awanse).
-  if(!state.dead)questAfterVictory(trialAtStart,view.log??null);
+  if(!state.dead)questAfterVictory(trialAtStart,view.log??null,enemy);
   state.phase=state.dead?"dead":"result";
   runtime.observe?.("finish",{outcome,turns:turn,hp:state.hp,enemyHp:state.enemyHp,...r});
   return {outcome,turns:turn,leveledUp};
@@ -413,6 +413,7 @@ async function fight({random,observe,resumeSeed}={}){
   let saved=false;
   // Zatwierdzenie walki usuwa pozostałe opcje ścieżek; zapis sprzed starcia zawiera już tylko wybranego przeciwnika.
   const unchosen=state.enemyOptions;
+  questHuntNoteChoice(unchosen,state.enemy);
   state.enemyOptions=[];
   if(!random&&typeof beginBattleSave==="function"){
     const seed=beginBattleSave(resumeSeed);

@@ -224,18 +224,26 @@ const campaign = (() => {
   }
 
   // Opis opcji ścieżki dla strategii: te same wartości walki, które widzi gracz na kartach (battleStat przeciwnika).
+  // Aktywne polowanie dla strategii: ile zwycięstw zostało i jaka jest nagroda (wspólne reguły gry, bez własnego algorytmu tropienia).
+  function huntView() {
+    const inst=questHuntActive();
+    if(!inst)return null;
+    const left=inst.hunt.objectives.reduce((sum,objective)=>sum+Math.max(0,objective.count-(inst.progress.objectives?.[objective.id]?.wins??0)),0);
+    return {id:inst.defId,left,rewards:questRewardSummary(questDef(inst.defId).rewards),counter:inst.hunt.counter??0};
+  }
   function enemyChoiceView() {
-    return {round:state.round,hp:state.hp,max:state.max,level:state.level,
+    return {round:state.round,hp:state.hp,max:state.max,level:state.level,hunt:huntView(),
       stats:Object.fromEntries(Object.keys(characterStatLabels).map(key=>[key,battleStat("player",key)])),
       options:state.enemyOptions.map((enemy,index)=>({index,id:enemy.id,name:enemy.name,category:enemy.category,rank:enemy.rank??"common",
         kind:enemy.kind??null,tags:[...(enemy.tags??[])],bonuses:(enemy.bonuses??[]).map(row=>row.stat),rewardMultiplier:enemy.rewardMultiplier??1,
+        hunt:enemyHuntMatches(enemy).length>0,
         skill:enemy.skill,hp:enemy.hp,gold:enemy.gold,exp:enemyExpReward(enemy),
         ...withPreviewEnemy(enemy,()=>({damage:battleStat("enemy","dmg"),armor:battleStat("enemy","armor"),speed:Math.max(.25,battleStat("enemy","speed")),
           crit:battleStat("enemy","crit"),dodgeChance:battleStat("enemy","dodgeChance"),blockChance:battleStat("enemy","blockChance"),
           armorPenetration:battleStat("enemy","armorPenetration"),damageReflect:battleStat("enemy","damageReflect"),
           healOnHit:battleStat("enemy","healOnHit"),damageReduction:battleStat("enemy","damageReduction")}))}))};
   }
-  const pathBrief=enemy=>({id:enemy.id,name:enemy.name,category:enemy.category,rank:enemy.rank??"common",rankName:enemyRankOf(enemySettings(),enemy.rank??"common").name,kind:enemy.kind??null,
+  const pathBrief=enemy=>({id:enemy.id,name:enemy.name,category:enemy.category,rank:enemy.rank??"common",hunt:enemyHuntMatches(enemy).length>0,rankName:enemyRankOf(enemySettings(),enemy.rank??"common").name,kind:enemy.kind??null,
     gold:enemy.gold,exp:enemyExpReward(enemy)});
 
   function checkStats() {
@@ -321,10 +329,11 @@ const campaign = (() => {
           const prepared=state.preparedEffects.flatMap(({id})=>configuredSourceEffects("item",id,"cons").filter(row=>row.trigger!=="onUse")
             .map(effect=>({id:effect.id,name:effect.name,source:"item:"+id})));
           const effects=[...equipment,...prepared];
-          emit("encounter",{round:state.round,enemy,gear:equipState(),skills,subclassId:subclass?.id??null,subclassName:subclass?.name,effects,trial:questTrial()?.defId??null});
+          emit("encounter",{round:state.round,enemy,gear:equipState(),skills,subclassId:subclass?.id??null,subclassName:subclass?.name,effects,trial:questTrial()?.defId??null,hunt:questHuntActive()?.defId??null,huntTarget:enemyHuntMatches(state.enemy).length>0});
         }
         cash=state.gold;
-        // Zatwierdzenie walki usuwa pozostałe opcje (przeglądarkowy tryb robi to w fight()).
+        // Zatwierdzenie walki usuwa pozostałe opcje (przeglądarkowy tryb robi to w fight()). Wybór lub pominięcie celu polowania trafia do telemetrii.
+        questHuntNoteChoice(state.enemyOptions,state.enemy);
         state.enemyOptions=[];
         let encounterAttacks=0, settledReport;
         const observe=(type,data)=>{

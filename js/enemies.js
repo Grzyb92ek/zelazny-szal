@@ -95,14 +95,19 @@ function withPreviewEnemy(enemy, read) {
   try {return read()} finally {state.enemy = prior}
 }
 
-// Cele polowania ustawia przyszła mechanika questów: {id, enemyId?, rank?, kind?, tag?, bonuses?}.
-// Karta jest oznaczana tylko wtedy, gdy pasuje do co najmniej jednego aktywnego celu (może ich być więcej).
+// Cele polowania ustawia mechanika questów (questSyncHuntTargets): {id, enemyId?, rank?|ranks?, kind?|kinds?, tag?|tags?, bonuses?, label?}.
+// Karta jest oznaczana, gdy pasuje do co najmniej jednego niewykonanego celu aktywnego polowania, także zwykły przeciwnik, jeśli cel zalicza zwykłe rangi.
 function enemyHuntMatches(enemy, targets = state.huntTargets ?? []) {
+  const rank = enemy.rank ?? "common";
   return targets.filter(target =>
     (target.enemyId === undefined || target.enemyId === enemy.id) &&
-    (target.rank === undefined || target.rank === enemy.rank) &&
+    (!target.categories?.length || target.categories.includes(enemy.category)) &&
+    (target.rank === undefined || target.rank === rank) &&
+    (!target.ranks?.length || target.ranks.includes(rank)) &&
     (target.kind === undefined || target.kind === enemy.kind) &&
+    (!target.kinds?.length || target.kinds.includes(enemy.kind)) &&
     (target.tag === undefined || (enemy.tags ?? []).includes(target.tag)) &&
+    (!target.tags?.length || target.tags.every(tag => (enemy.tags ?? []).includes(tag))) &&
     (target.bonuses ?? []).every(stat => (enemy.bonuses ?? []).some(row => row.stat === stat)));
 }
 // Przewidywane podstawowe nagrody (przed premiami gracza): to samo rozliczenie, które stosuje walka.
@@ -113,15 +118,26 @@ function enemyRewardPreview(enemy) {
 // Licznik rund (state.round) steruje skalowaniem. Kolejność kategorii trzyma state.enemyCategory.
 // Standardowy cykl to 1 → 2 → 3 → 1; po wygranej z kategorią 3 gra może dodać przeciwnika kategorii 4.
 // Pula ścieżek (do settings.pathCount opcji) powstaje raz: zmiana zaznaczenia, Miasto i odświeżenie jej nie losują ponownie.
+// Polowanie (js/quests.js) wpływa wyłącznie na tę generację: najpierw standardowa pula, potem sprawdzenie kart i ewentualny jeden rzut tropienia
+// z osobnego strumienia zadań. Pula IV: najpierw rozlicza się naturalne pojawienie się, a rzut tropienia dochodzi najwyżej raz na okazję.
 function enemySetup() {
-  const featured = state.bonusEnemyId && enemies[3].find(enemy => enemy.id === state.bonusEnemyId);
+  const ivOpen = state.huntIvOpen === true;
+  state.huntIvOpen = false;
+  let featured = state.bonusEnemyId && enemies[3].find(enemy => enemy.id === state.bonusEnemyId);
+  const natural = Boolean(featured);
+  state.bonusEnemyId = null;
+  // Po zwycięstwie nad III pula IV nie powstała naturalnie: polowanie może ją wymusić tylko dla celów dostępnych wyłącznie w IV.
+  const forced = !natural && ivOpen ? questHuntRollFeatured() : null;
+  if (forced) featured = forced.base;
   const category = featured ? 3 : state.enemyCategory ?? 1;
   const pool = enemies[category - 1].filter(enemy => enemyMinPlayerLevel(enemy) <= state.level);
-  state.bonusEnemyId = null;
   if (featured) state.enemyCategory = 4;
   const settings = enemySettings();
   state.enemyOptions = generateEnemyOptions({pool, featured, count: settings.pathCount, random: gameRandom, settings,
     limits: enemyBonusLimits(), scale: base => scaleEnemy(base, state.round)});
+  if (forced) questHuntInstall(questHuntActive(), state.enemyOptions, forced);
+  else questHuntTrack(state.enemyOptions);
+  questSyncHuntTargets();
   // Utrudnienia aktywnej próby działają na wygenerowanych wariantach, bez ponownego losowania puli.
   questAdjustEnemies();
   selectEnemyOption(0);
@@ -137,6 +153,8 @@ function advanceEnemyRotation(enemy) {
   }
   state.enemyCategory = enemy.category % 3 + 1;
   if (enemy.category !== 3) return;
+  // Okazja na pulę IV po III: naturalny rzut poniżej, a gdy się nie uda, polowanie może wykonać najwyżej jeden własny rzut (enemySetup).
+  state.huntIvOpen = true;
   const eligible = enemies[3].filter(candidate => enemyMinPlayerLevel(candidate) <= state.level);
   state.bonusEnemyId = rollBonusEnemy(eligible, gameRandom)?.id ?? null;
 }

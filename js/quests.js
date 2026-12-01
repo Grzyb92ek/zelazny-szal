@@ -9,7 +9,7 @@ function questDefs() {
   return questDefsCache.list;
 }
 const questDef = id => questDefs().find(def => def.id === id);
-const questLookup = {item:id => itemCatalog.find(item => item.id === id)};
+const questLookup = {item:id => itemCatalog.find(item => item.id === id), enemy:id => worldCatalog.enemies.find(enemy => enemy.id === id), settings:() => enemySettingsOf(worldCatalog)};
 const questSettings = () => questSettingsOf(worldCatalog);
 const questData = () => state.quests ?? (state.quests = createQuestState());
 
@@ -39,6 +39,8 @@ function questNote(type, inst, extra) {
 function addQuestInstance(def, init = {}) {
   const q = questData(), id = def.id + "#" + (++q.seq);
   const inst = {id, defId:def.id, availability:def.availability, kind:def.kind, state:"available", offered:questMoment(), progress:{}, rewards:null, ...init};
+  // Konfiguracja celów (w tym wylosowane premie) powstaje raz i jest zapisana w instancji: nie da się jej przelosować.
+  if (def.kind === "hunt" && !inst.hunt) inst.hunt = {objectives:def.availability === "random" ? questHuntBuild(def) : questHuntConfigFor(def), counter:0};
   q.instances[id] = inst;
   q.order.push(id);
   return inst;
@@ -91,9 +93,15 @@ const questKindHandlers = {
       return {current:Math.min(have, def.goal.count), target:def.goal.count, text:"Posiadane mikstury: " + have + "/" + def.goal.count};
     },
     done:() => false},
-  // Interfejs pod następny etap: tropienie nie jest zaimplementowane, więc zadanie nigdy nie jest oferowane ani aktywowane.
-  hunt:{implemented:false, feasible:() => false, progress:(inst, def) => ({current:0, target:def.goal.count ?? 1, text:"Polowanie niedostępne"}), done:() => false,
-    onEnemyDefeated(inst, def, enemy) {}}
+  // Polowanie: cele liczone osobno, postęp tylko za zgodnych przeciwników (js/quests.js, sekcja Polowania).
+  hunt:{feasible:def => huntObjectives(def).length > 0 && huntObjectives(def).every(objective => huntBases(objective, [1, 2, 3, 4]).length > 0),
+    progress:(inst, def) => {
+      const objectives = inst.hunt?.objectives ?? huntObjectives(def);
+      const wins = objective => Math.min(inst.progress.objectives?.[objective.id]?.wins ?? 0, objective.count);
+      return {current:objectives.reduce((sum, objective) => sum + wins(objective), 0), target:objectives.reduce((sum, objective) => sum + objective.count, 0),
+        text:"Polowanie: " + objectives.map(objective => (objective.label || objective.id) + " " + wins(objective) + "/" + objective.count).join(" · ")};
+    },
+    done:(inst, def) => (inst.hunt?.objectives ?? []).every(objective => huntObjectiveDone(objective, inst.progress))}
 };
 
 function questPotionUnits(itemId) {
@@ -122,7 +130,10 @@ function questAcceptBlock(def, inst) {
   }
   // Najpierw przyczyna dotycząca walki: dotyczy każdego sposobu udostępniania, także kontraktów.
   if (questCombatKind(def.kind) && q.activeTrial) {
-    return "Aktywna jest już próba bojowa: " + questDef(questInstance(q.activeTrial).defId).name + ". Dokończ ją, zanim przyjmiesz kolejne takie zadanie.";
+    const active = questInstance(q.activeTrial), name = questDef(active.defId).name;
+    // Jedno aktywne zadanie ingerujące w walkę lub generowanie przeciwników: próba bojowa albo polowanie.
+    if (active.kind === "hunt") return "Aktywne jest już polowanie: " + name + ". Dokończ je lub porzuć, zanim przyjmiesz zadanie bojowe.";
+    return "Aktywna jest już próba bojowa: " + name + ". Dokończ ją, zanim przyjmiesz kolejne takie zadanie.";
   }
   if (def.availability === "random") {
     const active = questList("active").filter(row => row.availability === "random");
@@ -150,9 +161,11 @@ function questActivate(inst, def) {
   q.uses[def.id] = questUses(def) + 1;
   if (questCombatKind(def.kind)) {
     q.activeTrial = inst.id;
-    syncTrialEnemy();
+    // Próba działa od razu na aktualnej puli. Polowanie nie przelosowuje puli: oznacza tylko pasujących przeciwników.
+    if (def.kind === "trial") syncTrialEnemy();
   }
   questNote("accepted", inst, {uses:q.uses[def.id]});
+  questSyncHuntTargets();
   questEvaluate(inst, null);
 }
 
@@ -179,6 +192,7 @@ function questRefreshPosted() {
   for (const def of questDefs()) {
     if (!q.seen[def.id] && questPosted(def)) {
       q.seen[def.id] = true;
+      if (def.kind === "hunt") questHuntConfigFor(def);
       questNote("offered", null, {defId:def.id, kind:def.kind, availability:def.availability});
     }
   }
@@ -224,10 +238,11 @@ function questComplete(inst, log) {
   questResolveRewards(def, inst);
   if (q.activeTrial === inst.id) {
     q.activeTrial = null;
-    syncTrialEnemy();
+    if (def.kind === "trial") syncTrialEnemy();
   }
+  questSyncHuntTargets();
   questNote("completed", inst, {});
-  log?.((def.kind === "trial" ? "Próba ukończona · " : "Quest ukończony · ") + def.name + (def.kind === "trial" ? " — utrudnienia zdjęte" : ""), true);
+  log?.((def.kind === "trial" ? "Próba ukończona · " : def.kind === "hunt" ? "Polowanie ukończone · " : "Quest ukończony · ") + def.name + (def.kind === "trial" ? " — utrudnienia zdjęte" : ""), true);
   questNoteCompletion(inst, log);
   questRefreshPosted();
   return true;
@@ -239,11 +254,12 @@ function questAfterLevel(log) {
 }
 
 // Walki liczone są po pełnym rozliczeniu zwycięstwa (nagrody, regeneracja, EXP, awanse), więc utrudnienia obowiązują do samego końca.
-function questAfterVictory(startedTrial, log) {
+function questAfterVictory(startedTrial, log, enemy) {
   const q = questData();
   if (!q.started) return;
   const inst = q.activeTrial && q.instances[q.activeTrial];
-  if (inst && inst.state === "active" && startedTrial === inst.id) {
+  if (inst && inst.state === "active" && startedTrial === inst.id && inst.kind === "hunt") questHuntVictory(inst, enemy, log);
+  else if (inst && inst.state === "active" && startedTrial === inst.id) {
     inst.progress.wins = (inst.progress.wins ?? 0) + 1;
     const def = questDef(inst.defId);
     if (!questEvaluate(inst, log)) log?.("Próba: " + def.name + " · pozostało walk: " + Math.max(0, def.goal.battles - inst.progress.wins), true);
@@ -260,15 +276,31 @@ function questWeightedPick(list) {
   return list.find(def => (roll -= def.weight) < 0) ?? list.at(-1);
 }
 
+// Najpierw grupa rodzajów (próby bojowe, polowania, dostawy ekonomiczne) według względnych wag, znormalizowanych do grup z kwalifikującymi się definicjami;
+// potem definicja z tej grupy według jej wagi. Rodzaje spoza grup (bez wagi) losują się jak dotąd po wadze definicji.
+function questPickFromGroups(list, settings) {
+  const groups = [...new Set(list.map(def => questKindGroup(def.kind)))];
+  const weights = groups.map(group => group === null ? 0 : Math.max(0, settings.kindWeights?.[group] ?? 0));
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  if (total <= 0) return questWeightedPick(list);
+  let roll = questRandom() * total, index = 0;
+  for (; index < groups.length - 1; index++) {
+    if (roll < weights[index]) break;
+    roll -= weights[index];
+  }
+  const members = list.filter(def => questKindGroup(def.kind) === groups[index]);
+  return questWeightedPick(members.length ? members : list);
+}
+
 function questDrawContracts() {
   const settings = questSettings();
   const candidates = questDefs().filter(def => def.availability === "random" && def.weight > 0 && questCanAppear(def));
   const chosen = [];
   while (chosen.length < settings.offerCount && candidates.length) {
-    const kinds = new Set(chosen.map(def => def.kind));
-    // Najpierw rodzaje, których w puli jeszcze nie ma; przy braku różnorodności pula uzupełnia się kolejnymi różnymi definicjami.
-    const fresh = candidates.filter(def => !kinds.has(def.kind));
-    const pick = questWeightedPick(fresh.length ? fresh : candidates);
+    const kinds = new Set(chosen.map(def => questKindGroup(def.kind) ?? def.kind));
+    // Najpierw grupy, których w puli jeszcze nie ma (preferowane trzy różne rodzaje); przy braku różnorodności pula uzupełnia się kolejnymi różnymi definicjami.
+    const fresh = candidates.filter(def => !kinds.has(questKindGroup(def.kind) ?? def.kind));
+    const pick = questPickFromGroups(fresh.length ? fresh : candidates, settings);
     if (!pick) break;
     chosen.push(pick);
     candidates.splice(candidates.indexOf(pick), 1);
@@ -352,9 +384,15 @@ function abandonQuest(ref) {
   const inst = questResolve(ref);
   if (!questIsInstance(inst) || inst.state !== "active") return;
   const def = questDef(inst.defId);
-  if (!def.abandonable || questCombatKind(def.kind)) return;
+  if (!def.abandonable || questNoAbandon(def.kind)) return;
+  const q = questData();
   inst.state = "abandoned";
   inst.abandoned = questMoment();
+  if (q.activeTrial === inst.id) q.activeTrial = null;
+  // Porzucone polowanie zdejmuje oznaczenia i przyszły wpływ tropienia, ale nie rusza już wygenerowanych przeciwników.
+  // Zadanie stałe lub poziomowe wraca na tablicę z tą samą, zapisaną konfiguracją; kontrakt losowy pozostaje wykorzystany.
+  if (def.kind === "hunt" && def.availability !== "random") q.uses[def.id] = Math.max(0, questUses(def) - 1);
+  questSyncHuntTargets();
   questNote("abandoned", inst, {});
   actionView.render?.();
   return inst;
@@ -518,7 +556,10 @@ function questClaimBlock(inst, picks) {
 }
 
 // ---------- Utrudnienia prób ----------
-const questTrial = () => state.quests?.activeTrial ? state.quests.instances[state.quests.activeTrial] : null;
+// Aktywne zadanie bojowe zajmuje jeden wspólny slot (activeTrial: próba bojowa albo polowanie). Utrudnienia i banery prób dotyczą wyłącznie prób.
+const questCombatActive = () => state.quests?.activeTrial ? state.quests.instances[state.quests.activeTrial] : null;
+const questTrial = () => {const inst = questCombatActive();return inst?.kind === "trial" ? inst : null};
+const questHuntActive = () => {const inst = questCombatActive();return inst?.kind === "hunt" && inst.state === "active" ? inst : null};
 const questTrialDef = () => {const inst = questTrial();return inst && questDef(inst.defId)};
 const questRule = rule => Boolean(questTrialDef()?.trial?.rules.includes(rule));
 function questRuleReason(rule, verb) {
@@ -568,6 +609,162 @@ function syncTrialEnemy() {
   state.enemyHp = state.enemy.hp;
 }
 
+// ---------- Polowania ----------
+// Konfiguracja celów (także wylosowane, zamrożone premie) powstaje raz, przy udostępnieniu zadania, i trafia do instancji.
+// Wszystkie losowania polowań (premie, rzut tropienia, wybór celu i wariantu) używają zapisanego strumienia zadań (questRandom),
+// więc nie zużywają losowań walk i sklepu. Polowania nie przelosowują aktualnej puli przeciwników: wpływają dopiero na następną generację.
+const huntClone = value => JSON.parse(JSON.stringify(value));
+function huntBases(objective, categories) {
+  return categories.flatMap(category => enemies[category - 1] ?? []).filter(base => enemyMinPlayerLevel(base) <= state.level && huntBaseMatches(objective, base));
+}
+function questHuntBuild(def) {
+  return huntObjectives(def).map(objective => {
+    if (!objective.freezeBonuses) return objective;
+    // Premie losuje wspólny generator wariantów według reguł rzadkości; zapisujemy ich statystyki i wartości.
+    const variant = createEnemyVariant({id:objective.enemyId, round:state.round, rank:objective.ranks[0], random:questRandom});
+    return {...objective, bonuses:variant.bonuses.map(row => ({stat:row.stat, value:row.value}))};
+  });
+}
+// Zadanie stałe lub poziomowe: konfiguracja losowana przy pierwszym udostępnieniu i zapamiętana (ponowne otwarcie tablicy jej nie zmienia).
+function questHuntConfigFor(def) {
+  const q = questData();
+  q.huntRolls ??= {};
+  q.huntRolls[def.id] ??= questHuntBuild(def);
+  return huntClone(q.huntRolls[def.id]);
+}
+// Cele do pokazania na karcie: zapisane w instancji, zapamiętane przed przyjęciem albo (gdy jeszcze nie wylosowano) podgląd z definicji.
+const questHuntObjectivesOf = (def, inst) => inst?.hunt?.objectives ?? questData().huntRolls?.[def.id] ?? huntObjectives(def);
+const huntUnfinished = inst => inst.hunt.objectives.filter(objective => !huntObjectiveDone(objective, inst.progress));
+const huntMatching = (inst, enemy) => huntUnfinished(inst).filter(objective => huntObjectiveMatches(objective, enemy));
+
+// Oznaczenia kart: niewykonane cele aktywnego polowania (state.huntTargets, czytane przez enemyHuntMatches).
+function questSyncHuntTargets() {
+  const inst = state.quests ? questHuntActive() : null;
+  state.huntTargets = inst ? huntUnfinished(inst).map(objective => ({id:inst.id + ":" + objective.id, questId:inst.defId, objectiveId:objective.id,
+    enemyId:objective.enemyId ?? undefined, kinds:objective.kinds, tags:objective.tags, categories:objective.categories, ranks:objective.ranks, bonuses:(objective.bonuses ?? []).map(bonus => bonus.stat),
+    label:objective.label || questDef(inst.defId).name})) : [];
+}
+
+// Postęp: wyłącznie za pokonanego przeciwnika zgodnego z niewykonanym celem (ID, rodzaj, znaczniki, ranga i wszystkie zamrożone premie).
+// Jedno zwycięstwo zalicza się jednemu celowi; numer zwycięstwa chroni przed podwójnym zaliczeniem.
+function questHuntVictory(inst, enemy, log) {
+  const progress = inst.progress;
+  if ((progress.lastWin ?? -1) >= state.wins) return false;
+  progress.lastWin = state.wins;
+  const objective = huntMatching(inst, enemy)[0];
+  if (objective) {
+    const rank = enemy.rank ?? "common";
+    const row = (progress.objectives ??= {})[objective.id] ??= {wins:0};
+    row.wins++;
+    progress.byRank ??= {common:0, uncommon:0, rare:0};
+    progress.byRank[rank] = (progress.byRank[rank] ?? 0) + 1;
+    questNote("huntProgress", inst, {objective:objective.id, enemyId:enemy.id, rank, wins:row.wins, target:objective.count});
+  }
+  const def = questDef(inst.defId);
+  if (!questEvaluate(inst, log)) {
+    if (objective) log?.("Polowanie: " + def.name + " · " + (objective.label || objective.id) + " " + Math.min(progress.objectives[objective.id].wins, objective.count) + "/" + objective.count, true);
+  } else questSyncHuntTargets();
+  questSyncHuntTargets();
+  return Boolean(objective);
+}
+
+// Cele, które tropienie może teraz wymusić: niewykonane, z dozwoloną rangą tropienia i przeciwnikiem bazowym w podanych kategoriach.
+function huntTrackable(inst, categories) {
+  return huntUnfinished(inst).map(objective => ({objective, bases:objective.trackRanks.length ? huntBases(objective, categories) : []})).filter(row => row.bases.length);
+}
+// Jeden osobny rzut tropienia: tylko gdy w tych kategoriach jest dostępny niewykonany cel (inaczej bez rzutu i bez zmiany licznika).
+// Sukces zeruje licznik i wybiera cel, przeciwnika oraz rangę; porażka zwiększa licznik.
+function questHuntRoll(inst, categories) {
+  const available = huntTrackable(inst, categories);
+  if (!available.length) return null;
+  const settings = questSettings(), hunt = inst.hunt;
+  const chance = huntTrackChance(settings, hunt.counter);
+  const success = questRandom() * 100 < chance;
+  questNote("huntRoll", inst, {success, chance, counter:hunt.counter, categories:[...categories]});
+  if (!success) {
+    hunt.counter++;
+    return null;
+  }
+  hunt.counter = 0;
+  const {objective, bases} = available[Math.floor(questRandom() * available.length)];
+  const rank = huntPickRank(objective, settings, questRandom);
+  return {objective, rank, base:bases[Math.floor(questRandom() * bases.length)]};
+}
+// Podmiana jednej karty wariantem celu z zachowaniem unikalności puli (ID i ranga; w puli IV także samo ID).
+function questHuntInstall(inst, options, spec) {
+  const {objective, base, rank} = spec;
+  const variant = createEnemyVariant({id:base.id, round:state.round, rank, bonuses:objective.bonuses?.length ? objective.bonuses : undefined, random:questRandom});
+  const ivPool = options.some(card => card.category === 4);
+  const duplicate = options.findIndex(card => ivPool ? card.id === variant.id : enemyVariantKey(card) === enemyVariantKey(variant));
+  const slots = options.flatMap((card, index) => card.category === variant.category ? [index] : []);
+  const slot = duplicate >= 0 ? duplicate : slots[Math.floor(questRandom() * slots.length)];
+  if (slot === undefined) return null;
+  options[slot] = variant;
+  questNote("huntForced", inst, {objective:objective.id, enemyId:variant.id, rank:variant.rank, slot, category:variant.category, bonuses:variant.bonuses.map(row => row.stat)});
+  return {variant, slot};
+}
+// Tropienie nowej puli (po standardowym losowaniu): karty zgodne z celem blokują dodatkowy rzut, w przeciwnym razie jeden rzut i ewentualna podmiana karty.
+function questHuntTrack(options) {
+  const inst = questHuntActive();
+  if (!inst || !options.length) return null;
+  const matches = options.filter(card => huntMatching(inst, card).length);
+  if (matches.length) {
+    inst.hunt.counter = 0;
+    questNote("huntMatch", inst, {cards:matches.map(card => card.id + ":" + (card.rank ?? "common"))});
+    return {matched:true};
+  }
+  const categories = [...new Set(options.map(card => card.category))];
+  const allowIv = categories.includes(4) && questHuntCanForceIv(inst);
+  const spec = questHuntRoll(inst, categories.filter(category => category !== 4 || allowIv));
+  return spec ? questHuntInstall(inst, options, spec) : null;
+}
+// Pula IV nie powstała naturalnie: polowanie może ją wymusić wyłącznie, gdy żaden niewykonany cel nie jest dostępny w kategoriach I–III.
+// Zwraca specyfikację celu do ustawienia na miejscu przeciwnika IV albo null (jeden rzut na okazję).
+function questHuntCanForceIv(inst) {
+  return questSettings().huntCategoryFour && !huntTrackable(inst, [1, 2, 3]).length;
+}
+function questHuntRollFeatured() {
+  const inst = questHuntActive();
+  if (!inst || !questHuntCanForceIv(inst)) return null;
+  return questHuntRoll(inst, [4]);
+}
+// Telemetria wyboru: czy gracz zabrał oznaczoną kartę, czy ją pominął.
+function questHuntNoteChoice(options, chosen) {
+  const inst = questHuntActive();
+  if (!inst) return;
+  const marked = (options ?? []).filter(card => huntMatching(inst, card).length);
+  if (marked.length) questNote("huntChoice", inst, {marked:marked.length, taken:huntMatching(inst, chosen).length > 0, enemyId:chosen?.id, rank:chosen?.rank ?? "common"});
+}
+
+const questCategoryNames = {1:"I", 2:"II", 3:"III", 4:"IV"};
+// Opis tropienia dla dziennika: licznik, szansa następnej kwalifikującej się próby i kategorie, w których tropienie działa.
+function questHuntInfo(inst) {
+  const settings = questSettings(), counter = inst.hunt.counter ?? 0;
+  const standard = huntTrackable(inst, [1, 2, 3]).length > 0;
+  const categories = [1, 2, 3].filter(category => huntTrackable(inst, [category]).length);
+  if (!standard && settings.huntCategoryFour && huntTrackable(inst, [4]).length) categories.push(4);
+  return {counter, chance:huntTrackChance(settings, counter), categories, trackable:categories.length > 0,
+    objectives:inst.hunt.objectives.map(objective => ({...objective, wins:inst.progress.objectives?.[objective.id]?.wins ?? 0, done:huntObjectiveDone(objective, inst.progress)}))};
+}
+function questHuntSummary() {
+  const inst = questHuntActive();
+  return inst ? {id:inst.id, defId:inst.defId, counter:inst.hunt.counter ?? 0, byRank:{...(inst.progress.byRank ?? {})}} : null;
+}
+// Statystyki przeciwnika bazowego przeskalowanego rundą (do oceny ryzyka przez strategie; bez rangi i premii).
+function huntBaseStats(base) {
+  const scaled = scaleEnemy(base, state.round);
+  return {hp:scaled.hp, damage:scaled.damage, armor:scaled.armor ?? 0, speed:scaled.speed ?? 1, crit:scaled.crit ?? 0, dodgeChance:scaled.dodgeChance ?? 0,
+    damageReduction:scaled.damageReduction ?? 0, armorPenetration:enemyArmorPenetration(scaled), gold:scaled.gold, exp:enemyExpReward(scaled)};
+}
+// Opis polowania dla strategii: cele z postępem, rangi i kategorie, w których występują przeciwnicy bazowi.
+function questHuntBrief(def, inst) {
+  const objectives = questHuntObjectivesOf(def, inst);
+  return {objectives:objectives.map(objective => ({id:objective.id, count:objective.count, wins:inst?.progress.objectives?.[objective.id]?.wins ?? 0, ranks:objective.ranks, trackRanks:objective.trackRanks,
+    enemyId:objective.enemyId, kinds:objective.kinds, frozen:Boolean(objective.bonuses?.length), bonuses:(objective.bonuses ?? []).map(bonus => bonus.stat),
+    bases:[1, 2, 3, 4].flatMap(category => (enemies[category - 1] ?? []).filter(base => huntBaseMatches(objective, base)).map(base => ({id:base.id, category, minLevel:enemyMinPlayerLevel(base), stats:huntBaseStats(base)})))})),
+    counter:inst?.hunt?.counter ?? 0, chance:huntTrackChance(questSettings(), inst?.hunt?.counter ?? 0)};
+}
+
 // ---------- Opisy i podsumowania ----------
 function questProgress(inst) {
   const def = questDef(inst.defId);
@@ -615,6 +812,7 @@ function questActionCandidates() {
   const describe = (def, inst) => ({defId:def.id, instanceId:inst?.id ?? null, name:def.name, kind:def.kind, availability:def.availability,
     age:inst?.accepted ? state.round - inst.accepted.round : 0,
     cost:questCost(def), battles:def.kind === "trial" ? def.goal.battles : 0, modifiers:def.trial?.modifiers ?? [], rules:def.trial?.rules ?? [],
+    hunt:def.kind === "hunt" ? questHuntBrief(def, inst) : null,
     rewards:questRewardSummary(inst?.rewards ?? def.rewards)});
   for (const {def, inst, block} of [...board.contracts, ...board.posted]) {
     if (!block) actions.push({type:"accept", id:inst?.id ?? def.id, ...describe(def, inst)});
@@ -623,7 +821,7 @@ function questActionCandidates() {
     const def = questDef(inst.defId);
     if (inst.state === "active") {
       if (questKinds[def.kind].delivery && !questDeliveryBlock(inst)) actions.push({type:"deliver", id:inst.id, ...describe(def, inst)});
-      if (def.abandonable && !questCombatKind(def.kind)) actions.push({type:"abandon", id:inst.id, ...describe(def, inst)});
+      if (def.abandonable && !questNoAbandon(def.kind)) actions.push({type:"abandon", id:inst.id, ...describe(def, inst)});
       continue;
     }
     const pending = questChoicePending(inst);
@@ -655,7 +853,7 @@ function questSummary() {
     if (inst.state === "available") row.available++;
   }
   const active = questList("active");
-  return {defs:rows, totals:{...q.totals}, pools:q.pool.generated, activeTrial:q.activeTrial,
+  return {defs:rows, totals:{...q.totals}, pools:q.pool.generated, activeTrial:q.activeTrial, hunt:questHuntSummary(),
     active:{contracts:active.filter(inst => inst.availability === "random").length, combat:active.filter(inst => questCombatKind(inst.kind)).length, total:active.length}};
 }
 
@@ -663,5 +861,6 @@ function questSummary() {
 const questSnapshot = () => JSON.parse(JSON.stringify(questData()));
 function questRestore(snapshot) {
   state.quests = {...createQuestState(), ...JSON.parse(JSON.stringify(snapshot))};
+  questSyncHuntTargets();
   return state.quests;
 }

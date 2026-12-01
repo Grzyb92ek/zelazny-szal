@@ -1065,13 +1065,406 @@ const worldCatalog = {
           "amount": 1
         }
       ]
+    },
+    {
+      "id": "swamp-dread",
+      "name": "Postrach bagien",
+      "description": "Na bagnach grasuje niezwykła ropucha. Ktoś musi ją pokonać, zanim wchłonie całą wieś.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "level",
+      "kind": "hunt",
+      "minLevel": 5,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": true,
+      "goal": {
+        "objectives": [
+          {
+            "id": "toad",
+            "label": "Niepospolita Ropucha Pucha",
+            "enemyId": "puffer-toad",
+            "ranks": [
+              "uncommon"
+            ],
+            "count": 1,
+            "freezeBonuses": true
+          }
+        ]
+      },
+      "rewards": [
+        {
+          "type": "generalPoints",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "hunter",
+      "name": "Łowca",
+      "description": "Prawdziwy łowca poluje na to, co rzadkie.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "level",
+      "kind": "hunt",
+      "minLevel": 7,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": true,
+      "goal": {
+        "objectives": [
+          {
+            "id": "rare",
+            "label": "Rzadcy przeciwnicy",
+            "ranks": [
+              "rare"
+            ],
+            "count": 3
+          }
+        ]
+      },
+      "rewards": [
+        {
+          "type": "generalPoints",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "boar-plague",
+      "name": "Plaga dzików",
+      "description": "Dziki niszczą pola. Potrzeba trzech silniejszych osobników z tą samą cechą, aby odstraszyć resztę.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "random",
+      "kind": "hunt",
+      "minLevel": 3,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": true,
+      "goal": {
+        "objectives": [
+          {
+            "id": "boars",
+            "label": "Niepospolite dziki z tą samą cechą",
+            "enemyId": "boar",
+            "ranks": [
+              "uncommon"
+            ],
+            "count": 3,
+            "freezeBonuses": true
+          }
+        ]
+      },
+      "rewards": [
+        {
+          "type": "exp",
+          "amount": 150
+        }
+      ]
+    },
+    {
+      "id": "blood-harvest",
+      "name": "Krwawe żniwa",
+      "description": "Bandyci, kultyści i inne dwunogie zagrożenia. Policz ich, nim policzą ciebie.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "random",
+      "kind": "hunt",
+      "minLevel": 3,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": true,
+      "goal": {
+        "objectives": [
+          {
+            "id": "folk",
+            "label": "Ludzie i humanoidzi",
+            "kinds": [
+              "human",
+              "humanoid"
+            ],
+            "ranks": [
+              "common",
+              "uncommon",
+              "rare"
+            ],
+            "count": 6
+          }
+        ]
+      },
+      "rewards": [
+        {
+          "type": "generalPoints",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "beast-hunt",
+      "name": "Łowy na bestie",
+      "description": "Dzikie zwierzęta zagrażają podróżnym.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "random",
+      "kind": "hunt",
+      "minLevel": 2,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": true,
+      "goal": {
+        "objectives": [
+          {
+            "id": "beasts",
+            "label": "Bestie",
+            "kinds": [
+              "beast"
+            ],
+            "ranks": [
+              "common",
+              "uncommon",
+              "rare"
+            ],
+            "count": 3
+          }
+        ]
+      },
+      "rewards": [
+        {
+          "type": "exp",
+          "amount": 100
+        }
+      ]
+    },
+    {
+      "id": "swamp-hunt",
+      "name": "Bagienne łowy",
+      "description": "Dwa zagrożenia kryją się w mule: drapieżny gad i wielka ropucha.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "random",
+      "kind": "hunt",
+      "minLevel": 5,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": true,
+      "goal": {
+        "objectives": [
+          {
+            "id": "crocodile",
+            "label": "Krokodyl",
+            "enemyId": "crocodile",
+            "ranks": [
+              "common",
+              "uncommon",
+              "rare"
+            ],
+            "count": 1
+          },
+          {
+            "id": "toad",
+            "label": "Ropucha Pucha",
+            "enemyId": "puffer-toad",
+            "ranks": [
+              "common",
+              "uncommon",
+              "rare"
+            ],
+            "count": 1
+          }
+        ]
+      },
+      "rewards": [
+        {
+          "type": "generalPoints",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "holy-crusade",
+      "name": "Święta krucjata",
+      "description": "Nieumarli nie zaznają spoczynku, dopóki ktoś im go nie da.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "random",
+      "kind": "hunt",
+      "minLevel": 3,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": true,
+      "goal": {
+        "objectives": [
+          {
+            "id": "undead",
+            "label": "Nieumarli",
+            "kinds": [
+              "undead"
+            ],
+            "ranks": [
+              "common",
+              "uncommon",
+              "rare"
+            ],
+            "count": 5
+          }
+        ]
+      },
+      "rewards": [
+        {
+          "type": "generalPoints",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "great-hunt",
+      "name": "Wielkie polowanie",
+      "description": "Tylko rzadkie bestie są warte wielkiego polowania.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "random",
+      "kind": "hunt",
+      "minLevel": 5,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": true,
+      "goal": {
+        "objectives": [
+          {
+            "id": "rare-beasts",
+            "label": "Rzadkie bestie",
+            "kinds": [
+              "beast"
+            ],
+            "ranks": [
+              "rare"
+            ],
+            "count": 3
+          }
+        ]
+      },
+      "rewards": [
+        {
+          "type": "subclassPoints",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "minotaur-head",
+      "name": "Głowa Minotaura",
+      "description": "Rzadki Minotaur z dwiema niezwykłymi cechami to trofeum, o którym śpiewa się pieśni.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "random",
+      "kind": "hunt",
+      "minLevel": 5,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": true,
+      "goal": {
+        "objectives": [
+          {
+            "id": "minotaur",
+            "label": "Rzadki Minotaur z dwiema premiami",
+            "enemyId": "minotaur",
+            "ranks": [
+              "rare"
+            ],
+            "count": 1,
+            "freezeBonuses": true
+          }
+        ]
+      },
+      "rewards": [
+        {
+          "type": "generalPoints",
+          "amount": 1
+        },
+        {
+          "type": "exp",
+          "amount": 75
+        }
+      ]
+    },
+    {
+      "id": "rare-boar",
+      "name": "Rzadki Dzik",
+      "description": "Podobno w lasach żyje dzik większy od byka. Dowiedz się, czy to prawda.",
+      "enabled": true,
+      "locationId": "town",
+      "availability": "random",
+      "kind": "hunt",
+      "minLevel": 3,
+      "minWins": 0,
+      "requires": [],
+      "weight": 10,
+      "limit": 1,
+      "abandonable": true,
+      "goal": {
+        "objectives": [
+          {
+            "id": "boar",
+            "label": "Rzadki Dzik z dwiema premiami",
+            "enemyId": "boar",
+            "ranks": [
+              "rare"
+            ],
+            "count": 1,
+            "freezeBonuses": true
+          }
+        ]
+      },
+      "rewards": [
+        {
+          "type": "exp",
+          "amount": 100
+        }
+      ]
     }
   ],
   "questSettings": {
     "firstPoolWins": 3,
     "poolEveryWins": 3,
     "offerCount": 3,
-    "maxActiveContracts": 1
+    "maxActiveContracts": 1,
+    "huntTrackChances": [
+      35,
+      50,
+      60,
+      80,
+      95,
+      100
+    ],
+    "huntForcedRanks": {
+      "uncommon": 80,
+      "rare": 20
+    },
+    "huntCategoryFour": true,
+    "kindWeights": {
+      "trial": 35,
+      "hunt": 30,
+      "delivery": 20
+    }
   },
   "locations": [
     {
