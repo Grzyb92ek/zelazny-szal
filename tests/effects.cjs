@@ -318,7 +318,8 @@ await checkRareEffects();
   assert.equal(r.received,5,"widmowy atak ignoruje połowę pancerza");
 
   r=setup("minotaur");enemyStrike(r,next);enemyStrike(r,next);
-  assert.equal(r.received,36,"pierwszy atak podwaja obrażenia");
+  const ramMultiplier=configuredSourceEffects("enemy","minotaur").find(effect=>effect.id==="minotaur-ram-damage").value;
+  assert.equal(r.received,num(12*ramMultiplier+12),"tylko pierwszy atak korzysta z mnożnika Rogatego taranu");
   assert.equal(battleEffects.skips.player,1,"pierwsze trafienie pomija jeden atak");
   r=setup("minotaur",{dodgeChance:50});
   enemyStrike(r,block);

@@ -114,16 +114,16 @@ function huntSection(result,brief) {
   if(!h||!(h.rolls||h.natural||h.wins||h.taken||h.skipped||(result.quests??[]).some(row=>row.kind==="hunt"&&row.accepted)))return null;
   const p=h.perRun;
   const lines=[
-    `- Rzuty tropienia ${n(h.rolls)} (udane ${n(h.successes)}, ${pct(h.rolls?h.successes/h.rolls:null)}), wymuszone cele ${n(h.forced)} (w tym pule IV ${n(h.forcedIV)}), naturalne trafienia w cel ${n(h.natural)}.`,
+    `- Rzuty tropienia ${n(h.rolls)} (udane ${n(h.successes)}, ${pct(h.rolls?h.successes/h.rolls:null)}), wymuszone cele ${n(h.forced)} (cele IV w pulach IV ${n(h.forcedIV)}, podmiany między kategoriami ${n(h.crossCategory)}), naturalne trafienia w cel ${n(h.natural)}.`,
     `- Wybory: oznaczona karta wybrana ${n(h.taken)}, pominięta ${n(h.skipped)} (${pct(h.taken+h.skipped?h.taken/(h.taken+h.skipped):null)} wyborów).`,
     `- Postęp według rzadkości pokonanych przeciwników: zwykli ${n(h.winsByRank.common)}, niepospolici ${n(h.winsByRank.uncommon)}, rzadcy ${n(h.winsByRank.rare)} (razem ${n(h.wins)}).`,
-    `- Walki w czasie polowania ${n(h.fights)}, porażki ${n(h.deaths)} (${pct(h.deathRate)}). Dodatkowe starcia kategorii IV łącznie ${n(h.ivEncounters)} (${n(p.ivEncounters)} na rozgrywkę).`,
+    `- Walki w czasie polowania ${n(h.fights)}, porażki ${n(h.deaths)} (${pct(h.deathRate)}). Starcia rozegrane na etapie IV łącznie ${n(h.ivEncounters)} (${n(p.ivEncounters)} na rozgrywkę).`,
     `- Blokowanie slotu zadań: ${n(h.blockRounds)} rund łącznie (kontrakty losowe ${n(h.contractBlockRounds)}), niezakończone na końcu ${n(h.blockedOpen)}. Na rozgrywkę: tropienia ${n(p.rolls)}, wymuszone ${n(p.forced)}, rundy blokady ${n(p.blockRounds)}.`
   ];
   const rows=(result.quests??[]).filter(row=>row.kind==="hunt");
-  const head=["Polowanie","Przyjęte","Ukończone","% ukończenia","Porzucone","Rzuty tropienia","Udane","Wymuszone","Naturalne","Wybrany cel","Pominięty cel","Walki","Śmierci","% śmierci","Śr. rund blokady","W toku na końcu"];
+  const head=["Polowanie","Przyjęte","Ukończone","% ukończenia","Porzucone","Rzuty tropienia","Udane","Wymuszone","Naturalne","Wybrany cel","Pominięty cel","Walki","Śmierci","% śmierci","Śr. wygranych do ukończenia","Śr. rund blokady","W toku na końcu"];
   const body=rows.map(row=>[row.name,n(row.accepted),n(row.completed),pct(row.completeRate),n(row.abandoned),n(row.huntRolls),n(row.huntRollSuccess),n(row.huntForced),n(row.huntNatural),
-    n(row.huntTaken),n(row.huntSkipped),n(row.huntFights),n(row.huntDeaths),pct(row.huntDeathRate),n(row.meanBlockRounds),n(row.unfinished)]);
+    n(row.huntTaken),n(row.huntSkipped),n(row.huntFights),n(row.huntDeaths),pct(row.huntDeathRate),n(row.meanWinsToComplete),n(row.meanBlockRounds),n(row.unfinished)]);
   const risky=(result.variants??[]).filter(row=>row.rank!=="common"&&(row.wins+row.losses)>=5).sort((a,b)=>b.lossRate-a.lossRate||b.encounters-a.encounters).slice(0,brief?3:8);
   const marked=(result.huntTargets??[]).slice(0,brief?3:10);
   return "### Polowania i tropienie\n\n"+lines.join("\n")+(rows.length?"\n\n"+table(head,brief?body.slice(0,6):body):"")+

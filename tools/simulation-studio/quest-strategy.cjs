@@ -110,7 +110,8 @@ function questDecision(state, actions, strategy, random, value, riskOf) {
   }
   const deliver = actions.find(action => action.type === "deliver" && (action.cost.potions || state.gold - action.cost.gold >= 0));
   if (deliver) return deliver;
-  const stuck = actions.find(action => action.type === "abandon" && action.age >= 14 && action.cost.potions && state.potions < action.cost.potions);
+  const stuck = actions.find(action => action.type === "abandon" && action.age >= 14 &&
+    (action.cost.potions > state.potions || action.cost.gold > state.gold));
   if (stuck) return stuck;
   // Polowanie bez wyraźnego postępu po długim czasie blokuje slot zadań bojowych, więc strategia je porzuca.
   const stalled = actions.find(action => action.type === "abandon" && action.hunt && action.age >= strategy.huntPatience && huntProgressShare(action) < .5);

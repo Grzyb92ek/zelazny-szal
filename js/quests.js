@@ -241,7 +241,7 @@ function questComplete(inst, log) {
     if (def.kind === "trial") syncTrialEnemy();
   }
   questSyncHuntTargets();
-  questNote("completed", inst, {});
+  questNote("completed", inst, {winsSinceAccept:inst.completed.wins - (inst.accepted?.wins ?? inst.completed.wins)});
   log?.((def.kind === "trial" ? "Próba ukończona · " : def.kind === "hunt" ? "Polowanie ukończone · " : "Quest ukończony · ") + def.name + (def.kind === "trial" ? " — utrudnienia zdjęte" : ""), true);
   questNoteCompletion(inst, log);
   questRefreshPosted();
@@ -614,6 +614,8 @@ function syncTrialEnemy() {
 // Wszystkie losowania polowań (premie, rzut tropienia, wybór celu i wariantu) używają zapisanego strumienia zadań (questRandom),
 // więc nie zużywają losowań walk i sklepu. Polowania nie przelosowują aktualnej puli przeciwników: wpływają dopiero na następną generację.
 const huntClone = value => JSON.parse(JSON.stringify(value));
+const huntCategories = [1, 2, 3, 4];
+const questHuntTrackingOf = inst => questDef(inst.defId).goal.tracking;
 function huntBases(objective, categories) {
   return categories.flatMap(category => enemies[category - 1] ?? []).filter(base => enemyMinPlayerLevel(base) <= state.level && huntBaseMatches(objective, base));
 }
@@ -678,7 +680,7 @@ function questHuntRoll(inst, categories) {
   const available = huntTrackable(inst, categories);
   if (!available.length) return null;
   const settings = questSettings(), hunt = inst.hunt;
-  const chance = huntTrackChance(settings, hunt.counter);
+  const chance = huntTrackChance(settings, hunt.counter, questHuntTrackingOf(inst));
   const success = questRandom() * 100 < chance;
   questNote("huntRoll", inst, {success, chance, counter:hunt.counter, categories:[...categories]});
   if (!success) {
@@ -691,16 +693,19 @@ function questHuntRoll(inst, categories) {
   return {objective, rank, base:bases[Math.floor(questRandom() * bases.length)]};
 }
 // Podmiana jednej karty wariantem celu z zachowaniem unikalności puli (ID i ranga; w puli IV także samo ID).
-function questHuntInstall(inst, options, spec) {
+function questHuntInstall(inst, options, spec, anyCategory = false) {
   const {objective, base, rank} = spec;
   const variant = createEnemyVariant({id:base.id, round:state.round, rank, bonuses:objective.bonuses?.length ? objective.bonuses : undefined, random:questRandom});
   const ivPool = options.some(card => card.category === 4);
   const duplicate = options.findIndex(card => ivPool ? card.id === variant.id : enemyVariantKey(card) === enemyVariantKey(variant));
-  const slots = options.flatMap((card, index) => card.category === variant.category ? [index] : []);
+  const matchingSlots = options.flatMap((card, index) => card.category === variant.category ? [index] : []);
+  const slots = anyCategory && !matchingSlots.length ? options.map((_, index) => index) : matchingSlots;
   const slot = duplicate >= 0 ? duplicate : slots[Math.floor(questRandom() * slots.length)];
   if (slot === undefined) return null;
+  const replacedCategory = options[slot].category;
   options[slot] = variant;
-  questNote("huntForced", inst, {objective:objective.id, enemyId:variant.id, rank:variant.rank, slot, category:variant.category, bonuses:variant.bonuses.map(row => row.stat)});
+  questNote("huntForced", inst, {objective:objective.id, enemyId:variant.id, rank:variant.rank, slot, category:variant.category,
+    poolCategory:state.enemyCategory, replacedCategory, bonuses:variant.bonuses.map(row => row.stat)});
   return {variant, slot};
 }
 // Tropienie nowej puli (po standardowym losowaniu): karty zgodne z celem blokują dodatkowy rzut, w przeciwnym razie jeden rzut i ewentualna podmiana karty.
@@ -713,6 +718,10 @@ function questHuntTrack(options) {
     questNote("huntMatch", inst, {cards:matches.map(card => card.id + ":" + (card.rank ?? "common"))});
     return {matched:true};
   }
+  if (questHuntTrackingOf(inst)?.anyCategory) {
+    const spec = questHuntRoll(inst, huntCategories);
+    return spec ? questHuntInstall(inst, options, spec, true) : null;
+  }
   const categories = [...new Set(options.map(card => card.category))];
   const allowIv = categories.includes(4) && questHuntCanForceIv(inst);
   const spec = questHuntRoll(inst, categories.filter(category => category !== 4 || allowIv));
@@ -721,7 +730,7 @@ function questHuntTrack(options) {
 // Pula IV nie powstała naturalnie: polowanie może ją wymusić wyłącznie, gdy żaden niewykonany cel nie jest dostępny w kategoriach I–III.
 // Zwraca specyfikację celu do ustawienia na miejscu przeciwnika IV albo null (jeden rzut na okazję).
 function questHuntCanForceIv(inst) {
-  return questSettings().huntCategoryFour && !huntTrackable(inst, [1, 2, 3]).length;
+  return !questHuntTrackingOf(inst)?.anyCategory && questSettings().huntCategoryFour && !huntTrackable(inst, [1, 2, 3]).length;
 }
 function questHuntRollFeatured() {
   const inst = questHuntActive();
@@ -740,10 +749,11 @@ const questCategoryNames = {1:"I", 2:"II", 3:"III", 4:"IV"};
 // Opis tropienia dla dziennika: licznik, szansa następnej kwalifikującej się próby i kategorie, w których tropienie działa.
 function questHuntInfo(inst) {
   const settings = questSettings(), counter = inst.hunt.counter ?? 0;
-  const standard = huntTrackable(inst, [1, 2, 3]).length > 0;
-  const categories = [1, 2, 3].filter(category => huntTrackable(inst, [category]).length);
-  if (!standard && settings.huntCategoryFour && huntTrackable(inst, [4]).length) categories.push(4);
-  return {counter, chance:huntTrackChance(settings, counter), categories, trackable:categories.length > 0,
+  const tracking = questHuntTrackingOf(inst);
+  const categories = tracking?.anyCategory ? (huntTrackable(inst, huntCategories).length ? huntCategories : []) :
+    [1, 2, 3].filter(category => huntTrackable(inst, [category]).length);
+  if (!categories.length && questHuntCanForceIv(inst) && huntTrackable(inst, [4]).length) categories.push(4);
+  return {counter, chance:huntTrackChance(settings, counter, tracking), categories, trackable:categories.length > 0,
     objectives:inst.hunt.objectives.map(objective => ({...objective, wins:inst.progress.objectives?.[objective.id]?.wins ?? 0, done:huntObjectiveDone(objective, inst.progress)}))};
 }
 function questHuntSummary() {
@@ -762,7 +772,7 @@ function questHuntBrief(def, inst) {
   return {objectives:objectives.map(objective => ({id:objective.id, count:objective.count, wins:inst?.progress.objectives?.[objective.id]?.wins ?? 0, ranks:objective.ranks, trackRanks:objective.trackRanks,
     enemyId:objective.enemyId, kinds:objective.kinds, frozen:Boolean(objective.bonuses?.length), bonuses:(objective.bonuses ?? []).map(bonus => bonus.stat),
     bases:[1, 2, 3, 4].flatMap(category => (enemies[category - 1] ?? []).filter(base => huntBaseMatches(objective, base)).map(base => ({id:base.id, category, minLevel:enemyMinPlayerLevel(base), stats:huntBaseStats(base)})))})),
-    counter:inst?.hunt?.counter ?? 0, chance:huntTrackChance(questSettings(), inst?.hunt?.counter ?? 0)};
+    counter:inst?.hunt?.counter ?? 0, chance:huntTrackChance(questSettings(), inst?.hunt?.counter ?? 0, def.goal.tracking)};
 }
 
 // ---------- Opisy i podsumowania ----------

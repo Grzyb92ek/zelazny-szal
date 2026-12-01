@@ -413,14 +413,33 @@ function startTrial(id, level = 6) {
   state.quests.pool.current = {index:1, wins:3, used:false, offers:[inst.id]};
   accepting(inst);
   state.location = "menu";
-  check(questProgress(inst).text === "Posiadane mikstury: 7/5", "uwzględnia posiadane przed przyjęciem");
+  check(questProgress(inst).text === "Posiadane mikstury: 7/3", "uwzględnia posiadane przed przyjęciem");
   const gear = JSON.stringify(state.gear);
   check(deliverQuest(inst) && inst.state === "completed", "dostawa mikstur");
-  check(state.backpack.reduce((sum, entry) => sum + (entry?.count ?? 0), 0) === 2, "oddano dokładnie 5 sztuk z kilku stosów");
+  check(state.backpack.reduce((sum, entry) => sum + (entry?.count ?? 0), 0) === 4, "oddano dokładnie 3 sztuki");
   check(JSON.stringify(state.gear) === gear, "wyposażenie nietknięte");
   const poor = addQuestInstance(questDef("field-hospital"));
   poor.state = "active";
-  check(!deliverQuest(poor) && state.backpack.reduce((sum, entry) => sum + (entry?.count ?? 0), 0) === 2 && /Brakuje mikstur/.test(questDeliveryBlock(poor)), "za mało mikstur: nic nie jest pobierane");
+  check(!deliverQuest(poor) && state.backpack.reduce((sum, entry) => sum + (entry?.count ?? 0), 0) === 4 && /Brakuje mikstur/.test(questDeliveryBlock(poor)), "za mało mikstur: nic nie jest pobierane");
+  state.backpack[2] = {item:{...healthPotion}, count:2};
+  check(deliverQuest(poor) && questPotionUnits("health-potion") === 1, "średnia dostawa pobiera dokładnie 5 sztuk z kilku stosów");
+  for (const [id, text] of [["medic-supply","Oddaj 3 mikstury."], ["field-hospital","Oddaj 5 mikstur."], ["crom-offering","Oddaj 10 mikstur."]]) {
+    check(questGoalText(questDef(id)) === text, "wspólny opis dostawy " + id);
+  }
+}
+
+for (const id of ["medic-supply", "city-tax"]) {
+  begin(25, {level:3});
+  const inst = addQuestInstance(questDef(id));
+  state.quests.pool.current = {index:1, wins:3, used:false, offers:[inst.id]};
+  accepting(inst);
+  const before = {gold:state.gold, potions:questPotionUnits("health-potion")};
+  check(questActionCandidates().some(action => action.type === "abandon" && action.id === inst.id), "porzucenie dostępne dla " + id);
+  const pool = JSON.stringify(state.quests.pool);
+  check(abandonQuest(inst) && !questList("active").some(row => row.availability === "random"), "porzucenie zwalnia slot kontraktu");
+  same({gold:state.gold, potions:questPotionUnits("health-potion")}, before, "porzucenie nie zmienia zasobów");
+  check(JSON.stringify(state.quests.pool) === pool && questUses(questDef(id)) === 1, "wykorzystana pula i limit pozostają rozliczone");
+  check(saveRestoreState(saveEncodeState()).quests.instances[inst.id].state === "abandoned", "porzucenie zapisuje się w stanie gry");
 }
 
 // ---------- Nagrody ----------
@@ -1008,6 +1027,55 @@ const statsOf = enemy => (enemy.bonuses ?? []).map(row => row.stat).sort();
   check(rollsOf().length === 1 && toad && toad.rank === "uncommon" && statsOf(toad).join() === inst.hunt.objectives[0].bonuses.map(row => row.stat).join(), "Postrach bagien: niepospolita Ropucha z zamrożoną premią");
 }
 
+// Głowa Minotaura: jeden rzut na pulę, niezależnie od jej etapu, bez zmiany rotacji.
+{
+  const inst = startHunt("minotaur-head", 27);
+  const frozen = inst.hunt.objectives[0].bonuses;
+  const chances = [30, 45, 60, 80, 95, 100, 100];
+  for (const [counter, chance] of chances.entries()) {
+    inst.hunt.counter = counter;
+    check(questHuntInfo(inst).chance === chance, "próg specjalnego tropienia " + counter);
+    if (chance === 100) continue;
+    events.length = 0;
+    state.enemyCategory = 1;
+    state.huntIvOpen = true;
+    withRandom([chance / 100], () => enemySetup());
+    check(rollsOf().length === 1 && inst.hunt.counter === counter + 1 && state.enemyCategory === 1,
+      "porażka na progu nie tworzy IV i zwiększa licznik tylko raz");
+  }
+  for (const counter of [5, 6]) {
+    inst.hunt.counter = counter;
+    events.length = 0;
+    withRandom([.9999], () => enemySetup());
+    check(rollsOf().length === 1 && rollsOf()[0].success && inst.hunt.counter === 0, "szósta i dalsza próba zawsze trafiają");
+  }
+  for (const category of [1, 2, 3, 4]) {
+    state.round = 17 + category;
+    state.phase = "main";
+    state.enemyCategory = category === 4 ? 1 : category;
+    state.bonusEnemyId = category === 4 ? "barrel-demon" : null;
+    inst.hunt.counter = 0;
+    events.length = 0;
+    withRandom([.2999], () => enemySetup());
+    const target = state.enemyOptions.find(card => card.id === "minotaur");
+    check(rollsOf().length === 1 && rollsOf()[0].success && state.enemyCategory === category, "dokładnie jeden udany rzut w puli " + category);
+    check(state.enemyOptions.length === 3 && state.enemyOptions.filter(card => card.id === "minotaur").length === 1,
+      "podmieniona tylko jedna karta, nadal trzy opcje");
+    same(target, createEnemyVariant({id:"minotaur", rank:"rare", round:state.round, bonuses:frozen}), "aktualna runda, ranga i zamrożone premie");
+    check(inst.hunt.counter === 0 && enemyHuntMatches(target).length === 1, "licznik wraca do zera, karta oznaczona");
+    check(chooseEnemy(state.enemyOptions.findIndex(card => card !== target)), "można wybrać inną kartę");
+    check(chooseEnemy(state.enemyOptions.indexOf(target)), "można wybrać kartę celu");
+    const restored = saveRestoreState(saveEncodeState());
+    check(restored.enemyCategory === category && restored.enemy.id === "minotaur", "wybór i etap puli zachowane w zapisie");
+    advanceEnemyRotation(state.enemy);
+    check(state.enemyCategory === (category < 3 ? category + 1 : 1) && state.huntIvOpen === (category === 3), "rotacja po wybraniu celu odpowiada etapowi puli");
+  }
+  inst.hunt.counter = 4;
+  events.length = 0;
+  const alreadyMatching = cards(["minotaur", "rare", frozen], "bear", "bull");
+  check(questHuntTrack(alreadyMatching).matched && !rollsOf().length && inst.hunt.counter === 0, "pasująca karta resetuje licznik bez rzutu");
+}
+
 // Oznaczenia wszystkich pasujących kart (również zwykłych) bez zastępowania ramki rzadkości.
 {
   const inst = startHunt("beast-hunt", 27);
@@ -1171,6 +1239,8 @@ const statsOf = enemy => (enemy.bonuses ?? []).map(row => row.stat).sort();
   bad(objective => {objective.kinds = ["nie-ma"]}, "nieznany rodzaj");
   bad(objective => {objective.bonuses = []}, "nieznane pole celu");
   bad((objective, row) => {row.goal.objectives = []}, "brak celów");
+  bad((objective, row) => {row.goal.tracking = {anyCategory:"tak"}}, "nieprawidłowy tryb tropienia");
+  bad((objective, row) => {row.goal.tracking = {chances:[30, 95]}}, "sekwencja polowania bez końcowego 100%");
   bad((objective, row) => {row.goal.objectives = [objective, {...objective}]}, "powtórzone ID celu");
   bad((objective, row) => {row.abandonable = false;row.kind = "trial";row.abandonable = true}, "nieprawidłowa próba");
   check(validateQuestSettings({...questSettingsDefaults, huntTrackChances:[35, 50]}).length > 0, "sekwencja tropienia musi kończyć się na 100%");

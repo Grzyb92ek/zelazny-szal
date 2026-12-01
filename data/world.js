@@ -557,7 +557,7 @@ const worldCatalog = {
       "requires": [],
       "weight": 10,
       "limit": 1,
-      "abandonable": false,
+      "abandonable": true,
       "goal": {
         "amount": 30
       },
@@ -581,7 +581,7 @@ const worldCatalog = {
       "requires": [],
       "weight": 10,
       "limit": 1,
-      "abandonable": false,
+      "abandonable": true,
       "goal": {
         "amount": 50
       },
@@ -605,7 +605,7 @@ const worldCatalog = {
       "requires": [],
       "weight": 10,
       "limit": 1,
-      "abandonable": false,
+      "abandonable": true,
       "goal": {
         "amount": 250
       },
@@ -629,10 +629,10 @@ const worldCatalog = {
       "requires": [],
       "weight": 10,
       "limit": 1,
-      "abandonable": false,
+      "abandonable": true,
       "goal": {
         "itemId": "health-potion",
-        "count": 5
+        "count": 3
       },
       "rewards": [
         {
@@ -654,10 +654,10 @@ const worldCatalog = {
       "requires": [],
       "weight": 10,
       "limit": 1,
-      "abandonable": false,
+      "abandonable": true,
       "goal": {
         "itemId": "health-potion",
-        "count": 10
+        "count": 5
       },
       "rewards": [
         {
@@ -679,10 +679,10 @@ const worldCatalog = {
       "requires": [],
       "weight": 10,
       "limit": 1,
-      "abandonable": false,
+      "abandonable": true,
       "goal": {
         "itemId": "health-potion",
-        "count": 15
+        "count": 10
       },
       "rewards": [
         {
@@ -1393,7 +1393,18 @@ const worldCatalog = {
             "count": 1,
             "freezeBonuses": true
           }
-        ]
+        ],
+        "tracking": {
+          "anyCategory": true,
+          "chances": [
+            30,
+            45,
+            60,
+            80,
+            95,
+            100
+          ]
+        }
       },
       "rewards": [
         {

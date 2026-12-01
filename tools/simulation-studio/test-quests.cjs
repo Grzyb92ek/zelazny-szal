@@ -27,6 +27,9 @@ const build = engine.prepareCampaign(config);
   assert.equal(questDecision(state,[offer("trial"),claim],strategy,random,value),claim,"odbiór nagrody ma pierwszeństwo");
   const deliver = {type:"deliver",id:"d",cost:{gold:30,potions:0},rewards:rewards()};
   assert.equal(questDecision(state,[offer("gold"),deliver],strategy,random,value),deliver,"dostawa po przyjęciu");
+  const stuckGold = {...deliver,type:"abandon",kind:"gold",age:14};
+  assert.equal(questDecision({...state,gold:20},[stuckGold],strategy,random,value),stuckGold,"brak złota pozwala porzucić utknięty kontrakt");
+  assert.equal(questDecision({...state,gold:20},[{...stuckGold,age:13}],strategy,random,value),null,"strategia daje czas na dostawę");
   const cheap = offer("gold",{cost:{gold:30,potions:0},rewards:rewards({exp:150})});
   assert.equal(questDecision(state,[cheap],strategy,random,value),cheap,"opłacalna dostawa złota zostaje przyjęta");
   const poor = offer("gold",{cost:{gold:30,potions:0},rewards:rewards({exp:20})});
@@ -164,7 +167,15 @@ assert.ok(pools > 500 && accepted > 500 && claims > 300,"rozgrywki dotykają ca�
   for (let seed = 1; seed <= 40; seed++) {
     for (const preset of ["balanced","defensive","offensive","berserker"]) {
       const meter = campaignTelemetry(total,seed,seed,{detail:true});
-      const result = engine.runCampaign(build,seed,player(normalize(preset)),{observe:meter.observe,trace:(type,state) => {
+      let stage = 4;
+      const observe = (type,data) => {
+        meter.observe(type,data);
+        if(type!=="battle")return;
+        const allowed = stage === 3 ? [1,4] : [stage % 4 + 1];
+        assert.ok(allowed.includes(data.poolCategory),"etap puli podąża za rotacją niezależnie od wybranej karty");
+        stage = data.poolCategory;
+      };
+      const result = engine.runCampaign(build,seed,player(normalize(preset)),{observe,trace:(type,state) => {
         assert.ok(state.quests.active.combat <= 1,"najwyżej jedno zadanie bojowe: próba albo polowanie");
         assert.ok(state.quests.active.contracts <= 1);
       }});
@@ -179,10 +190,10 @@ assert.ok(pools > 500 && accepted > 500 && claims > 300,"rozgrywki dotykają ca�
   assert.ok(hunts.successes <= hunts.rolls && hunts.forced <= hunts.successes,"wymuszone cele wynikają z udanych rzutów (jeden rzut = najwyżej jedna podmiana)");
   assert.equal(hunts.winsByRank.common + hunts.winsByRank.uncommon + hunts.winsByRank.rare,hunts.wins,"postęp według rzadkości sumuje się do postępu");
   assert.ok(hunts.forcedIV <= hunts.forced && hunts.ivEncounters >= 0);
-  // Brak farmienia IV: starć z przeciwnikami IV nigdy nie ma więcej niż starć z przeciwnikami III.
-  const cat = label => results.variants.filter(row => row.categoryLabel === label).reduce((sum,row) => sum + row.encounters,0);
-  assert.ok(hunts.ivEncounters <= cat("3"),"starcia IV (" + hunts.ivEncounters + ") nie przekraczają starć III (" + cat("3") + ")");
+  assert.ok(hunts.crossCategory <= hunts.forced);
   const huntRows = results.quests.filter(row => row.kind === "hunt");
+  assert.ok(huntRows.every(row => row.huntCrossCategory === 0 || row.id === "minotaur-head"));
+  assert.ok(huntRows.every(row => row.completed === 0 || row.meanWinsToComplete >= 1));
   assert.ok(huntRows.length === 10 && huntRows.every(row => row.accepted >= row.completed && row.completed >= row.claimed));
   assert.ok(huntRows.some(row => row.blockRounds > 0) && results.variants.some(row => row.rank !== "common"));
   const markdown = exportReport({kind:"campaign",status:"completed",meta:{...input.meta,date:new Date().toISOString(),hardware:{},config:{...config,seed:1,count:runs},build:{className:"Barbarzyńca",subclassName:"Berserk"}},

@@ -90,9 +90,13 @@ function huntBaseMatches(objective, base) {
     (!objective.categories?.length || objective.categories.includes(base.category));
 }
 // Szansa następnej kwalifikującej się próby tropienia: po wyczerpaniu sekwencji obowiązuje jej ostatnia wartość (domyślnie 100%).
-function huntTrackChance(settings, counter) {
-  const sequence = settings.huntTrackChances?.length ? settings.huntTrackChances : questSettingsDefaults.huntTrackChances;
+function huntTrackChance(settings, counter, tracking) {
+  const sequence = tracking?.chances ?? (settings.huntTrackChances?.length ? settings.huntTrackChances : questSettingsDefaults.huntTrackChances);
   return sequence[Math.min(Math.max(0, counter), sequence.length - 1)];
+}
+function huntTrackChancesValid(chances) {
+  return Array.isArray(chances) && chances.length >= 1 && chances.length <= 12 && chances.at(-1) === 100 &&
+    chances.every(value => Number.isFinite(value) && value >= 0 && value <= 100);
 }
 // Ranga wymuszonego wariantu: jedna dozwolona ranga albo losowanie według wag huntForcedRanks (domyślnie 80% niepospolitych, 20% rzadkich).
 function huntPickRank(objective, settings, random) {
@@ -258,7 +262,7 @@ function validateQuestDefinition(row, context = {}) {
   if (quest.availability === "starter" && (quest.requires.length || quest.minLevel > 1 || quest.minWins > 0)) fail("zadanie startowe nie może mieć wymagań.");
   const goal = quest.goal;
   if (!goal || typeof goal !== "object" || Array.isArray(goal)) {fail("brak warunku ukończenia.");return errors}
-  const goalKeys = {level:["level"], quests:["count", "availability", "kind", "ids"], trial:["battles"], gold:["amount"], items:["itemId", "count"], hunt:["objectives"]}[quest.kind];
+  const goalKeys = {level:["level"], quests:["count", "availability", "kind", "ids"], trial:["battles"], gold:["amount"], items:["itemId", "count"], hunt:["objectives", "tracking"]}[quest.kind];
   if (Object.keys(goal).some(key => !goalKeys.includes(key))) fail("nieznane pole warunku ukończenia.");
   if (quest.kind === "level" && !integer(goal.level, 1, questMaxLevel)) fail("warunek poziomu musi być liczbą całkowitą od 1 do " + questMaxLevel + ".");
   if (quest.kind === "quests") {
@@ -268,7 +272,18 @@ function validateQuestDefinition(row, context = {}) {
     if (goal.ids !== undefined && (!Array.isArray(goal.ids) || goal.ids.some(id => typeof id !== "string" || (context.ids && !context.ids.has(id))))) fail("warunek wskazuje nieistniejące zadania.");
   }
   if (quest.kind === "trial" && !integer(goal.battles, 1, 100)) fail("liczba walk próby musi być z zakresu 1–100.");
-  if (quest.kind === "hunt") validateHuntObjectives(goal.objectives, context, fail, integer);
+  if (quest.kind === "hunt") {
+    validateHuntObjectives(goal.objectives, context, fail, integer);
+    const tracking = goal.tracking;
+    if (tracking !== undefined) {
+      if (!tracking || typeof tracking !== "object" || Array.isArray(tracking) ||
+          Object.keys(tracking).some(key => !["anyCategory", "chances"].includes(key))) fail("nieprawidłowa konfiguracja tropienia (tracking).");
+      else {
+        if (tracking.anyCategory !== undefined && typeof tracking.anyCategory !== "boolean") fail("tropienie w każdej kategorii (anyCategory) musi być wartością logiczną.");
+        if (tracking.chances !== undefined && !huntTrackChancesValid(tracking.chances)) fail("szanse polowania (chances) to lista od 1 do 12 liczb 0–100, której ostatnia wartość wynosi 100.");
+      }
+    }
+  }
   if (quest.kind === "gold" && !integer(goal.amount, 1, 1000000)) fail("kwota dostawy musi być liczbą całkowitą od 1 do 1 000 000.");
   if (quest.kind === "items") {
     if (!integer(goal.count, 1, 1000)) fail("liczba przedmiotów do oddania musi być z zakresu 1–1000.");
@@ -366,8 +381,7 @@ function validateQuestSettings(settings) {
   const errors = Object.entries(questSettingsRanges).flatMap(([key, [name, min, max]]) =>
     Number.isSafeInteger(settings[key]) && settings[key] >= min && settings[key] <= max ? [] : ["ustawienie „" + name + "” musi być liczbą całkowitą od " + min + " do " + max + "."]);
   const chances = settings.huntTrackChances;
-  if (chances !== undefined && (!Array.isArray(chances) || chances.length < 1 || chances.length > 12 ||
-      chances.some(value => !Number.isFinite(value) || value < 0 || value > 100) || chances.at(-1) !== 100)) {
+  if (chances !== undefined && !huntTrackChancesValid(chances)) {
     errors.push("szanse tropienia (huntTrackChances) to lista od 1 do 12 liczb 0–100, której ostatnia wartość wynosi 100.");
   }
   const forced = settings.huntForcedRanks;

@@ -319,6 +319,7 @@ const campaign = (() => {
           if(!Number.isInteger(picked)||!chooseEnemy(picked))fault("transaction","Odrzucony wybór przeciwnika "+picked);
           emit?.("paths",{round:state.round,options,chosen:picked});
         }
+        const poolCategory=state.enemyCategory;
         const enemy={id:state.enemy.id,name:state.enemy.name,category:state.enemy.category,skill:state.enemy.skill,
           skillName:enemySkillNames[state.enemy.skill],rank:state.enemy.rank??"common",rankName:enemyRankOf(enemySettings(),state.enemy.rank??"common").name,
           kind:state.enemy.kind??null,kindName:enemyKindOf(enemySettings(),state.enemy.kind)?.name??null,tags:[...(state.enemy.tags??[])],
@@ -347,7 +348,7 @@ const campaign = (() => {
         currentFight=yield {random,observe};
         attacks+=encounterAttacks;
         const fightReport=settledReport??currentFight.report??{};
-        emit?.("battle",{round:state.round,enemy,outcome:currentFight.outcome,gold:state.gold-cash,reward:fightReport.reward??0,exp:fightReport.exp??0,stolen:fightReport.stolen??0,
+        emit?.("battle",{round:state.round,enemy,poolCategory,outcome:currentFight.outcome,gold:state.gold-cash,reward:fightReport.reward??0,exp:fightReport.exp??0,stolen:fightReport.stolen??0,
           stealAttempts:fightReport.stealAttempts??0,stealSuccesses:fightReport.stealSuccesses??0,
           points:{general:fightReport.generalPoints??0,subclass:fightReport.subclassPoints??0},
           levelPoints:Object.fromEntries(skillPools.map(pool=>[pool,skillPointsGranted(skillCatalog.settings,pool,beforeLevel,state.level)])),

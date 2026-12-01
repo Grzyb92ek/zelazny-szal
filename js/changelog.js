@@ -14,7 +14,7 @@ const gameChangelog = [
         "Rzadkości przeciwników: niepospolity (zielona ramka) ma jedną dodatkową statystykę i daje o 25% więcej złota i EXP, rzadki (niebieska ramka) ma dwie i daje o 50% więcej. Zwykli (biała ramka) są najczęstsi.",
         "Przeciwnicy mają rodzaj (np. bestia, humanoid, człowiek).",
         "Polowania: dziesięć zadań łowieckich (dwa poziomowe od 5. i 7. poziomu oraz osiem losowych kontraktów, m.in. Plaga dzików, Krwawe żniwa, Bagienne łowy, Wielkie polowanie i Głowa Minotaura). Każde ma jeden lub kilka celów, a niektóre wymagają przeciwnika z konkretnymi dodatkowymi statystykami, wylosowanymi i pokazanymi przed przyjęciem zadania.",
-        "Tropienie: gdy masz aktywne polowanie, kolejne pule przeciwników mogą zawierać cel. To osobny rzut, a nie naturalna szansa wystąpienia przeciwnika: zaczyna od 35% i rośnie z każdą nieudaną próbą aż do pewności, a zwykli przeciwnicy nie są wymuszani. Nie musisz walczyć z celem, a odświeżenie gry nie zmienia puli.",
+        "Tropienie: gdy masz aktywne polowanie, kolejne pule przeciwników mogą zawierać cel. Szansa osobnego rzutu zwykle zaczyna się od 35% i rośnie po nieudanych próbach aż do pewności. Możesz wybrać inną kartę, a odświeżenie gry zachowuje pulę.",
         "Pasujące karty przeciwników (także zwykłych) mają napis „CEL POLOWANIA” z ikoną zwoju i pulsującą ramką. Dziennik pokazuje postęp każdego celu, wymagane rangi i statystyki oraz szansę następnej próby tropienia. Polowanie można porzucić, a jedno zadanie bojowe (próba lub polowanie) jest aktywne naraz.",
         "Wiki przedmiotów: encyklopedia wszystkich rzadkich przedmiotów ze statystykami i efektami specjalnymi, z wyszukiwarką.",
         "Zadania i kontrakty: trzy zadania startowe od początku gry, zadanie poziomowe Podatek od krwi i losowe kontrakty. Po 3. zwycięstwie i dalej co 3 tablica ogłoszeń proponuje trzy kontrakty do wyboru (jeden aktywny naraz).",
@@ -23,6 +23,9 @@ const gameChangelog = [
         "Changelog w grze: historia zmian dostępna także bez internetu."
       ]},
       {title: "Zmiany", items: [
+        "Losowe kontrakty na złoto i mikstury można porzucić w dzienniku po potwierdzeniu. Zaopatrzenie medyka wymaga 3 mikstur, Polowy szpital 5, a Ofiara dla Croma 10.",
+        "W Głowie Minotaura możesz wytropić rzadkiego Minotaura w każdej kategorii. Szansa rośnie od 30% do 100% po pięciu nieudanych próbach. Nadal wybierasz, z kim walczysz.",
+        "Pierwszy atak Minotaura zadaje o 65% więcej obrażeń zamiast podwójnych. Pierwsze trafienie nadal ogłusza.",
         "Krwawa przemiana zamienia więcej regeneracji na leczenie przy trafieniu, a regeneracja jest po niej mniejsza."
       ]}
     ]

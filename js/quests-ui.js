@@ -176,11 +176,13 @@ function questLogEntry(inst) {
     }
     if (def.abandonable && !questNoAbandon(def.kind)) {
       const hunt = def.kind === "hunt";
-      const button = questEl("button", hunt ? "Porzuć polowanie" : "Porzuć zadanie", "btn quest-abandon");
+      const delivery = questKinds[def.kind].delivery;
+      const label = hunt ? "polowanie" : delivery ? "kontrakt" : "zadanie";
+      const button = questEl("button", "Porzuć " + label, "btn quest-abandon");
       button.title = hunt ? "Porzucenie zdejmuje oznaczenia i wpływ tropienia, ale nie usuwa już wygenerowanych przeciwników." : "Porzucenie nie daje nagrody i nie przywraca wykorzystanej puli.";
       button.onclick = () => {
         if (confirm(hunt ? "Porzucić polowanie „" + def.name + "”? Postęp przepadnie, a oznaczenia i tropienie znikną. Już wygenerowani przeciwnicy zostaną." :
-            "Porzucić zadanie „" + def.name + "”? Nie dostaniesz nagrody, a wykorzystana pula nie wróci.")) {
+            "Porzucić " + label + " „" + def.name + "”? Nie dostaniesz nagrody, a wykorzystana pula nie wróci.")) {
           abandonQuest(inst);
           renderQuests();
         }

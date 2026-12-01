@@ -145,14 +145,15 @@ function enemySetup() {
 
 // Po zwycięstwie: przesuwa cykl kategorii; po kategorii 3 wykonuje jedyne losowanie dodatkowego starcia.
 function advanceEnemyRotation(enemy) {
-  if (![1, 2, 3, 4].includes(enemy.category)) return;
-  // Cała pula dodatkowa jest etapem IV, także po wyborze jednego z przeciwników III.
-  if (state.enemyCategory === 4 || enemy.category === 4) {
+  // Rotację wyznacza etap wygenerowanej puli, również gdy tropienie podmieniło kartę na przeciwnika z innej kategorii.
+  const category = state.enemy === enemy || state.enemyCategory === 4 ? state.enemyCategory : enemy.category;
+  if (![1, 2, 3, 4].includes(category)) return;
+  if (category === 4) {
     state.enemyCategory = 1;
     return;
   }
-  state.enemyCategory = enemy.category % 3 + 1;
-  if (enemy.category !== 3) return;
+  state.enemyCategory = category % 3 + 1;
+  if (category !== 3) return;
   // Okazja na pulę IV po III: naturalny rzut poniżej, a gdy się nie uda, polowanie może wykonać najwyżej jeden własny rzut (enemySetup).
   state.huntIvOpen = true;
   const eligible = enemies[3].filter(candidate => enemyMinPlayerLevel(candidate) <= state.level);

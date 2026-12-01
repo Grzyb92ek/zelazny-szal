@@ -867,7 +867,7 @@ const effectCatalog = {
       "trigger": "onAttack",
       "action": "scaleAttack",
       "target": "self",
-      "value": 2,
+      "value": 1.65,
       "limit": 1
     },
     {
