@@ -630,3 +630,65 @@ button.gear-slot,button.backpack-slot {cursor:pointer;touch-action:manipulation;
 .game-header:has(.game-menu-button:not([hidden])){padding-top:34px}
 .start-save-note{margin:0;max-width:340px}
 .start-save-note[hidden],.start-btn[hidden]{display:none}
+
+/* Wybór przeciwnika: do trzech kart; ramka zależy od rzadkości (biała, zielona, niebieska). */
+.enemy-choice-note {margin:0;text-align:center}
+.next-enemy {container:enemy-paths / inline-size}
+.enemy-choices {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:stretch}
+@container enemy-paths (min-width:560px) {
+  .enemy-choices:not([data-count="1"]) {grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+  .enemy-choices:not([data-count="1"]) .enemy-card-head {grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}
+  .enemy-choices:not([data-count="1"]) .enemy-card .next-portrait {width:min(112px,70%)}
+  .enemy-choices:not([data-count="1"]) .enemy-chips {justify-content:center}
+  .enemy-choices:not([data-count="1"]) .next-rows {grid-template-columns:minmax(0,1fr)}
+  .enemy-choices:not([data-count="1"]) .hunt-badge {gap:5px;padding:3px 4px;font-size:12px;letter-spacing:.2px}
+  .enemy-choices:not([data-count="1"]) .hunt-badge-icon {width:18px;height:18px}
+  .enemy-choices:not([data-count="1"]) .hunt-badge-text {overflow-wrap:normal;white-space:nowrap}
+  .enemy-choices:not([data-count="1"]) .next-extra-toggle {flex-wrap:wrap;gap:2px 6px}
+}
+.enemy-card {--rank-color:#f2f2f2;--rank-glow:#ffffff44;position:relative;display:flex;flex-direction:column;gap:8px;min-width:0;padding:10px;cursor:pointer;
+  border:3px solid var(--rank-color);background:var(--ui-panel-texture) center/256px repeat,#150d0b;background-blend-mode:multiply;
+  box-shadow:inset 0 0 0 1px #000,0 0 0 1px #000,0 0 10px var(--rank-glow);transition:transform .12s ease-out,box-shadow .12s}
+.enemy-card.rank-uncommon {--rank-color:#4fd35f;--rank-glow:#4fd35f55}
+.enemy-card.rank-rare {--rank-color:#4aa8ff;--rank-glow:#4aa8ff66}
+.enemy-card.rank-elite {--rank-color:#b072ff;--rank-glow:#b072ff66}
+.enemy-card.rank-boss {--rank-color:#ff5a4a;--rank-glow:#ff5a4a66}
+.enemy-card:hover {transform:translateY(-2px)}
+.enemy-card:focus-visible {outline:2px solid var(--ui-gold-hi);outline-offset:3px}
+.enemy-card.is-selected {box-shadow:inset 0 0 0 1px #000,0 0 0 2px #000,0 0 0 4px var(--rank-color),0 0 18px var(--rank-glow);transform:none}
+.enemy-card-head {display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;align-items:center}
+.enemy-card .next-rows {grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px}
+.enemy-card .next-portrait {border-width:12px;border-image-width:24px;width:100%}
+.enemy-card .next-name {display:block;margin:0 0 4px;font-size:clamp(17px,1.5vw,22px);overflow-wrap:break-word;word-break:normal}
+.enemy-chips {display:flex;flex-wrap:wrap;gap:4px}
+.enemy-chip {padding:1px 6px;border:1px solid #6b5443;background:#241a16;color:var(--ui-muted);font:12px var(--ui-title);white-space:nowrap}
+.enemy-chip.rank-chip {border-color:var(--rank-color);color:var(--rank-color);font-weight:700}
+.enemy-card .next-row {font-size:14px;padding:0 5px}
+.enemy-card .next-row b {font-size:15px}
+.enemy-bonuses {display:grid;gap:3px;padding:4px 6px;border:1px solid var(--rank-color);background:#0d0a09}
+.enemy-bonuses-title {color:var(--rank-color);font:700 13px var(--ui-title)}
+.enemy-bonus {color:#7dff7d;font:700 14px var(--ui-title)}
+.enemy-card .next-abilities {gap:4px}
+.enemy-card .next-ability {font-size:14px}
+.enemy-card .next-extra {position:static}
+.enemy-card .next-extra-toggle {min-height:0;margin:0;padding:3px 8px;border:1px solid #6b5443;border-image:none;background:#241a16;font-size:13px;cursor:pointer;list-style:none}
+.enemy-card .next-extra-count {font-size:12px}
+.enemy-card .next-extra-toggle::-webkit-details-marker {display:none}
+.enemy-card .next-extra-toggle::after {content:"▾";color:var(--ui-gold-hi);font-size:16px;transition:transform .15s}
+.enemy-card details[open] .next-extra-toggle::after {transform:rotate(180deg)}
+.enemy-card .next-extra-frame {position:static;margin-top:4px;padding:2px;border:0;background:none;box-shadow:none}
+.enemy-reward {display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-top:auto;padding-top:4px;border-top:1px solid #6b5443;font:14px var(--ui-title)}
+.enemy-reward span {color:var(--ui-muted);margin-right:auto}
+.enemy-reward b {font-size:15px}
+.enemy-choose-hint {text-align:center;color:var(--ui-muted);font:12px var(--ui-title)}
+.enemy-card.is-selected .enemy-choose-hint {color:var(--rank-color);font-weight:700}
+
+/* Oznaczenie „CEL POLOWANIA”: osobna ramka z pulsującą poświatą jak powiadomienia o punktach umiejętności i zadaniach. */
+.hunt-badge {display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 8px;border:2px solid #ffb43a;background:linear-gradient(#5a2a0c,#2b1206);
+  color:#ffd86a;font:800 clamp(14px,1.4vw,17px)/1.1 var(--ui-title);letter-spacing:.8px;text-shadow:0 1px 0 #000,0 0 8px #ff8a2a;animation:uiAlertPulse 1.6s ease-in-out infinite}
+.hunt-badge-icon {flex:none;width:24px;height:24px;color:#ff9d2e;filter:drop-shadow(0 0 3px #000)}
+.hunt-badge-text {min-width:0;overflow-wrap:anywhere;text-align:center}
+.enemy-card.is-hunt-target {border-style:double;border-width:5px}
+@media(prefers-reduced-motion:reduce) {
+  .hunt-badge,.enemy-card {animation:none;transition:none}
+}

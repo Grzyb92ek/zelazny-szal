@@ -142,7 +142,7 @@ assert(enemyArmorPenetration({skill:"pierce",power:2})===2&&enemyArmorPenetratio
   chance(0);
   assert(state.bonusEnemyId==="puffer-toad","a stored roll is not repeated after refresh or location change");
   enemySetup();
-  assert(state.enemy.id==="puffer-toad"&&state.bonusEnemyId===null&&state.enemy.gold===20+Math.floor((state.round-1)*.5),"stored bonus fight starts with the toad");
+  assert(state.enemy.id==="puffer-toad"&&state.bonusEnemyId===null&&state.enemy.gold===enemyRewardValue(20+Math.floor((state.round-1)*.5),state.enemy.rewardMultiplier),"stored bonus fight starts with the toad (nagroda z mnożnikiem rzadkości)");
   chance(10);
   // Nagroda: Ropucha daje 10 złota więcej niż Dzik na tej samej rundzie.
   for(const round of [1,2,5,10]){
@@ -201,8 +201,8 @@ try {
   state.enemy={name:"Cel",hp:40,damage:10,armor:3,skill:"none",healOnHit:6,damageReflect:3,armorPenetration:2};
   render();
   assert(state.healOnHit===4&&state.damageReflect===5&&state.armorPenetration===5,"class and equipment modifiers sum without counting both weapon slots");
-  assert($("nextEnemyStats").innerHTML.includes("Odbicie obrażeń")&&$("nextEnemyStats").innerHTML.includes("6 HP / trafienie"),"enemy preview shows combat modifiers");
-  const combatEnemy=state.enemy;state.enemy=scaleEnemy(worldCatalog.enemies.find(enemy=>enemy.id==="bat"),1);render();assert($("nextExtraCount").textContent==="Brak"&&$("nextEnemyStats").innerHTML.includes("Brak dodatkowych statystyk")&&$("nextEnemyMain").innerHTML.includes("Szybkość"),"preview counts only active extra stats and shows zero when none");
+  assert($("nextChoices").innerHTML.includes("Odbicie obrażeń")&&$("nextChoices").innerHTML.includes("6 HP / trafienie"),"enemy preview shows combat modifiers");
+  const combatEnemy=state.enemy;state.enemy=scaleEnemy(worldCatalog.enemies.find(enemy=>enemy.id==="bat"),1);render();assert($("nextChoices").innerHTML.includes('next-extra-count">Brak<')&&$("nextChoices").innerHTML.includes("Brak dodatkowych statystyk")&&$("nextChoices").innerHTML.includes("Szybkość"),"preview counts only active extra stats and shows zero when none");
   state.enemy=combatEnemy;render();
   const upgraded=promote(state.gear.left);
   assert(upgraded.armorPenetration===3&&itemDescription(upgraded).includes("Przebicie pancerza +3."),"penetration upgrade and description");

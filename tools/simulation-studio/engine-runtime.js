@@ -61,7 +61,10 @@
       wheels: skillCatalog.wheels.map(({id, name, nodes, links}) => ({id, name, nodes: nodes.map(({id, name, cost, level, maxRank, rankCosts, requireMode}) =>
         ({id, name, cost, level, requireMode, maxRank: maxRank ?? 1, rankCosts: rankCosts ?? []})), links})),
       items: baseItems.map(item => ({id:item.id, name:item.name, slot:item.slot, two:Boolean(item.two), rarities:equipmentRarities(item)})),
-      enemies: activeEnemies.map(({id, name, category}) => ({id, name, category})),
+      enemies: activeEnemies.map(({id, name, category, kind, rank, tags}) => ({id, name, category, kind: kind ?? null, rank: rank ?? "common", tags: tags ?? []})),
+      enemySettings: (settings => ({pathCount: settings.pathCount, kinds: settings.kinds.map(({id, name}) => ({id, name})),
+        ranks: settings.ranks.map(({id, name, chance, rewardMultiplier, bonusCount, pool, reserved}) => ({id, name, chance, rewardMultiplier, bonusCount, pool, reserved})),
+        tags: settings.tags.map(({id, name}) => ({id, name})), bonuses: settings.bonuses.map(row => ({...row}))}))(enemySettings()),
       effects: [...effectCatalog.effects.map(({id,name,action})=>({id,name,action})),
         ...modifierCatalog.map(({effect})=>({id:"advanced:"+effect.id,name:effect.name??effect.id,action:effect.action}))],
       slots: Object.fromEntries(Object.entries(slots).map(([id, [name]]) => [id,name])),
@@ -130,7 +133,13 @@
       requireValue(!item.two || (slot === "left" && !config.gear.right), "Broń dwuręczna zajmuje oba miejsca. Wybierz ją w lewej ręce.");
       equipment.push([slot, chosen.rarity === "common" ? item : chosen.rarity === "rare" ? rareFromUncommon(promote(item)) : promote(item)]);
     }
-    const build = {config, profile, points, ranks, passive, equipment, enemy:scaleEnemy(enemyBase,config.round)};
+    // Pojedynczy przeciwnik: domyślnie zwykły; ranga i konkretne premie są jawne (bez losowania), przez ten sam generator wariantów co gra.
+    const rank = enemySettings().ranks.find(({id}) => id === config.enemyRank);
+    requireValue(rank && !rank.reserved, "Nieznana albo zarezerwowana ranga przeciwnika.");
+    let enemy;
+    try {enemy = createEnemyVariant({id:enemyBase.id, round:config.round, rank:rank.id, bonuses:config.enemyBonuses});}
+    catch (error) {requireValue(false, error.message);}
+    const build = {config, profile, points, ranks, passive, equipment, enemy};
     setup(build);
     build.stats = Object.fromEntries(Object.keys(characterStatLabels).map(key => [key,key === "hp" ? state.max : state[key]]));
     for (const [key,value] of Object.entries(build.stats)) requireValue(Number.isFinite(value), `Nieprawidłowa statystyka postaci ${key}.`);

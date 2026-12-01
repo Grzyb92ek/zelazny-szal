@@ -51,16 +51,81 @@ function scaleEnemy(enemy, round) {
 // Szansa, że przeciwnik kategorii 4 pojawi się po wygranej z kategorią 3 (losowanie raz na zwycięstwo).
 function enemySpawnChance(enemy){return enemy.spawnChance ?? 0}
 
+// Limity statystyk silnika, które respektuje generator premii rzadkości (te same, co w walce).
+function enemyBonusLimits() {
+  return {crit:100, damageReduction:100, dodgeChance:statLimits.dodgeChance, blockChance:blockRules(effectCatalog).blockChanceMax};
+}
+const enemySettings = () => enemySettingsOf(worldCatalog);
+
+// Wspólny generator wariantu: id bazowego przeciwnika, runda skalowania, ranga i (opcjonalnie) konkretne premie.
+// Bez listy bonuses premie są losowane z puli rangi. Przyszłe questy mogą żądać konkretnego ID, rangi i statystyk.
+function createEnemyVariant({id, round = state.round, rank = "common", bonuses, random = gameRandom}) {
+  const base = worldCatalog.enemies.find(enemy => enemy.id === id);
+  if (!base) throw new Error("Nieznany przeciwnik " + id + ".");
+  const settings = enemySettings(), limits = enemyBonusLimits();
+  const scaled = scaleEnemy(base, round);
+  const chosen = bonuses ? resolveEnemyBonuses(settings, rank, bonuses) : rollEnemyBonuses(settings, rank, scaled, random, limits);
+  return buildEnemyVariant(scaled, rank, chosen, settings, limits);
+}
+
+// Nazwa z rangą wariantu (zwykły bez dopisku), np. w nagłówku walki.
+function enemyDisplayName(enemy) {
+  const rank = enemy.rank && enemy.rank !== "common" ? enemyRankOf(enemySettings(), enemy.rank).name : "";
+  return rank ? enemy.name + " (" + rank + ")" : enemy.name;
+}
+
+// Wybór aktywnego przeciwnika z puli: state.enemy zawsze wskazuje zaznaczoną opcję.
+function selectEnemyOption(index) {
+  const option = state.enemyOptions?.[index];
+  state.enemyChoice = option ? index : 0;
+  state.enemy = option ?? null;
+  state.enemyHp = option?.hp ?? 0;
+}
+// Opcje do pokazania: pula; dla starszych stanów bez puli pojedynczy przeciwnik.
+function enemyChoices() {
+  return state.enemyOptions?.length ? state.enemyOptions : state.enemy ? [state.enemy] : [];
+}
+function chooseEnemy(index) {
+  if (state.phase !== "main" || !state.enemyOptions?.[index]) return false;
+  selectEnemyOption(index);
+  return true;
+}
+
+// Statystyki opcji liczą się dla jej przeciwnika, a nie dla aktualnie zaznaczonego (podgląd kart, strategie symulacji).
+function withPreviewEnemy(enemy, read) {
+  const prior = state.enemy;
+  state.enemy = enemy;
+  try {return read()} finally {state.enemy = prior}
+}
+
+// Cele polowania ustawia przyszła mechanika questów: {id, enemyId?, rank?, kind?, tag?, bonuses?}.
+// Karta jest oznaczana tylko wtedy, gdy pasuje do co najmniej jednego aktywnego celu (może ich być więcej).
+function enemyHuntMatches(enemy, targets = state.huntTargets ?? []) {
+  return targets.filter(target =>
+    (target.enemyId === undefined || target.enemyId === enemy.id) &&
+    (target.rank === undefined || target.rank === enemy.rank) &&
+    (target.kind === undefined || target.kind === enemy.kind) &&
+    (target.tag === undefined || (enemy.tags ?? []).includes(target.tag)) &&
+    (target.bonuses ?? []).every(stat => (enemy.bonuses ?? []).some(row => row.stat === stat)));
+}
+// Przewidywane podstawowe nagrody (przed premiami gracza): to samo rozliczenie, które stosuje walka.
+function enemyRewardPreview(enemy) {
+  return {gold: enemy.gold, exp: enemyExpReward(enemy)};
+}
+
 // Licznik rund (state.round) steruje skalowaniem. Kolejność kategorii trzyma state.enemyCategory.
 // Standardowy cykl to 1 → 2 → 3 → 1; po wygranej z kategorią 3 gra może dodać przeciwnika kategorii 4.
+// Pula ścieżek (do settings.pathCount opcji) powstaje raz: zmiana zaznaczenia, Miasto i odświeżenie jej nie losują ponownie.
 function enemySetup() {
   const bonus = state.bonusEnemyId;
   const pool = bonus
     ? enemies[3].filter(enemy => enemy.id === bonus)
     : enemies[(state.enemyCategory ?? 1) - 1].filter(enemy => enemyMinPlayerLevel(enemy) <= state.level);
   state.bonusEnemyId = null;
-  state.enemy = pool.length ? scaleEnemy(pool[Math.floor(gameRandom() * pool.length)], state.round) : null;
-  state.enemyHp = state.enemy?.hp ?? 0;
+  const settings = enemySettings();
+  state.enemyOptions = generateEnemyOptions({pool, count: bonus ? 1 : settings.pathCount, random: gameRandom, settings,
+    limits: enemyBonusLimits(), scale: base => scaleEnemy(base, state.round)});
+  selectEnemyOption(0);
 }
 
 // Po zwycięstwie: przesuwa cykl kategorii; po kategorii 3 wykonuje jedyne losowanie dodatkowego starcia.

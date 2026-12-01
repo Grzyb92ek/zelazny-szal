@@ -105,6 +105,9 @@ function saveRestoreState(encoded){
   const restored=Object.assign(fresh(),decoded);
   if(restored.gear?.right?.$same==="left")restored.gear.right=restored.gear.left;
   restored.questStates=Object.assign(Object.create(null),decoded.questStates);
+  // Zaznaczony przeciwnik i opcja puli to ten sam obiekt (jak przed zapisem).
+  const chosen=Array.isArray(restored.enemyOptions)?restored.enemyOptions[restored.enemyChoice]:undefined;
+  if(chosen)restored.enemy=chosen;
   return restored;
 }
 
@@ -112,6 +115,22 @@ function saveRestoreState(encoded){
 const saveGearSlots=["left","right","armor","helmet","amulet","trinket"];
 const saveNum=value=>typeof value==="number"&&Number.isFinite(value);
 function saveItemOk(item){return item&&typeof item==="object"&&typeof item.id==="string"&&typeof item.name==="string"}
+// Przeciwnik w zapisie: znane ID, skończone statystyki, znana ranga i poprawne premie rzadkości.
+function saveEnemyOk(enemy){
+  if(!enemy||typeof enemy.id!=="string"||!saveNum(enemy.hp)||!worldCatalog.enemies.some(row=>row.id===enemy.id))return false;
+  if(enemy.rank!==undefined&&!enemySettings().ranks.some(rank=>rank.id===enemy.rank))return false;
+  if(enemy.rewardMultiplier!==undefined&&(!saveNum(enemy.rewardMultiplier)||enemy.rewardMultiplier<=0))return false;
+  return enemy.bonuses===undefined||(Array.isArray(enemy.bonuses)&&enemy.bonuses.every(row=>row&&enemyBonusStats[row.stat]&&saveNum(row.value)));
+}
+// Pula wyboru: do 3 różnych (id, ranga) opcji tylko w fazie wyboru; zaznaczenie wskazuje opcję w puli.
+function saveOptionsError(s){
+  if(!Array.isArray(s.enemyOptions)||!Number.isInteger(s.enemyChoice)||s.enemyChoice<0||!Array.isArray(s.huntTargets))return "niepoprawna pula przeciwników";
+  if(!s.enemyOptions.length)return null;
+  if(s.phase!=="main"||s.enemyOptions.length>3||s.enemyChoice>=s.enemyOptions.length||s.enemy!==s.enemyOptions[s.enemyChoice])return "niespójna pula przeciwników";
+  const keys=new Set(s.enemyOptions.map(enemyVariantKey));
+  if(keys.size!==s.enemyOptions.length||!s.enemyOptions.every(saveEnemyOk))return "niepoprawna pula przeciwników";
+  return null;
+}
 function saveStateError(s,allowedPhases){
   if(!s||typeof s!=="object")return "brak stanu";
   if(!allowedPhases.includes(s.phase))return "nieobsługiwana faza "+s.phase;
@@ -135,8 +154,8 @@ function saveStateError(s,allowedPhases){
   if(!(s.skillRewardKeys instanceof Set))return "niepoprawne nagrody";
   if(!s.questStates||typeof s.questStates!=="object")return "niepoprawne zadania";
   const noEnemy=s.enemy===null&&s.phase==="main";
-  if(!noEnemy&&(!s.enemy||typeof s.enemy.id!=="string"||!saveNum(s.enemy.hp)||!worldCatalog.enemies.some(enemy=>enemy.id===s.enemy.id)))return "niepoprawny przeciwnik";
-  return null;
+  if(!noEnemy&&!saveEnemyOk(s.enemy))return "niepoprawny przeciwnik";
+  return saveOptionsError(s);
 }
 
 // ---- Dostęp do pamięci przeglądarki ----
@@ -335,10 +354,10 @@ function saveShowResult(result){
   $("main").classList.add("hidden");
   $("combat").classList.remove("hidden");
   $("battleText").replaceChildren();
-  $("battleTitle").textContent="Runda "+state.round+" – "+enemy.name;
+  $("battleTitle").textContent="Runda "+state.round+" – "+enemyDisplayName(enemy);
   renderEnemySprite(enemy.art,enemy.image);
   if(typeof battleSprite==="function")for(const side of ["player","enemy"])battleSprite(side,"idle");
-  $("enemyName").textContent=enemy.name;
+  $("enemyName").textContent=enemyDisplayName(enemy);
   $("enemyAbility").textContent=enemyAbilities(enemy).map(ability=>ability.name+": "+ability.description).join(" ");
   $("battleSubclass").textContent=selectedSubclass()?.name??"";
   const r={...battleReport(),...result?.report};

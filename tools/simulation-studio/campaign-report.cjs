@@ -122,6 +122,13 @@ function context(result,brief=false) {
   if(result.enemies.length)parts.push("### Przeciwnicy\n\n"+table(["Przeciwnik","Kategoria","Starcia","Wygrane","Porażki","Odsetek porażek"],
     top(result.enemies.slice().sort((a,b)=>b.lossRate-a.lossRate||b.encounters-a.encounters),row=>
       [row.name,row.categoryLabel,n(row.encounters),n(row.wins??0),n(row.losses??0),pct(row.lossRate)])));
+  if(result.enemyRanks?.length)parts.push("### Rzadkości przeciwników (ranga wariantu)\n\n"+table(["Ranga","Pokazane w puli","Wybrane","Starcia","Wygrane","Porażki","Odsetek porażek","Śr. złoto","Śr. EXP"],
+    result.enemyRanks.map(row=>[row.name??row.rank,n(row.offered),n(row.chosen),n(row.encounters),n(row.wins),n(row.losses),pct(row.lossRate),n(row.meanGold),n(row.meanExp)])));
+  if(result.enemyKinds?.length)parts.push("### Rodzaje przeciwników\n\n"+table(["Rodzaj","Starcia","Wygrane","Porażki","Odsetek porażek","Śr. złoto","Śr. EXP"],
+    result.enemyKinds.map(row=>[row.name??row.kind,n(row.encounters),n(row.wins),n(row.losses),pct(row.lossRate),n(row.meanGold),n(row.meanExp)])));
+  if(result.enemyBonuses?.length)parts.push("### Dodatkowe statystyki z rzadkości\n\n"+table(["Statystyka","Starcia","Wygrane","Porażki","Odsetek porażek"],
+    result.enemyBonuses.map(row=>[row.stat,n(row.encounters),n(row.wins),n(row.losses),pct(row.lossRate)])));
+  if(result.pathOffers?.length)parts.push("### Pula ścieżek\n\n"+table(["Liczba opcji w puli","Rundy"],result.pathOffers.map(row=>[row.size,n(row.rounds)])));
   if(result.rounds.length&&!brief)parts.push("### Rundy i kategorie o największej liczbie porażek\n\n"+
     table(["Runda","Kategoria","Starcia","Porażki","Odsetek"],top(result.rounds.slice().sort((a,b)=>(b.losses??0)-(a.losses??0)),row=>
       [row.roundLabel,row.categoryLabel,n(row.encounters),n(row.losses??0),pct((row.losses??0)/row.encounters)])));
@@ -218,7 +225,7 @@ function csv(report) {
       row("Rozkład",name,id,metrics[id]);
       for(const [value,count] of metrics[id].histogram)row("Histogram",name,id,{value,count});
     }
-    for(const id of ["items","acquisition","enemies","rounds","abilities","paths","survival","skills","skillRanks","openings","pointSources","effectActivations"]){
+    for(const id of ["items","acquisition","enemies","enemyRanks","enemyKinds","enemyBonuses","pathOffers","rounds","abilities","paths","survival","skills","skillRanks","openings","pointSources","effectActivations"]){
       const entries=id==="abilities"?abilitiesForDisplay(metrics[id]):metrics[id]??[];
       entries.forEach((item,index)=>row(id,name,index+1,item));
     }

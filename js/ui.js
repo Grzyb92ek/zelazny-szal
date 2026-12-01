@@ -288,7 +288,7 @@ bindItemTooltip("backpack","[data-backpack-slot]","Plecak",card=>{
 window.onscroll=positionEquipmentTooltip;
 window.onresize=positionEquipmentTooltip;
 
-// Panel „Następny przeciwnik”: wartości pochodzą z battleStat, czyli z tej samej logiki co walka.
+// Panel wyboru przeciwnika: do trzech kart. Wartości każdej karty liczy ta sama logika battleStat co walka.
 const nextEnemyExtraKeys = ["crit","critD","critFloor","damageReduction","attackDamageBonus","regen","healOnHit","damageReflect","armorPenetration","blockChance","blockPower","dodgeChance"];
 const nextEnemyExtraIcons = {crit:"🎯",critD:"💥",critFloor:"🎯",damageReduction:"🛡️",attackDamageBonus:"⚔️",regen:"💚",healOnHit:"💚",damageReflect:"🔰",armorPenetration:"🗡️",blockChance:"🛡️",blockPower:"🛡️",dodgeChance:"💨"};
 const nextEnemyExtraFormat = {
@@ -296,66 +296,97 @@ const nextEnemyExtraFormat = {
   blockChance:v=>v+"%", dodgeChance:v=>v+"%", blockPower:v=>"+"+v+" p.p.",
   crit:v=>"+"+v+"%", critD:v=>"+"+v+"%", critFloor:v=>"+"+v+"%", damageReduction:v=>"+"+v+"%", attackDamageBonus:v=>"+"+v+"%"
 };
-let nextEnemyLast, nextExtraPinned=false;
 
 function nextEnemyExtraStats(enemy){
-  return nextEnemyExtraKeys.flatMap(key=>{
+  return withPreviewEnemy(enemy,()=>nextEnemyExtraKeys.flatMap(key=>{
     if(key==="critD"&&enemy.critD===undefined)return [];
     const value=battleStat("enemy",key);
     return value?[[key,value]]:[];
-  });
+  }));
 }
-
-function renderNextPortrait(enemy){
-  const art=$("nextPortraitArt");
-  art.style.backgroundImage=enemy?(enemy.image?'url("assets/'+enemy.image+'")':'url("assets/enemies.webp")'):"";
-  art.style.backgroundSize=enemy&&!enemy.image?"300% 200%":"contain";
-  art.style.backgroundPosition=enemy?(enemy.image?"center":enemySpritePositions[enemy.art]):"";
+function enemyPortraitStyle(enemy){
+  const image=enemy.image?"url('assets/"+enemy.image+"')":"url('assets/enemies.webp')";
+  return "background-image:"+image+";background-size:"+(enemy.image?"contain":"300% 200%")+";background-position:"+(enemy.image?"center":enemySpritePositions[enemy.art]);
 }
-
-function setNextExtraOpen(open){
-  $("nextEnemyStats").hidden=!open;
-  $("nextExtraToggle").setAttribute("aria-expanded",String(open));
+const huntBadgeIcon='<svg class="hunt-badge-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 1v7M16 24v7M1 16h7M24 16h7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><circle cx="16" cy="16" r="2.4" fill="currentColor"/></svg>';
+// Oznaczenie „CEL POLOWANIA”: pokazywane wyłącznie, gdy karta pasuje do aktywnego celu (state.huntTargets, ustawia je mechanika questów).
+function huntBadgeHtml(enemy){
+  const targets=enemyHuntMatches(enemy);
+  if(!targets.length)return "";
+  const names=targets.map(target=>target.label).filter(Boolean).join(", ");
+  return '<div class="hunt-badge" role="status"'+(names?' title="'+esc(names)+'"':"")+'>'+huntBadgeIcon+'<span class="hunt-badge-text">CEL POLOWANIA</span></div>';
 }
-
-function renderNextEnemy(){
-  const enemy=state.enemy;
-  if(enemy!==nextEnemyLast){nextEnemyLast=enemy;nextExtraPinned=false;setNextExtraOpen(false)}
-  // Kategoria przeciwnika działa w mechanice, ale nie jest pokazywana graczowi.
-  $("nextEnemyName").textContent=enemy?enemy.name:"Walka";
-  renderNextPortrait(enemy);
-  $("nextEnemyMain").innerHTML=enemy?[
-    ["❤️ HP",enemy.hp],["⚔️ Obrażenia",battleStat("enemy","dmg")],["🛡️ Pancerz",battleStat("enemy","armor")],
-    ["⚡ Szybkość",Math.max(.25,battleStat("enemy","speed")).toFixed(2)]
-  ].map(([label,value])=>'<div class="next-row"><span>'+label+'</span><b>'+value+'</b></div>').join(""):"";
-  const extras=enemy?nextEnemyExtraStats(enemy):[];
-  $("nextEnemyStats").innerHTML='<div class="next-extra-title">Dodatkowe statystyki ('+extras.length+')</div>'+(extras.length?extras.map(([key,value])=>
-    '<div class="next-extra-row"><span>'+nextEnemyExtraIcons[key]+" "+effectStats[key].replace(" (%)","")+'</span><b>'+nextEnemyExtraFormat[key](String(num(value)).replace(".",","))+'</b></div>'
-  ).join(""):'<div class="small next-extra-empty">Brak dodatkowych statystyk</div>');
-  $("nextExtraCount").textContent=extras.length?"Ilość: "+extras.length:"Brak";
-  // Bez dodatkowych statystyk pasek pokazuje „Brak” i nie rozwija ramki.
-  $("nextExtraToggle").disabled=!enemy||!extras.length;
-  if(!extras.length){nextExtraPinned=false;setNextExtraOpen(false)}
-  renderNextAbilities(enemy);
+function enemyBonusesHtml(enemy){
+  if(!enemy.bonuses?.length)return "";
+  return '<div class="enemy-bonuses" aria-label="Dodatkowe statystyki z rzadkości"><div class="enemy-bonuses-title">✨ Premie rzadkości</div>'+
+    enemy.bonuses.map(bonus=>'<div class="enemy-bonus" title="Premia z rzadkości, nałożona po skalowaniu rundą.">'+esc(enemyBonusText(bonus))+'</div>').join("")+'</div>';
 }
-
-// Każda zdolność ma pasek z nazwą; pełny opis pokazuje najechanie, fokus albo rozwinięcie kliknięciem.
-function renderNextAbilities(enemy){
+function enemyAbilitiesHtml(enemy){
   const abilities=enemyAbilities(enemy);
-  $("nextAbilities").innerHTML=!enemy?"":abilities.length?abilities.map(ability=>
+  return '<div class="next-abilities" aria-label="Zdolności przeciwnika">'+(abilities.length?abilities.map(ability=>
     '<button type="button" class="next-ability" aria-expanded="false"><span class="next-ability-icon" aria-hidden="true">💥</span>'+
     '<span class="next-ability-label">'+esc(ability.name)+'</span><span class="next-ability-arrow" aria-hidden="true">▾</span>'+
     '<span class="next-ability-desc">'+esc(ability.description||ability.name)+'</span></button>'
   ).join(""):'<div class="next-ability is-empty"><span class="next-ability-icon" aria-hidden="true">💥</span>'+
-    '<span class="next-ability-label">Brak zdolności specjalnych</span></div>';
+    '<span class="next-ability-label">Brak zdolności specjalnych</span></div>')+'</div>';
+}
+function enemyExtraHtml(enemy){
+  const extras=nextEnemyExtraStats(enemy);
+  return '<details class="next-extra"><summary class="next-extra-toggle"><span aria-hidden="true">✨</span><span>Dodatkowe statystyki</span><span class="next-extra-count">'+
+    (extras.length?"Ilość: "+extras.length:"Brak")+'</span></summary><div class="next-extra-frame" aria-label="Dodatkowe statystyki przeciwnika"><div class="next-extra-title">Dodatkowe statystyki ('+extras.length+')</div>'+
+    (extras.length?extras.map(([key,value])=>
+      '<div class="next-extra-row"><span>'+nextEnemyExtraIcons[key]+" "+effectStats[key].replace(" (%)","")+'</span><b>'+nextEnemyExtraFormat[key](String(num(value)).replace(".",","))+'</b></div>'
+    ).join(""):'<div class="small next-extra-empty">Brak dodatkowych statystyk</div>')+'</div></details>';
+}
+function enemyCardHtml(enemy,index,selected,total){
+  const settings=enemySettings();
+  const rank=enemyRankOf(settings,enemy.rank??"common");
+  const kind=enemyKindOf(settings,enemy.kind);
+  const tags=enemyTagsOf(settings,enemy);
+  const rows=withPreviewEnemy(enemy,()=>[
+    ["❤️ HP",enemy.hp],["⚔️ Obrażenia",battleStat("enemy","dmg")],["🛡️ Pancerz",battleStat("enemy","armor")],
+    ["⚡ Szybkość",Math.max(.25,battleStat("enemy","speed")).toFixed(2)]
+  ]);
+  const reward=enemyRewardPreview(enemy);
+  const multiplier=enemy.rewardMultiplier&&enemy.rewardMultiplier!==1?' title="Mnożnik nagród rzadkości ×'+String(enemy.rewardMultiplier).replace(".",",")+'"':"";
+  return '<article class="enemy-card rank-'+esc(rank.id)+(selected?" is-selected":"")+(enemyHuntMatches(enemy).length?" is-hunt-target":"")+'" role="radio" aria-checked="'+selected+'" tabindex="'+(selected?0:-1)+
+    '" data-enemy-choice="'+index+'" aria-label="'+esc(enemy.name+", "+rank.name)+'">'+huntBadgeHtml(enemy)+
+    '<div class="enemy-card-head"><div class="next-portrait" aria-hidden="true"><span class="next-portrait-art" style="'+enemyPortraitStyle(enemy)+'"></span></div>'+
+    '<div class="enemy-card-title"><strong class="next-name">'+esc(enemy.name)+'</strong><div class="enemy-chips"><span class="enemy-chip rank-chip">'+esc(rank.name)+'</span>'+
+    (kind?'<span class="enemy-chip">'+esc(kind.name)+'</span>':"")+tags.map(tag=>'<span class="enemy-chip tag-chip">'+esc(tag.name)+'</span>').join("")+'</div></div></div>'+
+    '<div class="next-rows">'+rows.map(([label,value])=>'<div class="next-row"><span>'+label+'</span><b>'+value+'</b></div>').join("")+'</div>'+
+    enemyBonusesHtml(enemy)+enemyAbilitiesHtml(enemy)+enemyExtraHtml(enemy)+
+    '<div class="enemy-reward"'+multiplier+'><span>Nagroda</span><b class="gold">'+reward.gold+' zł</b><b>'+reward.exp+' EXP</b></div>'+
+    (total>1?'<div class="enemy-choose-hint" aria-hidden="true">'+(selected?"Wybrany":"Kliknij, aby wybrać")+'</div>':"")+'</article>';
 }
 
+function renderNextEnemy(){
+  const choices=enemyChoices();
+  const selected=Math.max(0,choices.indexOf(state.enemy));
+  $("nextChoiceNote").textContent=choices.length>1?"Wybierz jedną z "+choices.length+" ścieżek. Po rozpoczęciu walki pozostałe znikną.":choices.length?"Dostępny jest jeden przeciwnik.":"";
+  $("nextChoices").innerHTML=choices.map((enemy,index)=>enemyCardHtml(enemy,index,index===selected,choices.length)).join("");
+  $("nextChoices").setAttribute("data-count",String(choices.length));
+}
+
+function selectEnemyCard(index){
+  if(!chooseEnemy(index))return;
+  render();
+  $("nextChoices").querySelector?.('[data-enemy-choice="'+index+'"]')?.focus?.({preventScroll:true});
+}
 function initNextEnemy(){
-  $("nextExtraToggle").onclick=()=>{nextExtraPinned=!nextExtraPinned;setNextExtraOpen(nextExtraPinned)};
-  $("nextAbilities").onclick=event=>{
+  $("nextChoices").onclick=event=>{
     const row=event.target.closest("button.next-ability");
-    if(row)row.setAttribute("aria-expanded",String(row.getAttribute("aria-expanded")!=="true"));
+    if(row){row.setAttribute("aria-expanded",String(row.getAttribute("aria-expanded")!=="true"));return}
+    if(event.target.closest("details"))return;
+    const card=event.target.closest("[data-enemy-choice]");
+    if(card)selectEnemyCard(Number(card.dataset.enemyChoice));
   };
-  $("nextExtra").onpointerenter=event=>{if(event.pointerType==="mouse"&&!$("nextExtraToggle").disabled)setNextExtraOpen(true)};
-  $("nextExtra").onpointerleave=event=>{if(event.pointerType==="mouse"&&!nextExtraPinned)setNextExtraOpen(false)};
+  $("nextChoices").onkeydown=event=>{
+    const card=event.target.closest?.("[data-enemy-choice]");
+    if(!card||event.target!==card)return;
+    const index=Number(card.dataset.enemyChoice),count=enemyChoices().length;
+    const step={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[event.key];
+    if(step){event.preventDefault();selectEnemyCard((index+step+count)%count)}
+    else if(event.key==="Enter"||event.key===" "){event.preventDefault();selectEnemyCard(index)}
+  };
 }

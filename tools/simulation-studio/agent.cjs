@@ -11,6 +11,7 @@ const usageError = message => Object.assign(new Error(message),{code:"usage"});
 const shortcuts = {
   seed:["config.seed","int"], count:["config.count","int"], profile:["config.profile","string"], workers:["config.workers","int"],
   class:["config.classId","string"], subclass:["config.subclassId","nullable"], enemy:["config.enemyId","string"],
+  "enemy-rank":["config.enemyRank","string"], "enemy-bonuses":["config.enemyBonuses","list"],
   round:["config.round","int"], level:["config.level","int"], exp:["config.exp","int"], hp:["config.hp","nullableNumber"], gold:["config.gold","nullableNumber"],
   passive:["config.passiveId","nullable"], skills:["config.skills","list"], "general-skills":["config.generalSkills","list"], strategies:["config.strategies","list"],
   "start-general":["config.opening.general","list"], "start-subclass":["config.opening.subclass","list"],
@@ -151,7 +152,7 @@ function campaignCoverage(results,catalog) {
   const coverage={
     enemies:catalog.enemies.map(enemy=>{
       const row=enemies.find(entry=>entry.id===enemy.id);
-      return {id:enemy.id,name:enemy.name,category:enemy.category,observed:Boolean(row),encounters:row?.encounters??0,wins:row?.wins??0,
+      return {id:enemy.id,name:enemy.name,category:enemy.category,kind:enemy.kind??null,rank:enemy.rank??"common",tags:enemy.tags??[],observed:Boolean(row),encounters:row?.encounters??0,wins:row?.wins??0,
         losses:row?.losses??0,lossRate:row?row.lossRate:null,
         abilities:abilities.filter(entry=>entry.enemy===enemy.name).map(({name,kind,observations,activations,losses,lossRate})=>
           ({name,kind,observations,activations:activations??0,losses:losses??0,lossRate}))};
@@ -189,7 +190,7 @@ function fightCoverage(report,catalog) {
   const equipped=new Set(build.equipment.map(({id})=>id)), skills=new Set(build.skills.map(({id})=>id));
   const side=(effect,name)=>rows.filter(row=>row.side===name&&(row.id?row.id===effect.id:row.name===effect.name));
   return {
-    enemies:catalog.enemies.map(enemy=>({id:enemy.id,name:enemy.name,category:enemy.category,observed:enemy.id===build.enemy?.id,
+    enemies:catalog.enemies.map(enemy=>({id:enemy.id,name:enemy.name,category:enemy.category,kind:enemy.kind??null,rank:enemy.rank??"common",tags:enemy.tags??[],observed:enemy.id===build.enemy?.id,
       ...(enemy.id===build.enemy?.id?{fights:report.results.processed,outcomes:report.results.outcomes,winRate:report.results.winRate}:{})})),
     items:catalog.items.map(item=>({id:item.id,name:item.name,slot:item.slot,observed:equipped.has(item.id),
       equipped:build.equipment.filter(({id})=>id===item.id)})),

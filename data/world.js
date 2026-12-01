@@ -16,7 +16,10 @@ const worldCatalog = {
       "skill": "lifesteal",
       "power": 10,
       "interval": 4,
-      "locationId": "arena"
+      "locationId": "arena",
+      "kind": "beast",
+      "rank": "common",
+      "tags": []
     },
     {
       "id": "goblin",
@@ -32,7 +35,12 @@ const worldCatalog = {
       "xpBonus": 0,
       "skill": "dodge",
       "power": 10,
-      "locationId": "arena"
+      "locationId": "arena",
+      "kind": "humanoid",
+      "rank": "common",
+      "tags": [
+        "goblin"
+      ]
     },
     {
       "id": "monkey",
@@ -48,7 +56,10 @@ const worldCatalog = {
       "xpBonus": 0,
       "skill": "extra",
       "power": 15,
-      "locationId": "arena"
+      "locationId": "arena",
+      "kind": "beast",
+      "rank": "common",
+      "tags": []
     },
     {
       "id": "peasant",
@@ -64,7 +75,10 @@ const worldCatalog = {
       "xpBonus": 0,
       "skill": "pierce",
       "armorPenetration": 2,
-      "locationId": "arena"
+      "locationId": "arena",
+      "kind": "human",
+      "rank": "common",
+      "tags": []
     },
     {
       "id": "boar",
@@ -80,7 +94,10 @@ const worldCatalog = {
       "xpBonus": 0,
       "skill": "charge",
       "power": 2,
-      "locationId": "arena"
+      "locationId": "arena",
+      "kind": "beast",
+      "rank": "common",
+      "tags": []
     },
     {
       "id": "bull",
@@ -95,7 +112,10 @@ const worldCatalog = {
       "gold": 10,
       "xpBonus": 0,
       "skill": "thick",
-      "locationId": "arena"
+      "locationId": "arena",
+      "kind": "beast",
+      "rank": "common",
+      "tags": []
     },
     {
       "id": "crocodile",
@@ -110,7 +130,13 @@ const worldCatalog = {
       "gold": 10,
       "xpBonus": 0,
       "skill": "none",
-      "locationId": "arena"
+      "locationId": "arena",
+      "kind": "beast",
+      "rank": "common",
+      "tags": [
+        "reptile",
+        "predator"
+      ]
     },
     {
       "id": "thief-elf",
@@ -129,7 +155,12 @@ const worldCatalog = {
       "stealChance": 50,
       "stealGold": 2,
       "minPlayerLevel": 3,
-      "locationId": "arena"
+      "locationId": "arena",
+      "kind": "humanoid",
+      "rank": "common",
+      "tags": [
+        "bandit"
+      ]
     },
     {
       "id": "puffer-toad",
@@ -147,7 +178,10 @@ const worldCatalog = {
       "skill": "none",
       "minPlayerLevel": 5,
       "spawnChance": 10,
-      "locationId": "arena"
+      "locationId": "arena",
+      "kind": "monster",
+      "rank": "common",
+      "tags": []
     }
   ],
   "classes": [
@@ -211,5 +245,256 @@ const worldCatalog = {
       "type": "arena",
       "enabled": true
     }
-  ]
+  ],
+  "enemySettings": {
+    "pathCount": 3,
+    "kinds": [
+      {
+        "id": "human",
+        "name": "Człowiek"
+      },
+      {
+        "id": "humanoid",
+        "name": "Humanoid"
+      },
+      {
+        "id": "beast",
+        "name": "Bestia"
+      },
+      {
+        "id": "undead",
+        "name": "Nieumarły"
+      },
+      {
+        "id": "demon",
+        "name": "Demon"
+      },
+      {
+        "id": "monster",
+        "name": "Monstrum"
+      },
+      {
+        "id": "construct",
+        "name": "Konstrukt"
+      },
+      {
+        "id": "elemental",
+        "name": "Żywiołak"
+      }
+    ],
+    "ranks": [
+      {
+        "id": "common",
+        "name": "Zwykły",
+        "chance": 80,
+        "rewardMultiplier": 1,
+        "bonusCount": 0,
+        "pool": "",
+        "reserved": false
+      },
+      {
+        "id": "uncommon",
+        "name": "Niepospolity",
+        "chance": 16,
+        "rewardMultiplier": 1.25,
+        "bonusCount": 1,
+        "pool": "uncommon",
+        "reserved": false
+      },
+      {
+        "id": "rare",
+        "name": "Rzadki",
+        "chance": 4,
+        "rewardMultiplier": 1.5,
+        "bonusCount": 2,
+        "pool": "rare",
+        "reserved": false
+      },
+      {
+        "id": "elite",
+        "name": "Elitarny",
+        "chance": 0,
+        "rewardMultiplier": 1,
+        "bonusCount": 0,
+        "pool": "",
+        "reserved": true
+      },
+      {
+        "id": "boss",
+        "name": "Boss",
+        "chance": 0,
+        "rewardMultiplier": 1,
+        "bonusCount": 0,
+        "pool": "",
+        "reserved": true
+      }
+    ],
+    "tags": [
+      {
+        "id": "goblin",
+        "name": "Goblin"
+      },
+      {
+        "id": "bandit",
+        "name": "Bandyta"
+      },
+      {
+        "id": "reptile",
+        "name": "Gad"
+      },
+      {
+        "id": "predator",
+        "name": "Drapieżnik"
+      }
+    ],
+    "bonuses": [
+      {
+        "id": "uncommon/hpPercent",
+        "pool": "uncommon",
+        "stat": "hpPercent",
+        "value": 15,
+        "weight": 1
+      },
+      {
+        "id": "uncommon/damagePercent",
+        "pool": "uncommon",
+        "stat": "damagePercent",
+        "value": 10,
+        "weight": 1
+      },
+      {
+        "id": "uncommon/armor",
+        "pool": "uncommon",
+        "stat": "armor",
+        "value": 3,
+        "weight": 1
+      },
+      {
+        "id": "uncommon/speed",
+        "pool": "uncommon",
+        "stat": "speed",
+        "value": 0.25,
+        "weight": 1
+      },
+      {
+        "id": "uncommon/crit",
+        "pool": "uncommon",
+        "stat": "crit",
+        "value": 5,
+        "weight": 1
+      },
+      {
+        "id": "uncommon/dodgeChance",
+        "pool": "uncommon",
+        "stat": "dodgeChance",
+        "value": 10,
+        "weight": 1
+      },
+      {
+        "id": "uncommon/blockChance",
+        "pool": "uncommon",
+        "stat": "blockChance",
+        "value": 10,
+        "weight": 1
+      },
+      {
+        "id": "uncommon/healOnHit",
+        "pool": "uncommon",
+        "stat": "healOnHit",
+        "value": 2,
+        "weight": 1
+      },
+      {
+        "id": "uncommon/damageReflect",
+        "pool": "uncommon",
+        "stat": "damageReflect",
+        "value": 3,
+        "weight": 1
+      },
+      {
+        "id": "uncommon/armorPenetration",
+        "pool": "uncommon",
+        "stat": "armorPenetration",
+        "value": 3,
+        "weight": 1
+      },
+      {
+        "id": "rare/hpPercent",
+        "pool": "rare",
+        "stat": "hpPercent",
+        "value": 25,
+        "weight": 1
+      },
+      {
+        "id": "rare/damagePercent",
+        "pool": "rare",
+        "stat": "damagePercent",
+        "value": 15,
+        "weight": 1
+      },
+      {
+        "id": "rare/armor",
+        "pool": "rare",
+        "stat": "armor",
+        "value": 3,
+        "weight": 1
+      },
+      {
+        "id": "rare/speed",
+        "pool": "rare",
+        "stat": "speed",
+        "value": 0.45,
+        "weight": 1
+      },
+      {
+        "id": "rare/crit",
+        "pool": "rare",
+        "stat": "crit",
+        "value": 10,
+        "weight": 1
+      },
+      {
+        "id": "rare/dodgeChance",
+        "pool": "rare",
+        "stat": "dodgeChance",
+        "value": 10,
+        "weight": 1
+      },
+      {
+        "id": "rare/blockChance",
+        "pool": "rare",
+        "stat": "blockChance",
+        "value": 15,
+        "weight": 1
+      },
+      {
+        "id": "rare/healOnHit",
+        "pool": "rare",
+        "stat": "healOnHit",
+        "value": 3,
+        "weight": 1
+      },
+      {
+        "id": "rare/damageReflect",
+        "pool": "rare",
+        "stat": "damageReflect",
+        "value": 5,
+        "weight": 1
+      },
+      {
+        "id": "rare/armorPenetration",
+        "pool": "rare",
+        "stat": "armorPenetration",
+        "value": 5,
+        "weight": 1
+      },
+      {
+        "id": "rare/damageReduction",
+        "pool": "rare",
+        "stat": "damageReduction",
+        "value": 8,
+        "weight": 1
+      }
+    ]
+  }
 };

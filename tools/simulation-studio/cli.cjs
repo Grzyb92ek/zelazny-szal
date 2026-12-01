@@ -42,7 +42,7 @@ const out = (flags,text,data) => console.log(flags.json?JSON.stringify(data,null
 function catalogView(catalog) {
   const skills=catalog.wheels.flatMap(wheel=>wheel.nodes.map(node=>({...node,wheel:wheel.id})));
   return {classes:catalog.classes.map(({id,name})=>({id,name})),subclasses:catalog.subclasses,passives:catalog.passives,
-    enemies:catalog.enemies,items:catalog.items,slots:catalog.slots,skills,wheels:catalog.wheels,points:catalog.points,effects:catalog.effects,
+    enemies:catalog.enemies,enemySettings:catalog.enemySettings,items:catalog.items,slots:catalog.slots,skills,wheels:catalog.wheels,points:catalog.points,effects:catalog.effects,
     strategies:strategyOptions.map(({id,name})=>({id,name})),profiles:{fight:profiles,campaign:campaignProfiles},hardware};
 }
 
@@ -68,7 +68,8 @@ async function info(command,positional,flags,catalog) {
     const view=catalogView(catalog);
     const line=(title,rows,extra=()=>"")=>`${title}:\n`+rows.map(row=>`  ${row.id} – ${row.name}${extra(row)}`).join("\n");
     return out(flags,[line("Klasy",view.classes),line("Podklasy",view.subclasses,row=>` (klasa ${row.classId})`),
-      line("Pasywki",view.passives),line("Przeciwnicy",view.enemies,row=>` (kategoria ${row.category})`),
+      line("Pasywki",view.passives),line("Przeciwnicy",view.enemies,row=>` (kategoria ${row.category}, ${row.kind??"bez rodzaju"}, ranga ${row.rank}${row.tags?.length?", znaczniki "+row.tags.join("/"):""})`),
+      `Rangi: ${view.enemySettings?.ranks.map(row=>`${row.id} (${row.chance}%, nagrody ×${row.rewardMultiplier}, dodatkowe statystyki ${row.bonusCount}${row.reserved?", zarezerwowana":""})`).join(", ")}; ścieżki: ${view.enemySettings?.pathCount}`,
       line("Przedmioty",view.items,row=>` (${row.slot}${row.two?", dwuręczny":""}; ${row.rarities.join("/")})`),
       `Miejsca: ${Object.entries(view.slots).map(([id,name])=>`${id} (${name})`).join(", ")}`,
       line("Koła",view.wheels,row=>` (start ${view.points[row.id===view.points.generalWheelId?"general":"subclass"].startingPoints} pkt)`),

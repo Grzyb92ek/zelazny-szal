@@ -367,7 +367,7 @@ function* battleSteps(r,active,runtime={}){
       view.float?.("playerArt",r.healed,false,true);
       emitBattleEffect("player","onHeal",{healed:r.healed});
     }
-    r.exp=xpReward()+(enemy.xpBonus??0);
+    r.exp=enemyExpReward(enemy);
     state.exp+=r.exp;
     // Nagroda punktowa przeciwnika (np. bossa); klucz rundy chroni przed podwójnym przyznaniem.
     const points=grantSkillPoints(enemy,"enemy:"+enemy.id+":"+state.round);
@@ -405,9 +405,12 @@ async function fight({random,observe,resumeSeed}={}){
   if(state.location!=="arena"||state.phase!=="main"||pending!==null||!state.enemy)return;
   // Przeglądarka losuje walkę z zapisanego ziarna: po odświeżeniu ta sama walka ma ten sam przebieg (js/save.js).
   let saved=false;
+  // Zatwierdzenie walki usuwa pozostałe opcje ścieżek; zapis sprzed starcia zawiera już tylko wybranego przeciwnika.
+  const unchosen=state.enemyOptions;
+  state.enemyOptions=[];
   if(!random&&typeof beginBattleSave==="function"){
     const seed=beginBattleSave(resumeSeed);
-    if(seed===false)return;
+    if(seed===false){state.enemyOptions=unchosen;return}
     if(seed!==null){random=createRunPrng(seed);saved=true}
   }
   state.phase="combat";
@@ -422,11 +425,11 @@ async function fight({random,observe,resumeSeed}={}){
   $("battleText").replaceChildren();
   $("outcome").textContent="WALKA TRWA";
   const enemy=state.enemy,r=battleReport();
-  $("battleTitle").textContent="Runda "+state.round+" – "+enemy.name;
+  $("battleTitle").textContent="Runda "+state.round+" – "+enemyDisplayName(enemy);
   $("playerArt").classList.remove("is-attacking","hit");
   renderEnemySprite(enemy.art,enemy.image);
   if(typeof battleSprite==="function")for(const side of ["player","enemy"])battleSprite(side,"idle");
-  $("enemyName").textContent=enemy.name;
+  $("enemyName").textContent=enemyDisplayName(enemy);
   $("enemyAbility").textContent=enemyAbilities(enemy).map(ability=>ability.name+": "+ability.description).join(" ");
   $("battleSubclass").textContent=selectedSubclass()?.name??"";
   window.scrollTo(0,0);

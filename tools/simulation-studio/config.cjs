@@ -48,6 +48,11 @@ function configure(body, catalog, automatic) {
   for(const [slot,item] of Object.entries(gear)) {
     if(!Object.hasOwn(catalog.slots,slot) || !item || !isId(item.id) || !["common","uncommon","rare"].includes(item.rarity)) throw configurationError("Nieprawidłowe miejsce, przedmiot lub rzadkość wyposażenia.");
   }
+  const {enemyRank = "common", enemyBonuses = []} = config;
+  if (!isId(enemyRank)) throw configurationError("Nieprawidłowa ranga przeciwnika.");
+  if (!Array.isArray(enemyBonuses) || enemyBonuses.length > 20 || !enemyBonuses.every(bonus => isId(bonus) || (bonus && isId(bonus.stat) && Number.isFinite(bonus.value)))) {
+    throw configurationError("Dodatkowe statystyki przeciwnika muszą być listą ID albo obiektów {stat, value}.");
+  }
   const equipment = Object.fromEntries(Object.keys(catalog.slots).filter(slot => Object.hasOwn(gear,slot)).map(slot => [slot,{id:gear[slot].id, rarity:gear[slot].rarity}]));
   let workers;
   if (profile === "manual") workers = int(config.workers,1,threads,"Liczba workerów");
@@ -56,7 +61,7 @@ function configure(body, catalog, automatic) {
     workers = int(automatic.workers,1,threads,"Liczba workerów z benchmarku");
   } else if (Object.hasOwn(profiles,profile)) workers = profiles[profile];
   else throw configurationError("Nieznany profil wydajności.");
-  return {classId, subclassId, enemyId, gear:equipment, skills, generalSkills, level, exp, hp, gold, passiveId, round, count, seed, profile, workers, maxTurns, maxEvents, logIndex};
+  return {classId, subclassId, enemyId, enemyRank, enemyBonuses, gear:equipment, skills, generalSkills, level, exp, hp, gold, passiveId, round, count, seed, profile, workers, maxTurns, maxEvents, logIndex};
 }
 
 module.exports = {hardware, profiles, benchmarkWorkers, configurationError, defaults, configure, int};

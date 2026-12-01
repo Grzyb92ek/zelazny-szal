@@ -7,6 +7,7 @@ Stan na podstawie wersji **1.8.1**. Reguły rozgrywki i lokalizacje danych opisu
 - Pętla kolejnych walk, skalowanie przeciwników, sklep, wyposażenie i sprzedaż z plecaka.
 - Trzy rzadkości przedmiotów, efekty wyposażenia i wspólny silnik modyfikatorów.
 - Uniwersalna mechanika bloku (szansa, siła, limity w Studio, zdarzenia bloku, Żelazna garda i Riposta) z telemetrią w Simulation Studio.
+- Wybór przeciwnika spośród do trzech kart, klasyfikacja przeciwników (rodzaj, ranga, znaczniki), losowe rzadkości (zwykły, niepospolity, rzadki) z dodatkowymi statystykami i nagrodami oraz przygotowany komponent „CEL POLOWANIA” (bez zadań, które go używają). Porównanie przed i po: [docs/porownanie-sciezek-przeciwnikow.md](docs/porownanie-sciezek-przeciwnikow.md).
 - Barbarzyńca i podklasa Berserk, punkty rozwoju oraz osiem umiejętności.
 - Menu, Miasto i Przygoda, tablica zadań oraz dziennik. Domyślnie jedno zadanie poziomowe.
 - Ranking globalny TOP 100 z obsługą podklas i pozycją wyniku na ekranie końca gry.
@@ -24,6 +25,8 @@ Stan na podstawie wersji **1.8.1**. Reguły rozgrywki i lokalizacje danych opisu
 - CLI Simulation Studio dla agentów AI: wszystkie tryby bez panelu, flagi i pliki JSON, porównania wariantów na wspólnych seedach, katalog wyników z ostatnim raportem i pełne pokrycie katalogów w JSON.
 
 ## Kierunki przewidziane przez obecną konfigurację
+
+- Rozbudowa katalogu przeciwników (kategorie 1 i 2 mają po dwóch, więc pula bywa krótsza niż trzy opcje), a potem tropienie, questy łowieckie, elity i bossowie. Rangi elitarny i boss są zarezerwowane, a generator wariantów (`createEnemyVariant`) i oznaczenie celu polowania (`state.huntTargets`) są gotowe na quest, który zażąda konkretnego przeciwnika, rangi i statystyk.
 
 - Kolejne umiejętności, pierścienie, ścieżki i podklasy można dodać w Studio. Aktualny katalog zawiera koło Berserka i przykładowe koło ogólne do testów rang, wymagań i cykli; pełną zawartość oraz balans koła ogólnego zaplanowano osobno. [Katalog rozwoju](data/skills.js)
 - Edytory pozwalają tworzyć warianty istniejących typów zadań i lokacji. Dostępne są nagrody w złocie, warunek poziomu oraz najwyżej jedno aktywne Miasto i jedna aktywna Przygoda. Reguły walidacji są lokalnie w `tools/game-designer/world-schema.cjs`. [Katalog świata](data/world.js)

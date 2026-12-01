@@ -1,5 +1,7 @@
 function xpNeed(){return 50*(state.level+1)}
 function xpReward(){return 50+5*Math.floor(state.level/5)}
+// EXP za wygraną: podstawa gracza i premia przeciwnika razy mnożnik rangi (jedno zaokrąglenie w grze, podglądzie i symulacji).
+function enemyExpReward(enemy){return enemyRewardValue(xpReward()+(enemy?.xpBonus??0),enemy?.rewardMultiplier??1)}
 
 function nextRound(){
   if(state.location!=="arena"||state.phase!=="result"||state.exp>=xpNeed())return;

@@ -1,7 +1,8 @@
 const {structuredClone} = globalThis;
+const {enemyRankIds} = require("../../js/enemy-rules.js");
 const complete = new Set(["death","roundLimit"]);
 const tables = ["items","combos","enemies","rounds","abilities","paths","acquisition","rareItems","plans","rareEffectPairs",
-  "skillRanks","openings","pointSources","effectActivations"];
+  "skillRanks","openings","pointSources","effectActivations","enemyRanks","enemyKinds","enemyBonuses","pathOffers"];
 const economyKeys = ["earned","spent","unused","battleGold","salesGold","questGold","purchaseGold","rerollGold",
   "stolenGold","startGold","interestGold","stealAttempts","stealSuccesses","stealEmpty","stolenBattles","buy","sell","equip","unequip","promote","merge","reroll","use","accept","claim","skill"];
 const goldKeys=new Set(["earned","spent","unused","battleGold","salesGold","questGold","purchaseGold","rerollGold","stolenGold","startGold","interestGold"]);
@@ -213,6 +214,15 @@ function campaignTelemetry(total,index,seed,{detail=true,trace=false}={}) {
       }else if(current?.rarePairs.length)current.activePlayer.add(effectKey(data));
     }
     else if(type==="guard")diagnoses.set("guard:"+data.kind,(diagnoses.get("guard:"+data.kind)??0)+1);
+    else if(type==="paths"){
+      // Pula ścieżek: ile opcji pokazano i które rzadkości wybrano.
+      count(entry(total.pathOffers,String(data.options.length),{size:String(data.options.length)}),"rounds");
+      for(const [index,option] of data.options.entries()){
+        const row=entry(total.enemyRanks,option.rank,{rank:option.rank,name:option.rankName});
+        count(row,"offered");
+        if(index===data.chosen)count(row,"chosen");
+      }
+    }
     else if(type==="battle"){
       for(const row of current?.activatedRows??[])count(row,"fightsWithActivation");
       points("enemy",data.enemy.id,data.points);
@@ -220,10 +230,15 @@ function campaignTelemetry(total,index,seed,{detail=true,trace=false}={}) {
       total.battles++;
       const foe=opponent(data.enemy), round=entry(total.rounds,data.round+"/"+data.enemy.category,
         {roundLabel:String(data.round),categoryLabel:String(data.enemy.category)});
-      for(const row of [foe,round]){
+      // Klasyfikacja przeciwnika: osobne statystyki rangi (rzadkości), rodzaju i dodatkowych statystyk wariantu.
+      const rankRow=entry(total.enemyRanks,data.enemy.rank??"common",{rank:data.enemy.rank??"common",name:data.enemy.rankName});
+      const kindRow=entry(total.enemyKinds,data.enemy.kind??"none",{kind:data.enemy.kind??"none",name:data.enemy.kindName??"Bez rodzaju"});
+      const bonusRows=(data.enemy.bonuses??[]).map(stat=>entry(total.enemyBonuses,stat,{stat}));
+      for(const row of [foe,round,rankRow,kindRow,...bonusRows]){
         count(row,"encounters");
         count(row,data.outcome==="win"?"wins":["loss","doubleDeath"].includes(data.outcome)?"losses":"interrupted");
       }
+      for(const row of [rankRow,kindRow]){count(row,"rewardCents",cents(data.reward??0));count(row,"exp",data.exp??0)}
       // Nagroda i kradzież są księgowane osobno, więc kradzież nie zaniża przychodu z walki.
       const reward=data.reward??Math.max(0,data.gold);
       if(reward>0){count(total.economy,"earned",cents(reward));count(total.economy,"battleGold",cents(reward))}
@@ -333,6 +348,13 @@ function distribution(hist) {
     p10:n?valueAt(Math.ceil(.1*n)):null,p90:n?valueAt(Math.ceil(.9*n)):null,p95:n?valueAt(Math.ceil(.95*n)):null,histogram:rows};
 }
 
+// Wiersz klasyfikacji przeciwników: starcia, wyniki i średnie nagrody (złoto, EXP) na walkę.
+const enemyClass = row => {
+  const fights=(row.wins??0)+(row.losses??0);
+  return {...row,offered:row.offered??0,chosen:row.chosen??0,encounters:row.encounters??0,wins:row.wins??0,losses:row.losses??0,
+    lossRate:fights?(row.losses??0)/fights:null,meanGold:row.encounters?(row.rewardCents??0)/100/row.encounters:null,
+    meanExp:row.encounters?(row.exp??0)/row.encounters:null};
+};
 const withEffectiveness = row => row.runs?{...row,meanRound:row.sumRound/row.runs,cappedRate:row.capped/row.runs,
   meanFirstRound:row.firstRound/row.runs,meanExposure:row.exposure/row.runs}:row;
 // Wskaźniki złota liczone z sum rozgrywek. Początek i koniec obejmują tylko zakończone rozgrywki, nagrody i kradzieże wszystkie spotkania.
@@ -378,6 +400,10 @@ function campaignResult(total,count,minGroup=5) {
     goldLedger:goldLedger(total),
     items,rarity,acquisition:sorted(total.acquisition).map(([,row])=>withEffectiveness(row)),
     enemies:sorted(total.enemies).map(([id,row])=>({id,...row,lossRate:(row.losses??0)/Math.max(1,(row.losses??0)+(row.wins??0))})),
+    enemyRanks:[...total.enemyRanks].sort(([a],[b])=>enemyRankIds.indexOf(a)-enemyRankIds.indexOf(b)).map(([id,row])=>enemyClass(row)),
+    enemyKinds:sorted(total.enemyKinds).map(([id,row])=>enemyClass(row)),
+    enemyBonuses:sorted(total.enemyBonuses).map(([id,row])=>enemyClass(row)),
+    pathOffers:sorted(total.pathOffers).map(([id,row])=>row),
     rounds:sorted(total.rounds).map(([,row])=>row),
     abilities:sorted(total.abilities).map(([,row])=>({...row,lossRate:(row.losses??0)/row.observations})),
     rare:{created:total.rareCreated,average:rareDistribution.mean,withRare:firstRare.n,

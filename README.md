@@ -33,13 +33,14 @@ Node.js, bez zależności; uruchamiaj z katalogu gry.
 | `node tests/berserker-mechanics.cjs` | Mechaniki Berserka: damageTaken, konwersja statystyk, ogłuszenie na wiele ataków, czas w atakach i wspólny licznik kumulacji (Rage: odbicie, dodatkowe ataki, kontrataki, unik, ogłuszenie, blok), Wielki gniew, walidacja schematu |
 | `node tests/berserk-wheel.cjs` | Koło Berserka na prawdziwych danych: progi Żądzy krwi, Berserkerski szał, sumowanie, furia, współdziałanie, opisy i panel |
 | `node tests/hp-damage-mechanics.cjs` | Premie do obrażeń zależne od HP przeciwnika (progi) i własnego (kroki), sumowanie, wartości graniczne, warunkowy dodatkowy atak, walidacja i opisy |
+| `node tests/enemy-paths.cjs` | Ścieżki przeciwników: pula do trzech opcji, klasyfikacja, rzut rzadkości 80/16/4, premie i limity, nagrody ×1,25/×1,5, autozapis puli, brak ponownego losowania, oznaczenie celu polowania |
 | `node tests/stat-panel.cjs` | Panel statystyk postaci a silnik walki: Hartowana stal, Najemnik, Złota zbroja, Brutalna siła, Siła w cierpieniu, Krwawa przemiana |
 | `node tests/skills.cjs` | Koła umiejętności: rangi, koszty, ścieżki od centrum, ANY/ALL, cykle, dwie pule punktów |
 | `node tests/save.cjs` | Autozapis i kontynuacja: odświeżenie przed walką, w walce, po zwycięstwie, awansie i śmierci, uszkodzone zapisy, wersje, błędy pamięci, wiele kart |
 | `node tests/builds.cjs` | Buildy startowe koła ogólnego: zapis, lista, nazwy, wczytanie tylko przy przygotowaniu, wersje, koszty, wymagania, niezależność od autozapisu |
 | `node tests/global-ranking.mjs` | Klient i funkcja rankingu |
 | `node tests/global-ranking-db.mjs KATALOG` | Migracje rankingu na lokalnej bazie PGlite (wymaga katalogu z `@electric-sql/pglite`) |
-| `node tools/simulation-studio/test.cjs`, `test-campaign.cjs`, `test-cli.cjs`, `test-economy.cjs` | Simulation Studio: walki, pełne rozgrywki, CLI i rozliczenie złota |
+| `node tools/simulation-studio/test.cjs`, `test-campaign.cjs`, `test-cli.cjs`, `test-economy.cjs`, `test-paths.cjs` | Simulation Studio: walki, pełne rozgrywki, CLI, rozliczenie złota oraz ścieżki przeciwników (wybór strategii, raporty rzadkości, pojedynczy wariant) |
 
 Testy narzędzi GDS (`tools/game-designer/test.cjs`, `test-cli.cjs`) istnieją tylko lokalnie, razem z GDS.
 

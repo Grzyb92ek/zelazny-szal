@@ -216,6 +216,21 @@ const campaign = (() => {
       space:state.backpack.filter(entry=>!entry).length,actions:candidates(),...(planning?{upgrades:upgradeOptions}:null)};
   }
 
+  // Opis opcji ścieżki dla strategii: te same wartości walki, które widzi gracz na kartach (battleStat przeciwnika).
+  function enemyChoiceView() {
+    return {round:state.round,hp:state.hp,max:state.max,level:state.level,
+      stats:Object.fromEntries(Object.keys(characterStatLabels).map(key=>[key,battleStat("player",key)])),
+      options:state.enemyOptions.map((enemy,index)=>({index,id:enemy.id,name:enemy.name,category:enemy.category,rank:enemy.rank??"common",
+        kind:enemy.kind??null,tags:[...(enemy.tags??[])],bonuses:(enemy.bonuses??[]).map(row=>row.stat),rewardMultiplier:enemy.rewardMultiplier??1,
+        skill:enemy.skill,hp:enemy.hp,gold:enemy.gold,exp:enemyExpReward(enemy),
+        ...withPreviewEnemy(enemy,()=>({damage:battleStat("enemy","dmg"),armor:battleStat("enemy","armor"),speed:Math.max(.25,battleStat("enemy","speed")),
+          crit:battleStat("enemy","crit"),dodgeChance:battleStat("enemy","dodgeChance"),blockChance:battleStat("enemy","blockChance"),
+          armorPenetration:battleStat("enemy","armorPenetration"),damageReflect:battleStat("enemy","damageReflect"),
+          healOnHit:battleStat("enemy","healOnHit"),damageReduction:battleStat("enemy","damageReduction")}))}))};
+  }
+  const pathBrief=enemy=>({id:enemy.id,name:enemy.name,category:enemy.category,rank:enemy.rank??"common",rankName:enemyRankOf(enemySettings(),enemy.rank??"common").name,kind:enemy.kind??null,
+    gold:enemy.gold,exp:enemyExpReward(enemy)});
+
   function checkStats() {
     for(const key of ["hp","max","gold","exp","level",...Object.keys(characterStatLabels)]) {
       if(!Number.isFinite(state[key])||(["hp","max","gold","exp","level"].includes(key)&&state[key]<0))fault("invalidStat",key);
@@ -278,8 +293,17 @@ const campaign = (() => {
           options.onOpening?.({skills,points:{...state.skillPoints},subclassId:subclass?.id??null});
           opening=false;
         }
+        // Wybór ścieżki: strategia dostaje opcje z puli i zatwierdza jedną; bez decyzji zostaje pierwsza.
+        if(state.enemyOptions.length>1){
+          const options=state.enemyOptions.map(pathBrief);
+          const picked=decision.chooseEnemy?.(enemyChoiceView(),decideRandom)??0;
+          if(!Number.isInteger(picked)||!chooseEnemy(picked))fault("transaction","Odrzucony wybór przeciwnika "+picked);
+          emit?.("paths",{round:state.round,options,chosen:picked});
+        }
         const enemy={id:state.enemy.id,name:state.enemy.name,category:state.enemy.category,skill:state.enemy.skill,
-          skillName:enemySkillNames[state.enemy.skill]};
+          skillName:enemySkillNames[state.enemy.skill],rank:state.enemy.rank??"common",rankName:enemyRankOf(enemySettings(),state.enemy.rank??"common").name,
+          kind:state.enemy.kind??null,kindName:enemyKindOf(enemySettings(),state.enemy.kind)?.name??null,tags:[...(state.enemy.tags??[])],
+          bonuses:(state.enemy.bonuses??[]).map(row=>row.stat),rewardMultiplier:state.enemy.rewardMultiplier??1};
         if(emit){
           const rareSources=new Set(equipped().filter(item=>itemRarity(item)==="rare").map(item=>"item:"+item.id));
           const equipment=playerEquipmentEffects().map(({effect,source})=>({id:effect.id,name:effect.name,source,rare:rareSources.has(source)}));
@@ -289,6 +313,8 @@ const campaign = (() => {
           emit("encounter",{round:state.round,enemy,gear:equipState(),skills,subclassId:subclass?.id??null,subclassName:subclass?.name,effects});
         }
         cash=state.gold;
+        // Zatwierdzenie walki usuwa pozostałe opcje (przeglądarkowy tryb robi to w fight()).
+        state.enemyOptions=[];
         let encounterAttacks=0, settledReport;
         const observe=(type,data)=>{
           if(type==="strike")encounterAttacks++;
@@ -301,7 +327,7 @@ const campaign = (() => {
         currentFight=yield {random,observe};
         attacks+=encounterAttacks;
         const fightReport=settledReport??currentFight.report??{};
-        emit?.("battle",{round:state.round,enemy,outcome:currentFight.outcome,gold:state.gold-cash,reward:fightReport.reward??0,stolen:fightReport.stolen??0,
+        emit?.("battle",{round:state.round,enemy,outcome:currentFight.outcome,gold:state.gold-cash,reward:fightReport.reward??0,exp:fightReport.exp??0,stolen:fightReport.stolen??0,
           stealAttempts:fightReport.stealAttempts??0,stealSuccesses:fightReport.stealSuccesses??0,
           points:{general:fightReport.generalPoints??0,subclass:fightReport.subclassPoints??0},
           levelPoints:Object.fromEntries(skillPools.map(pool=>[pool,skillPointsGranted(skillCatalog.settings,pool,beforeLevel,state.level)])),

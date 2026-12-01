@@ -10,7 +10,9 @@ const actionKeys = ["damage","heal","healPercent","stat","extraAttack","skipAtta
 const controls = {risk:[0,1,.5], reserve:[0,100,2], minPurchase:[0,100,.8], buyWeight:[0,3,1],
   potionBuy:[0,1,.7], potionUse:[0,1,.67], potionStock:[0,8,2], rerollGold:[0,100,14], rerollChance:[0,1,.2],
   upgrade:[0,10,2.5], explore:[0,1,.05], skillPriority:[0,3,1], skillHorizon:[0,12,4], synergy:[0,3,1],
-  savings:[0,2,.6],...upgradeControls};
+  savings:[0,2,.6],
+  // Wybór ścieżki przeciwnika (0 = bez preferencji: zostaje pierwsza opcja puli): unikanie ryzyka, zgodność z buildem, rzadkość, nagroda.
+  pathRisk:[0,10,0], pathFit:[0,10,0], pathRarity:[-10,10,0], pathReward:[0,10,0],...upgradeControls};
 const defaultWeights = {hp:.22,armor:2,dmg:2.5,speed:16,crit:.34,critD:.08,regen:.9,goldBonus:1.4,healOnHit:2.3,
   damageReflect:1.3,armorPenetration:1.8,critFloor:.28,damageReduction:.6,attackDamageBonus:.4,blockChance:.45,blockPower:.12,dodgeChance:.5,
   shopDiscount:.6,shopRerolls:1,damageTaken:-.4,maxHpPercent:.26};
@@ -70,6 +72,24 @@ function normalize(id,overrides={},defaultOpening={}) {
 }
 
 const goldEffects=new Set(["goldFromGold","statFromGold"]);
+const rarityOrder={common:0,uncommon:1,rare:2,elite:3,boss:4};
+// Szacunek starcia z jedną opcją puli na podstawie statystyk postaci i przeciwnika (te same wartości, które widzi gracz na karcie).
+// risk: oczekiwane straty HP w stosunku do aktualnego HP, fit: zgodność buildu (przebicie pancerza, pancerz kontra obrażenia, szybkość), reward: złoto + 0,25 EXP.
+function assessEnemy(stats,hp,enemy) {
+  const crit=Math.min(100,Math.max(stats.crit??0,stats.critFloor??0))/100;
+  const critBonus=1+crit*Math.max(0,(stats.critD??150)/100-1);
+  const mySpeed=Math.max(.25,stats.speed??1), penetration=stats.armorPenetration??0;
+  const hit=Math.max(1,(stats.dmg??1)-Math.max(0,(enemy.armor??0)-penetration))*critBonus*(1+(stats.attackDamageBonus??0)/100);
+  const hitChance=Math.max(.05,1-Math.min(75,enemy.dodgeChance??0)/100);
+  const duration=Math.max(.5,enemy.hp/Math.max(.1,hit*mySpeed*hitChance*(1-Math.min(90,enemy.damageReduction??0)/100)));
+  const block=Math.min(75,stats.blockChance??0)/100*Math.min(80,50+(stats.blockPower??0))/100;
+  const blow=Math.max(1,enemy.damage-Math.max(0,(stats.armor??0)-(enemy.armorPenetration??0)))*(1+(enemy.crit??0)/200)*
+    (1+(stats.damageTaken??0)/100)*(1-Math.min(100,stats.damageReduction??0)/100)*(1-block);
+  const taken=blow*enemy.speed*duration*(1-Math.min(75,stats.dodgeChance??0)/100)-(stats.healOnHit??0)*mySpeed*duration;
+  const fit=((enemy.armor>0?Math.min(penetration,enemy.armor)/enemy.armor:0)+Math.min(1,(stats.armor??0)/Math.max(1,enemy.damage))+
+    Math.min(2,mySpeed/enemy.speed)/2)/3;
+  return {risk:Math.max(0,taken)/Math.max(1,hp),fit,reward:enemy.gold+.25*enemy.exp};
+}
 const preference=(table,key)=>table&&Object.hasOwn(table,key)?table[key]:undefined;
 const skillPreference=(table,scoped,id,rank)=>preference(table,scoped+":"+rank)??preference(table,scoped)??preference(table,id);
 // Marginal value for the shopping policy. Actual gold, stats and caps are settled by the game.
@@ -251,6 +271,21 @@ function player(strategy) {
       }
       if(value>0&&strategy.explore>0)value*=1+(random()-.5)*strategy.explore*1.5;
       if(value>greatest){greatest=value;choice=action}
+    }
+    return choice;
+  };
+  // Wybór ścieżki: losowa strategia losuje opcję, pozostałe ważą ryzyko, zgodność z buildem, rzadkość i nagrodę. Remis wybiera pierwszą opcję.
+  decide.chooseEnemy=(view,random)=>{
+    const options=view.options;
+    if(options.length<2)return 0;
+    if(strategy.random)return Math.floor(random()*options.length);
+    if(!strategy.pathRisk&&!strategy.pathFit&&!strategy.pathRarity&&!strategy.pathReward)return 0;
+    const rows=options.map(option=>({option,...assessEnemy(view.stats,view.hp,option)}));
+    const best=Math.max(1,...rows.map(row=>row.reward));
+    let choice=0,top=-Infinity;
+    for(const [index,row] of rows.entries()){
+      const score=strategy.pathFit*row.fit-strategy.pathRisk*Math.min(3,row.risk)+strategy.pathRarity*(rarityOrder[row.option.rank]??0)+strategy.pathReward*row.reward/best;
+      if(score>top+1e-9){top=score;choice=index}
     }
     return choice;
   };
