@@ -1,4 +1,4 @@
-<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Żelazny Szał</title><link rel="stylesheet" href="style.css?v=1.8.1&amp;rev=r2"><link rel="stylesheet" href="skill-wheel.css?v=1.8.1&amp;rev=r2"></head><body>
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Żelazny Szał</title><link rel="stylesheet" href="style.css?v=1.8.1&amp;rev=r5"><link rel="stylesheet" href="skill-wheel.css?v=1.8.1&amp;rev=r2"></head><body>
 <div id="startScreen" class="start-screen">
   <div class="start-bg" aria-hidden="true">
     <div class="start-layer start-image"></div>
@@ -153,6 +153,18 @@
   <button type="button" class="btn btn-main wide" id="levelUpWheel">Przejdź do koła</button>
   <button type="button" class="btn wide start-btn--secondary" id="levelUpSkip">Pomiń</button>
 </dialog>
+<div id="infoButtons" class="info-buttons"><button type="button" class="info-btn" id="openWiki" aria-haspopup="dialog" title="Wiki przedmiotów"><span class="info-btn-icon" aria-hidden="true">📖</span><span class="info-btn-label">WIKI</span></button><button type="button" class="info-btn" id="openChangelog" aria-haspopup="dialog" title="Changelog"><span class="info-btn-icon" aria-hidden="true">📜</span><span class="info-btn-label">CHANGELOG</span></button></div>
+<dialog id="wikiDialog" class="wiki-window" aria-labelledby="wikiTitle">
+  <div class="wiki-top"><div class="panel-banner wiki-banner"><h3 id="wikiTitle">Wiki przedmiotów</h3></div><button type="button" class="wiki-close" id="wikiClose" aria-label="Zamknij">✕</button></div>
+  <div class="wiki-tabs" role="tablist"><button type="button" role="tab" class="wiki-tab active" id="wikiTabItems" aria-selected="true">📖 Wiki przedmiotów</button><button type="button" role="tab" class="wiki-tab" id="wikiTabLog" aria-selected="false">📜 Changelog</button></div>
+  <div id="wikiItemsPane" class="wiki-items">
+    <div class="wiki-col wiki-left"><h4 class="wiki-col-title">Kategorie (sloty)</h4><div id="wikiCategories" class="wiki-categories"></div>
+      <label class="wiki-search"><span class="small">Szukaj przedmiotu lub efektu</span><input id="wikiSearch" type="search" placeholder="Szukaj…" autocomplete="off" maxlength="40"></label></div>
+    <div class="wiki-col wiki-mid"><h3 id="wikiListTitle" class="wiki-list-title"></h3><p id="wikiListHint" class="small"></p><div id="wikiList" class="wiki-list"></div><p id="wikiEmpty" class="wiki-empty" role="status" hidden></p></div>
+    <div class="wiki-col wiki-right"><div id="wikiDetail" class="wiki-detail"></div></div>
+  </div>
+  <div id="wikiLogPane" class="wiki-log" hidden></div>
+</dialog>
 <dialog id="questBoard" class="overlay-box" aria-labelledby="questBoardTitle">
   <h2 id="questBoardTitle">Tablica ogłoszeń</h2>
   <div id="postedQuest" class="item">
@@ -197,6 +209,8 @@
 <script src="js/quests.js?v=1.8.1&amp;rev=r2"></script>
 <script src="js/ui.js?v=1.8.1&amp;rev=r2"></script>
 <script src="js/locations.js?v=1.8.1&amp;rev=r2"></script>
+<script src="js/changelog.js?v=1.8.1&amp;rev=r2"></script>
+<script src="js/wiki.js?v=1.8.1&amp;rev=r2"></script>
 <script src="js/save.js?v=1.8.1&amp;rev=r2"></script>
 <script src="js/builds.js?v=1.8.1&amp;rev=r2"></script>
 <script src="js/game.js?v=1.8.1&amp;rev=r2"></script></body></html>

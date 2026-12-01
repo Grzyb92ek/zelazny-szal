@@ -24,6 +24,7 @@ function canChangeLocation() {
 function renderLocationLinks() {
   syncShopReroll();
   if (typeof syncGameMenu === "function") syncGameMenu();
+  if (typeof syncWiki === "function") syncWiki();
   const canNavigate = canChangeLocation();
   $("claimQuestReward").disabled = !canNavigate;
   syncInventoryAccess();

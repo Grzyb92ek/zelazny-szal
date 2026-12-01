@@ -4,7 +4,7 @@ let state=fresh(),battleToken=0,pending=null,noticeTimer=null;
 let runRandom;
 // Losowania rozgrywki: generator symulacji (runRandom), potem zapisywalny generator bieżącej gry, na końcu Math.random.
 const gameRandom=()=> (runRandom??state.runRng??Math.random)();
-function persist(){if(typeof saveRequest==="function")saveRequest();if(typeof syncGameMenu==="function")syncGameMenu()}
+function persist(){if(typeof saveRequest==="function")saveRequest();if(typeof syncGameMenu==="function")syncGameMenu();if(typeof syncWiki==="function")syncWiki()}
 const browserActions={
   render:()=>render(), text:(id,value)=>{$(id).textContent=value}, upgrade:(...args)=>notifyUpgrade(...args),
   skill:id=>{renderCharacter();syncSkillControls();if(state.phase==="result")bars();renderSkillDialog(id);persist()},
