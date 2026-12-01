@@ -48,6 +48,10 @@ Grafiki przetwarzaj w Asset Studio, bez nowych narzędzi i skryptów (opis: [GAM
 - Po istotnej zmianie mechaniki zaktualizuj w tym samym zadaniu [GAME_DESIGN.md](GAME_DESIGN.md) i [CHANGELOG.md](CHANGELOG.md): aktualne wartości, plik konfiguracji, bez zbędnych liczebności katalogów. [ROADMAP.md](ROADMAP.md) aktualizuj przy zmianie statusu planu; ART_STYLE.md i LORE.md przy zmianach grafiki i świata.
 - Opisuj wdrożone funkcje na podstawie kodu i danych, plany osobno, zwięźle. Opisy dla graczy: krótko, naturalnie po polsku, wspólnym generatorem, bez identyfikatorów i żargonu.
 
+## Changelog w grze
+
+- Każda istotna aktualizacja zawartości, mechanik, balansu, interfejsu lub poprawka wpływająca na gracza musi aktualizować changelog dostępny w grze (`js/changelog.js`, jedyne źródło dla okna Wiki i Changelog; krótkie opisy po polsku dla graczy, najnowsza wersja na górze), niezależnie od publikacji na GitHubie lub PlayDrop. [CHANGELOG.md](CHANGELOG.md) pozostaje techniczną historią projektu.
+
 ## Wersjonowanie i ranking
 
 - Numer wersji zmieniaj tylko przy uzgodnionym wydaniu lub na polecenie.
