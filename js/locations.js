@@ -26,9 +26,8 @@ function renderLocationLinks() {
   if (typeof syncGameMenu === "function") syncGameMenu();
   if (typeof syncWiki === "function") syncWiki();
   const canNavigate = canChangeLocation();
-  $("claimQuestReward").disabled = !canNavigate;
   syncInventoryAccess();
-  renderExtraQuests(worldCatalog.quests.slice(1), false);
+  renderQuests();
   for (const [id, location] of Object.entries(locations)) {
     for (const [destination, buttonId] of Object.entries(location.exits)) {
       $(buttonId).classList.toggle("hidden", id !== state.location || !canNavigate || !activeLocation(destination));

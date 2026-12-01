@@ -776,3 +776,26 @@ button.gear-slot,button.backpack-slot {cursor:pointer;touch-action:manipulation;
 @media(prefers-reduced-motion:reduce) {
   .hunt-badge,.enemy-card {animation:none;transition:none}
 }
+/* Zadania: karty na tablicy i w dzienniku, aktywna próba bojowa, blokady. */
+.quest-card {display:grid;gap:4px;padding:8px 10px;margin:8px 0;text-align:left}
+.quest-head {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 10px}
+.quest-kind {color:var(--ui-muted,#b8a98a)}
+.quest-label {color:#e3b36b;font-weight:700;font-size:13px}
+.quest-hardships,.quest-reward-list,.trial-lines {margin:0;padding-left:20px}
+.quest-hardships li {color:#ff9a7a}
+.quest-goal {font-weight:600}
+.quest-cost {color:#ffd36b}
+.quest-status {color:#9bd78a;font-weight:700}
+.quest-block,.shop-block {margin:4px 0 0;color:#ff7777;font-weight:700}
+.shop-block {margin:6px 0 0}
+.quest-note {margin:2px 0 0;color:var(--ui-muted,#b8a98a)}
+.quest-log-notice {margin:0;color:#9bd78a;font-weight:700}
+.quest-log .quest-card .btn {justify-self:end;margin-top:6px}
+.quest-history {margin-top:6px;color:var(--ui-muted,#b8a98a)}
+.trial-banner {border:2px solid #b3321e;background:linear-gradient(#3a1410,#1f0b09);border-radius:6px;padding:6px 10px;margin:6px 0;color:#ffd9cf}
+.trial-banner strong {color:#ff8a6b}
+.trial-banner[hidden] {display:none}
+.tile-blocked {opacity:.7}
+.reward-options {display:grid;gap:8px;margin:10px 0}
+.reward-option {display:grid;gap:2px;text-align:left}
+#questBoard {max-height:90vh;overflow:auto}

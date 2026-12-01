@@ -37,6 +37,7 @@ function itemTooltipItem(slot,item){
     slotLabel(item),
     item.two?"Dwuręczna":null,
     item.potion?"Przywraca HP, zużycie jednej sztuki":null,
+    item.potion&&questRule("noPotions")?questRuleReason("noPotions","Użycie zablokowane"):null,
     "Wartość sprzedaży: "+salePrice(item)+" zł"
   ].filter(Boolean).map(text=>'<div class="small">'+esc(text)+'</div>').join("");
   return '<div class="equipment-tooltip-item '+rarity+'"><div class="slot">'+esc(slot)+'</div>'+
@@ -85,18 +86,22 @@ renderGear();
 renderBackpack();
 $("shopGold").textContent=state.gold+" zł";
 $("shopNotice").textContent="";
+const purchaseBlock=questRuleReason("noPurchases","Zakupy zablokowane");
+$("shopBlock").textContent=purchaseBlock;
+$("shopBlock").hidden=!purchaseBlock;
 hideEquipmentTooltip();
 $("shop").innerHTML=state.offers.map((item,i)=>{
   const price=shopPrice(item),duplicate=shopUpgrade(item),unaffordable=state.gold<price;
   const status=[slotStatus(item),...shopOwnershipLabels(item)].filter(Boolean).join(" · ");
   const unavailable=itemRarity(item)==="rare"||Boolean(owned(item,"rare"));
   const buyAction=' onclick="buy('+i+')"';
-  return '<div class="tile '+itemRarity(item)+(unaffordable?' tile-unaffordable':'')+'"'+(unaffordable&&!unavailable?buyAction:'')+
+  const blocked=Boolean(purchaseBlock);
+  return '<div class="tile '+itemRarity(item)+(unaffordable?' tile-unaffordable':'')+(blocked?' tile-blocked':'')+'"'+((unaffordable||blocked)&&!unavailable?buyAction:'')+
     ' data-offer="'+i+'"><strong>'+itemIcon(item)+' '+esc(item.name)+'</strong><div class="slot">Slot: '+slotLabel(item)+
     (status?' · '+status:'')+'</div>'+(!item.potion?itemRarityBadge(item):'')+'<div>'+esc(itemDescription(item))+'</div>'+
     rareEffectDetails(item)+(duplicate?'<div class="green">Ulepszenie: '+esc(itemDescription(promote(duplicate)))+'</div>':'')+
     '<div class="tile-foot"><span class="price '+(unaffordable?'price-unaffordable':'gold')+'">'+price+' zł</span><button class="btn btn-buy"'+
-    (unaffordable?'':buyAction)+(unavailable?' disabled':'')+'>'+(duplicate?"Ulepsz":"Kup")+'</button></div></div>';
+    (unaffordable?'':buyAction)+(unavailable||blocked?' disabled':'')+(blocked?' title="'+esc(purchaseBlock)+'"':'')+'>'+(duplicate?"Ulepsz":"Kup")+'</button></div></div>';
 }).join("")||"Sklep pusty";
 syncShopReroll();
 $("next").disabled=state.phase!=="main"||!state.enemy;

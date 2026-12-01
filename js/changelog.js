@@ -14,6 +14,9 @@ const gameChangelog = [
         "Rzadkości przeciwników: niepospolity (zielona ramka) ma jedną dodatkową statystykę i daje o 25% więcej złota i EXP, rzadki (niebieska ramka) ma dwie i daje o 50% więcej. Zwykli (biała ramka) są najczęstsi.",
         "Przeciwnicy mają rodzaj (np. bestia, humanoid, człowiek). Przygotowaliśmy też oznaczenie „CEL POLOWANIA” dla przyszłych zadań.",
         "Wiki przedmiotów: encyklopedia wszystkich rzadkich przedmiotów ze statystykami i efektami specjalnymi, z wyszukiwarką.",
+        "Zadania i kontrakty: trzy zadania startowe od początku gry, zadanie poziomowe Podatek od krwi i losowe kontrakty. Po 3. zwycięstwie i dalej co 3 tablica ogłoszeń proponuje trzy kontrakty do wyboru (jeden aktywny naraz).",
+        "Próby bojowe: jedenaście prób z utrudnieniami (np. Klątwa krwi, Wyczerpanie, Abstynencja, Żelazny głód, Gniew Croma). Aktywną próbę i liczbę pozostałych walk widać w dzienniku, nad kartami przeciwników i w walce. Po ukończeniu utrudnienia znikają, a nagroda czeka w dzienniku.",
+        "Dostawy: oddaj złoto lub mikstury za EXP i punkty umiejętności. Nagrody łączą EXP, złoto, punkty obu kół, przedmioty (konkretne, losowe i do wyboru) oraz mikstury, a przy pełnym plecaku zostają w dzienniku.",
         "Changelog w grze: historia zmian dostępna także bez internetu."
       ]},
       {title: "Zmiany", items: [

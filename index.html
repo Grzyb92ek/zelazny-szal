@@ -70,29 +70,27 @@
         <div id="questLog" class="quest-log">
           <h3 id="questLogTitle" class="quest-log-title">Quest log</h3>
           <button type="button" id="questNotice" class="ui-alert ui-alert-action quest-alert" aria-haspopup="dialog" title="Otwórz tablicę ogłoszeń" hidden><img class="skill-alert-spark" src="assets/items/skill_point_spark.png" alt="" aria-hidden="true"><span role="status">Dostępny jest nowy Quest - Sprawdź tablicę ogłoszeń w Mieście</span></button>
+          <div id="trialBanner" class="trial-banner" role="status" hidden></div>
+          <p id="questLogNotice" class="quest-log-notice" role="status" hidden></p>
           <p id="emptyQuestLog">Brak aktualnych zadań.</p>
-          <div id="questEntry" class="item" hidden>
-            <strong id="loggedQuestTitle"></strong>
-            <div id="loggedQuestDescription"></div><div id="loggedQuestReward"></div>
-            <div id="questStatus" role="status"></div>
-            <button class="btn btn-main claim-alert" id="claimQuestReward" hidden>Odbierz nagrodę</button>
-          </div><div id="extraLoggedQuests"></div>
+          <div id="extraLoggedQuests"></div>
         </div>
       </div>
     </section>
     <div id="arenaPanel" hidden>
     <img id="locationImage-arena" class="location-visual" alt="" hidden><p id="locationDescription-arena"></p>
     <div id="main">
-      <section class="next-enemy" aria-labelledby="nextEnemy"><div class="panel-banner next-banner"><h3 id="nextEnemy">Wybierz przeciwnika</h3></div><p id="nextChoiceNote" class="small enemy-choice-note"></p><div id="nextChoices" class="enemy-choices" role="radiogroup" aria-labelledby="nextEnemy"></div><button class="btn btn-main btn-fight wide" id="next"><img class="btn-fight-icon" src="assets/ui/logo_swords.png" alt="" aria-hidden="true">Walcz</button></section>
+      <section class="next-enemy" aria-labelledby="nextEnemy"><div class="panel-banner next-banner"><h3 id="nextEnemy">Wybierz przeciwnika</h3></div><div id="trialNext" class="trial-banner" role="status" hidden></div><p id="nextChoiceNote" class="small enemy-choice-note"></p><div id="nextChoices" class="enemy-choices" role="radiogroup" aria-labelledby="nextEnemy"></div><button class="btn btn-main btn-fight wide" id="next"><img class="btn-fight-icon" src="assets/ui/logo_swords.png" alt="" aria-hidden="true">Walcz</button></section>
       <section class="shop-panel" aria-labelledby="shopTitle">
       <div class="shop-heading">
         <div class="shop-title-block"><div class="panel-banner shop-banner"><h3 id="shopTitle"><img src="assets/items/coin_purse.png" alt="" aria-hidden="true">Sklep</h3></div><div class="shop-gold">Posiadane złoto: <b id="shopGold" class="gold"></b></div></div>
         <div class="reroll-group"><button class="btn btn-main reroll-btn" id="reroll">Przelosuj</button><div class="reroll-cost" id="rerollCost"></div></div>
       </div>
       <p id="shopNotice" class="shop-notice" role="status"></p>
+      <p id="shopBlock" class="shop-block" role="status" hidden></p>
       <div id="shop" class="grid shop"></div></section>
     </div>
-    <div id="combat" class="hidden"><section><h3 id="battleTitle"></h3><div class="battlefield"><div class="fighter"><div class="avatar" id="playerArt"><span class="barbarian-sprite" aria-hidden="true"></span></div><strong id="playerClassName">Barbarzyńca</strong><div class="bar"><div class="fill" id="playerBar"></div></div><span id="playerHP"></span><div class="small" id="playerDamage"></div><div class="small" id="battleSubclass"></div><div class="small active-effects" id="playerEffects" hidden></div></div><div class="fighter enemy"><div class="avatar" id="enemyArt"></div><strong id="enemyName"></strong><div class="bar"><div class="fill" id="enemyBar"></div></div><span id="enemyHP"></span><div class="small" id="enemyDamage"></div><div class="small" id="enemyAbility"></div><div class="small active-effects" id="enemyEffects" hidden></div></div></div></section><section><h3 id="outcome"></h3><div class="summary" id="report"></div><h3>Przebieg walki</h3><div class="log" id="battleText" role="log"></div><button class="btn btn-main wide hidden" id="continue">Kontynuuj</button></section></div>
+    <div id="combat" class="hidden"><section><h3 id="battleTitle"></h3><div id="trialCombat" class="trial-banner" role="status" hidden></div><div class="battlefield"><div class="fighter"><div class="avatar" id="playerArt"><span class="barbarian-sprite" aria-hidden="true"></span></div><strong id="playerClassName">Barbarzyńca</strong><div class="bar"><div class="fill" id="playerBar"></div></div><span id="playerHP"></span><div class="small" id="playerDamage"></div><div class="small" id="battleSubclass"></div><div class="small active-effects" id="playerEffects" hidden></div></div><div class="fighter enemy"><div class="avatar" id="enemyArt"></div><strong id="enemyName"></strong><div class="bar"><div class="fill" id="enemyBar"></div></div><span id="enemyHP"></span><div class="small" id="enemyDamage"></div><div class="small" id="enemyAbility"></div><div class="small active-effects" id="enemyEffects" hidden></div></div></div></section><section><h3 id="outcome"></h3><div class="summary" id="report"></div><h3>Przebieg walki</h3><div class="log" id="battleText" role="log"></div><button class="btn btn-main wide hidden" id="continue">Kontynuuj</button></section></div>
       <section id="arenaQuestLog" aria-labelledby="questLogTitle"></section>
       <button class="btn btn-back hidden" id="arenaToMenu">Wróć do menu głównego</button>
     </div>
@@ -165,14 +163,23 @@
   </div>
   <div id="wikiLogPane" class="wiki-log" hidden></div>
 </dialog>
+<dialog id="rewardChoice" class="overlay-box" aria-labelledby="rewardChoiceTitle">
+  <h2 id="rewardChoiceTitle">Wybierz nagrodę</h2>
+  <p id="rewardChoiceHint" class="small"></p>
+  <div id="rewardChoiceOptions" class="reward-options"></div>
+  <button type="button" class="btn" id="rewardChoiceCancel">Wróć</button>
+</dialog>
 <dialog id="questBoard" class="overlay-box" aria-labelledby="questBoardTitle">
   <h2 id="questBoardTitle">Tablica ogłoszeń</h2>
-  <div id="postedQuest" class="item">
-    <strong id="postedQuestTitle"></strong>
-    <div id="postedQuestDescription"></div><div id="postedQuestReward"></div>
-    <button class="btn" id="acceptQuest">Przyjmij zadanie</button>
-  </div>
-  <div id="extraPostedQuests"></div>
+  <section id="questContracts" aria-labelledby="questContractsTitle" hidden>
+    <h3 id="questContractsTitle">Kontrakty losowe</h3>
+    <p id="questContractsNote" class="small"></p>
+    <div id="contractOffers"></div>
+  </section>
+  <section id="questStanding" aria-labelledby="questStandingTitle" hidden>
+    <h3 id="questStandingTitle">Zadania na tablicy</h3>
+    <div id="extraPostedQuests"></div>
+  </section>
   <p id="emptyQuestBoard" role="status" hidden>Brak dostępnych zadań.</p>
   <form method="dialog"><button class="btn" autofocus>Zamknij</button></form>
 </dialog>
@@ -181,6 +188,7 @@
 <script src="data/shop.js?v=1.8.1&amp;rev=r2"></script>
 <script src="js/items.js?v=1.8.1&amp;rev=r2"></script>
 <script src="data/world.js?v=1.8.1&amp;rev=r2"></script>
+<script src="js/quest-rules.js?v=1.8.1&amp;rev=r2"></script>
 <script src="js/enemy-rules.js?v=1.8.1&amp;rev=r2"></script>
 <script src="js/enemies.js?v=1.8.1&amp;rev=r2"></script>
 <script src="js/effect-rules.js?v=1.8.1&amp;rev=r2"></script>
@@ -207,6 +215,7 @@
 <script src="js/effects.js?v=1.8.1&amp;rev=r2"></script>
 <script src="js/combat.js?v=1.8.1&amp;rev=r2"></script>
 <script src="js/quests.js?v=1.8.1&amp;rev=r2"></script>
+<script src="js/quests-ui.js?v=1.8.1&amp;rev=r2"></script>
 <script src="js/ui.js?v=1.8.1&amp;rev=r2"></script>
 <script src="js/locations.js?v=1.8.1&amp;rev=r2"></script>
 <script src="js/changelog.js?v=1.8.1&amp;rev=r2"></script>
