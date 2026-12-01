@@ -115,6 +115,9 @@ function campaignBrief(results) {
     death:pick(results.death),levels:pick(results.levels,["mean","median"]),scores:pick(results.scores,["mean","median"]),
     rareCreated:results.rare?.created,goldLedger:results.goldLedger,interestGold:results.economy?.interestGold,
     openings:results.openings?.slice(0,3).map(({label,runs,meanRound,meanScore})=>({label,runs,meanRound,meanScore})),
+    quests:results.questTotals?{pools:results.questTotals.pools,accepted:results.questTotals.accepted,completed:results.questTotals.completed,claimed:results.questTotals.claimed,
+      abandoned:results.questTotals.abandoned,levels:results.questTotals.levels,exp:results.questTotals.exp,netGold:results.questTotals.netGold,
+      generalPoints:results.questTotals.generalPoints,subclassPoints:results.questTotals.subclassPoints,perRun:results.questTotals.perRun}:undefined,
     anomalies:Object.fromEntries(Object.entries(results.anomalies??{}).map(([key,row])=>[key,row.count]))};
 }
 function fightBrief(results) {
@@ -170,6 +173,12 @@ function campaignCoverage(results,catalog) {
       return {...skill,observed:skillRows?Boolean(row):null,runs:row?.runs??(skillRows?0:null),meanRound:row?.meanRound??null,
         ranks:results.skillRanks?.filter(entry=>entry.id===skill.id&&entry.wheel===skill.wheel),
         meanFirstRound:row?.meanFirstRound??null,meanExposure:row?.meanExposure??null,cappedRate:row?.cappedRate??null};
+    }),
+    quests:(catalog.quests??[]).map(quest=>{
+      const row=(results.quests??[]).find(entry=>entry.id===quest.id);
+      return {id:quest.id,name:quest.name,kind:quest.kind,availability:quest.availability,enabled:quest.enabled,observed:Boolean(row?.offered),
+        offered:row?.offered??0,accepted:row?.accepted??0,completed:row?.completed??0,claimed:row?.claimed??0,abandoned:row?.abandoned??0,
+        expired:row?.expired??0,unfinished:row?.unfinished??0,ignored:row?.ignored??0};
     }),
     effects:catalog.effects.map(effect=>{
       effectNames.add(effect.name);effectNames.add(effect.name+" (wykorzystana premia)");

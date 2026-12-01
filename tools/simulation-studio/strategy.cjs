@@ -1,6 +1,7 @@
 const {configurationError} = require("./config.cjs");
 const {controls:upgradeControls,rarePlanner} = require("./upgrade-planner.cjs");
 const {planWheel} = require("./skill-planner.cjs");
+const {questControls,questDecision} = require("./quest-strategy.cjs");
 
 const statKeys = ["hp","armor","dmg","speed","crit","critD","regen","goldBonus","healOnHit","damageReflect",
   "armorPenetration","critFloor","damageReduction","attackDamageBonus","blockChance","blockPower","dodgeChance","shopDiscount","shopRerolls","damageTaken","maxHpPercent"];
@@ -12,7 +13,7 @@ const controls = {risk:[0,1,.5], reserve:[0,100,2], minPurchase:[0,100,.8], buyW
   upgrade:[0,10,2.5], explore:[0,1,.05], skillPriority:[0,3,1], skillHorizon:[0,12,4], synergy:[0,3,1],
   savings:[0,2,.6],
   // Wybór ścieżki przeciwnika (0 = bez preferencji: zostaje pierwsza opcja puli): unikanie ryzyka, zgodność z buildem, rzadkość, nagroda.
-  pathRisk:[0,10,0], pathFit:[0,10,0], pathRarity:[-10,10,0], pathReward:[0,10,0],...upgradeControls};
+  pathRisk:[0,10,0], pathFit:[0,10,0], pathRarity:[-10,10,0], pathReward:[0,10,0],...questControls,...upgradeControls};
 const defaultWeights = {hp:.22,armor:2,dmg:2.5,speed:16,crit:.34,critD:.08,regen:.9,goldBonus:1.4,healOnHit:2.3,
   damageReflect:1.3,armorPenetration:1.8,critFloor:.28,damageReduction:.6,attackDamageBonus:.4,blockChance:.45,blockPower:.12,dodgeChance:.5,
   shopDiscount:.6,shopRerolls:1,damageTaken:-.4,maxHpPercent:.26};
@@ -21,9 +22,9 @@ const preset = (name,weights={},effects={},settings={}) => ({name,weights:{...de
 const presets = {
   random:preset("Losowa",{},{},{random:true}),
   balanced:preset("Zbalansowana"),
-  offensive:preset("Ofensywna",{dmg:4.4,armorPenetration:3.9,armor:.9,hp:.11},{scaleAttack:4,ignoreArmor:3,damageFromStat:4},{risk:.75}),
-  defensive:preset("Defensywna",{hp:.55,armor:4,regen:2.4,damageReduction:1.2},{survive:6,healPercent:4,skipAttack:4},{risk:.15,potionUse:.78}),
-  berserker:preset("Berserker",{speed:34,crit:1.15,critD:.25,attackDamageBonus:1.15},{extraAttack:6,scaleAttack:3},{risk:.7}),
+  offensive:preset("Ofensywna",{dmg:4.4,armorPenetration:3.9,armor:.9,hp:.11},{scaleAttack:4,ignoreArmor:3,damageFromStat:4},{risk:.75,questRisk:.8}),
+  defensive:preset("Defensywna",{hp:.55,armor:4,regen:2.4,damageReduction:1.2},{survive:6,healPercent:4,skipAttack:4},{risk:.15,potionUse:.78,questRisk:.2}),
+  berserker:preset("Berserker",{speed:34,crit:1.15,critD:.25,attackDamageBonus:1.15},{extraAttack:6,scaleAttack:3},{risk:.7,questRisk:.7}),
   vampire:preset("Wampir",{healOnHit:9,speed:23,regen:1},{scaleHitHeal:7,overflowDamage:5,heal:4},{potionUse:.49,risk:.6}),
   thorns:preset("Ciernie",{damageReflect:8,hp:.36,armor:3.2},{reflectFromArmor:7,scaleReflect:7,survive:4},{risk:.25}),
   guardian:preset("Obrońca",{blockChance:2.6,blockPower:.9,armor:3.4,hp:.38,damageReflect:2.2},
@@ -210,7 +211,8 @@ function player(strategy) {
       }).filter(plan=>plan?.action).sort((a,b)=>b.score-a.score);
       if(plans.length&&(state.opening||plans[0].score>0))return plans[0].action;
     }
-    const quest=actions.find(action=>["claim","accept"].includes(action.type));
+    // Zadania: odbiór zawsze, dostawa po opłacalnej decyzji, przyjęcie lub pominięcie kontraktu wg wartości nagród, kosztu i ryzyka.
+    const quest=questDecision(state,actions,strategy,random,entry=>item(entry,enemy));
     if(quest)return quest;
     const hpRatio=hp/max, damageTaken=state.context?.().stats.damageTaken??0;
     const incoming=Math.max(1,((enemy?.damage??1)-state.armor)*(1+damageTaken/100));
@@ -233,7 +235,8 @@ function player(strategy) {
     }
     const needsHeal=hpRatio < strategy.potionUse || hp<=incoming*(1.3-strategy.risk*.65);
     const availablePotion=actions.find(action=>action.type==="use");
-    if(availablePotion&&needsHeal&&max-hp>=Math.min(availablePotion.heal*.7,max*.15))return availablePotion;
+    // Mikstury potrzebne do aktywnej dostawy zostają w plecaku, o ile życie nie jest zagrożone.
+    if(availablePotion&&needsHeal&&max-hp>=Math.min(availablePotion.heal*.7,max*.15)&&(urgent||potions>(state.potionNeed??0)))return availablePotion;
     planner?.review(state,urgent,observePlan);
     const savings=state.context?.().effects.filter(effect=>goldEffects.has(effect.action))??[];
 
@@ -246,6 +249,8 @@ function player(strategy) {
           if(potions<strategy.potionStock&&(hpRatio<strategy.potionBuy||urgent||potions===0)) {
             value=(urgent?35:hpRatio<strategy.potionBuy?9:2)+Math.min(max-hp,action.heal)*.1-action.price*.18;
           }
+          // Aktywna dostawa mikstur: kupujemy brakujące sztuki, o ile starcza złota.
+          if(potions<(state.potionNeed??0))value=Math.max(value,6-action.price*.18);
         }else {
           const gain=item(action,enemy,state)-(action.previous?item(action.previous,enemy,state):bestLoss(action.alternatives,enemy,state));
           value=(gain+(action.upgrade?strategy.upgrade*(action.merge?1.7:1):0)

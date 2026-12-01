@@ -9,7 +9,9 @@ const economy={earned:"Zdobyte złoto",spent:"Wydane złoto",unused:"Złoto na k
   questGold:"Złoto z zadań",stolenGold:"Skradzione złoto",startGold:"Złoto na początku",stealAttempts:"Próby kradzieży",
   stealSuccesses:"Udane kradzieże",stealEmpty:"Puste kradzieże (brak złota)",stolenBattles:"Walki z kradzieżą",purchaseGold:"Wydatki na zakupy",rerollGold:"Wydatki na losowania",buy:"Zakupy",sell:"Sprzedaże",equip:"Założenia z plecaka",
   unequip:"Zdjęcia",promote:"Ulepszenia do niepospolitego",merge:"Połączenia do rzadkiego",reroll:"Przelosowania",use:"Użyte mikstury",
-  accept:"Przyjęte zadania",claim:"Rozliczone zadania",skill:"Kupione rangi",interestGold:"Złoto z odsetek"};
+  accept:"Przyjęte zadania",claim:"Rozliczone zadania",deliver:"Dostawy zadań",abandon:"Porzucone zadania",skill:"Kupione rangi",interestGold:"Złoto z odsetek"};
+const kindLabels={level:"Poziom",quests:"Inne zadania",trial:"Próba bojowa",gold:"Dostawa złota",items:"Dostawa mikstur",hunt:"Polowanie"};
+const availabilityLabels={starter:"Startowy",standing:"Stały",level:"Poziomowy",random:"Losowy"};
 const skills={lifesteal:"Wampiryzm",dodge:"Unik",extra:"Dodatkowy atak",pierce:"Przebicie",charge:"Szarża",thick:"Gruba skóra",stealGold:"Kradzież złota"};
 const reasons={danger:"Ryzyko przeżycia",unprofitable:"Za mała wartość ulepszenia",timeout:"Zbyt długie oczekiwanie",
   switched:"Wybrano lepszy cel",space:"Brak miejsca",gold:"Brak budżetu",noOffer:"Brak oferty",
@@ -88,6 +90,24 @@ function openingsTable(rows,limit) {
       n(row.meanUnspentGeneral)+" / "+n(row.meanUnspentSubclass)]));
 }
 
+function questSection(result,brief) {
+  const totals=result.questTotals, rows=result.quests??[];
+  if(!totals||!rows.length)return null;
+  const p=totals.perRun;
+  const lines=[
+    `- Pule kontraktów ${n(totals.pools)}, przyjęte ${n(totals.accepted)}, ukończone ${n(totals.completed)}, nagrody odebrane ${n(totals.claimed)}, porzucone ${n(totals.abandoned)}.`,
+    `- Wpływ na postać (łącznie / na rozgrywkę): poziomy ${n(totals.levels)} / ${n(p.levels)}, EXP ${n(totals.exp)} / ${n(p.exp)}, punkty koła ogólnego ${n(totals.generalPoints)} / ${n(p.generalPoints)}, `+
+      `punkty koła podklasy ${n(totals.subclassPoints)} / ${n(p.subclassPoints)}.`,
+    `- Ekonomia zadań: złoto z nagród ${n(totals.gold)}, oddane w dostawach ${n(totals.spentGold)} (saldo ${n(totals.netGold)}, na rozgrywkę ${n(p.netGold)}), mikstury z nagród ${n(totals.potions)}, oddane ${n(totals.spentPotions)}, przedmioty ${n(totals.items)}.`
+  ];
+  const head=["Zadanie","Rodzaj","Sposób","Pojawiło się","Przyjęte","% wyboru","Ukończone","% ukończenia","Odebrane","Porzucone","Przepadło","W toku na końcu","Pominięte","EXP","Złoto netto","Pkt ogólne","Pkt podklasy","Poziomy","Walki w próbie","Śmierci w próbie"];
+  const body=rows.map(row=>[row.name,kindLabels[row.kind]??row.kind,availabilityLabels[row.availability]??row.availability,n(row.offered),n(row.accepted),pct(row.acceptRate),
+    n(row.completed),pct(row.completeRate),n(row.claimed),n(row.abandoned),n(row.expired),n(row.unfinished),n(row.ignored),n(row.exp),n(row.gold-row.spentGold),
+    n(row.generalPoints),n(row.subclassPoints),n(row.levels),row.kind==="trial"?n(row.trialFights):"—",row.kind==="trial"?pct(row.trialDeathRate):"—"]);
+  return "### Zadania\n\n"+lines.join("\n")+"\n\n"+table(head,brief?body.slice(0,8):body)+
+    "\n\n„Przepadło” to oferty zastąpione nową pulą albo odrzucone po wyborze innego kontraktu. „W toku na końcu” to zadania przyjęte, ale niewykonane. „Pominięte” to oferty dostępne do końca rozgrywki bez przyjęcia.";
+}
+
 function context(result,brief=false) {
   const parts=[];
   const top=(rows,transform,size=brief?3:10)=>rows.slice(0,size).map(transform);
@@ -103,6 +123,8 @@ function context(result,brief=false) {
     ...(result.blocks?[`- Blok gracza: ${n(result.blocks.playerBlocks)} z ${n(result.blocks.playerAttempts)} prób, zatrzymane obrażenia ${n(result.blocks.playerPrevented)}. `+
       `Blok przeciwników: ${n(result.blocks.enemyBlocks)} z ${n(result.blocks.enemyAttempts)} prób, zatrzymane obrażenia ${n(result.blocks.enemyPrevented)}.`]:[])
   ].join("\n"));
+  const quests=questSection(result,brief);
+  if(quests)parts.push(quests);
   const effectRows=Object.entries(result.playerEffects??{}).sort((a,b)=>b[1]-a[1]);
   const effectName=row=>row.action==="amplifyStat"?row.name+" (wzmocnienie kumulacji)":
     row.action==="damagePerStack"?row.name+" (obrażenia od kumulacji)":row.name;
@@ -225,7 +247,8 @@ function csv(report) {
       row("Rozkład",name,id,metrics[id]);
       for(const [value,count] of metrics[id].histogram)row("Histogram",name,id,{value,count});
     }
-    for(const id of ["items","acquisition","enemies","enemyRanks","enemyKinds","enemyBonuses","pathOffers","rounds","abilities","paths","survival","skills","skillRanks","openings","pointSources","effectActivations"]){
+    if(metrics.questTotals)row("Zadania – podsumowanie",name,"",{...metrics.questTotals,perRun:undefined,...Object.fromEntries(Object.entries(metrics.questTotals.perRun).map(([key,value])=>["na rozgrywkę: "+key,value]))});
+    for(const id of ["items","acquisition","enemies","enemyRanks","enemyKinds","enemyBonuses","pathOffers","rounds","abilities","paths","survival","skills","quests","skillRanks","openings","pointSources","effectActivations"]){
       const entries=id==="abilities"?abilitiesForDisplay(metrics[id]):metrics[id]??[];
       entries.forEach((item,index)=>row(id,name,index+1,item));
     }

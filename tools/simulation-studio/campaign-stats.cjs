@@ -1,10 +1,11 @@
 const {structuredClone} = globalThis;
 const {enemyRankIds} = require("../../js/enemy-rules.js");
 const complete = new Set(["death","roundLimit"]);
-const tables = ["items","combos","enemies","rounds","abilities","paths","acquisition","rareItems","plans","rareEffectPairs",
+const tables = ["items","combos","enemies","rounds","abilities","paths","acquisition","rareItems","plans","rareEffectPairs","quests",
   "skillRanks","openings","pointSources","effectActivations","enemyRanks","enemyKinds","enemyBonuses","pathOffers"];
+const questTotalKeys = ["pools","exp","gold","spentGold","generalPoints","subclassPoints","potions","spentPotions","items","levels","accepted","completed","claimed","abandoned"];
 const economyKeys = ["earned","spent","unused","battleGold","salesGold","questGold","purchaseGold","rerollGold",
-  "stolenGold","startGold","interestGold","stealAttempts","stealSuccesses","stealEmpty","stolenBattles","buy","sell","equip","unequip","promote","merge","reroll","use","accept","claim","skill"];
+  "stolenGold","startGold","interestGold","stealAttempts","stealSuccesses","stealEmpty","stolenBattles","buy","sell","equip","unequip","promote","merge","reroll","use","accept","claim","deliver","abandon","skill"];
 const goldKeys=new Set(["earned","spent","unused","battleGold","salesGold","questGold","purchaseGold","rerollGold","stolenGold","startGold","interestGold"]);
 const skillIdentity=({pool,wheel,id})=>[pool??null,wheel??null,id];
 const skillKey=skill=>JSON.stringify(skillIdentity(skill));
@@ -30,6 +31,7 @@ function campaignSummary() {
   return {done:0, completed:0, battles:0, attacks:0, bestRound:0, healing:{player:0,enemy:0}, outcomes:{death:0,roundLimit:0,stopped:0},
     economy:Object.fromEntries(economyKeys.map(key=>[key,0])), deathRounds:{}, reachedRounds:{}, levels:{}, scores:{},
     rareCreated:0,rareCounts:{},firstRareRounds:{},planReasons:{},planBlockers:{},
+    questTotals:Object.fromEntries(questTotalKeys.map(key=>[key,0])),
     blocks:{playerAttempts:0,playerBlocks:0,playerPrevented:0,enemyAttempts:0,enemyBlocks:0,enemyPrevented:0},playerEffects:{},
     ...Object.fromEntries(tables.map(key=>[key,new Map()])),anomalies:new Map(),trace:null};
 }
@@ -134,8 +136,32 @@ function campaignTelemetry(total,index,seed,{detail=true,trace=false}={}) {
         if(available)previous.set(key,available-1);
         else noteItem(item,"equipped");
       }
+    }else if(type==="quest"){
+      const totals=total.questTotals;
+      if(data.type==="pool"){count(totals,"pools");return}
+      if(!data.defId)return;
+      const row=entry(total.quests,data.defId,{id:data.defId,name:data.name??data.defId,kind:data.kind,availability:data.availability});
+      row.kind??=data.kind;row.availability??=data.availability;
+      const key={offered:"offered",accepted:"accepted",completed:"completed",claimed:"claimed",abandoned:"abandoned",expired:"expired",delivered:"delivered"}[data.type];
+      if(key)count(row,key);
+      if(data.type==="accepted"){count(totals,"accepted");count(row,"acceptRound",data.round);count(row,"acceptLevel",data.level)}
+      if(data.type==="completed"){count(totals,"completed");count(row,"completeRound",data.round)}
+      if(data.type==="abandoned")count(totals,"abandoned");
+      if(data.type==="delivered"){
+        if(data.gold<0){count(row,"spentGold",cents(-data.gold));count(totals,"spentGold",cents(-data.gold))}
+        if(data.potions){count(row,"spentPotions",data.potions);count(totals,"spentPotions",data.potions)}
+      }
+      if(data.type==="claimed"){
+        count(totals,"claimed");
+        for(const [field,amount] of [["exp",data.exp],["gold",data.gold],["generalPoints",data.generalPoints],["subclassPoints",data.subclassPoints],
+            ["potions",data.potions],["levels",data.levels],["items",data.items?.length??0]]){
+          if(!amount)continue;
+          count(row,field,field==="gold"?cents(amount):amount);
+          count(totals,field,field==="gold"?cents(amount):amount);
+        }
+      }
     }else if(type==="encounter"){
-      current={effects:new Map(),activePlayer:new Set(),activatedRows:new Set(),rarePairs:[],enemy:data.enemy};
+      current={effects:new Map(),activePlayer:new Set(),activatedRows:new Set(),rarePairs:[],enemy:data.enemy,trial:data.trial??null};
       if(data.enemy.skillName)battleEffect("ability:"+data.enemy.skill,data.enemy.skillName,"ability",false);
       const items=data.gear.map(item=>({id:itemKey(item),name:itemLabel(item)}));
       const effects=[...new Map(data.effects.map(effect=>[effect.id,effect])).values()];
@@ -228,6 +254,12 @@ function campaignTelemetry(total,index,seed,{detail=true,trace=false}={}) {
       points("enemy",data.enemy.id,data.points);
       points("level",null,data.levelPoints);
       total.battles++;
+      // Ryzyko prób: walki rozegrane pod utrudnieniami i porażki w tych walkach.
+      if(current?.trial){
+        const trialRow=entry(total.quests,current.trial,{id:current.trial,name:current.trial});
+        count(trialRow,"trialFights");
+        if(["loss","doubleDeath"].includes(data.outcome))count(trialRow,"trialDeaths");
+      }
       const foe=opponent(data.enemy), round=entry(total.rounds,data.round+"/"+data.enemy.category,
         {roundLabel:String(data.round),categoryLabel:String(data.enemy.category)});
       // Klasyfikacja przeciwnika: osobne statystyki rangi (rzadkości), rodzaju i dodatkowych statystyk wariantu.
@@ -279,6 +311,12 @@ function campaignTelemetry(total,index,seed,{detail=true,trace=false}={}) {
     if(!detail)total.battles+=run.wins+(run.outcome==="death"?1:0);
     count(total.outcomes,run.outcome);
     concludePlan(run.outcome,plan?.blocker);
+    // Zadania, które na końcu rozgrywki były w toku lub nadal czekały na przyjęcie, liczą się jako niewykonane lub pominięte.
+    for(const [defId,row] of Object.entries(run.quests?.defs??{})){
+      const target=entry(total.quests,defId,{id:defId,name:defId});
+      count(target,"unfinished",row.active);count(target,"ignored",row.available);
+      if(row.accepted)count(target,"runsWithAccept");
+    }
     if(complete.has(run.outcome)){
       total.completed++;
       total.bestRound=Math.max(total.bestRound,run.round);
@@ -321,7 +359,7 @@ function campaignTelemetry(total,index,seed,{detail=true,trace=false}={}) {
 function mergeCampaign(to,part) {
   for(const key of ["done","completed","battles","attacks","rareCreated"])to[key]+=part[key];
   to.bestRound=Math.max(to.bestRound,part.bestRound);
-  for(const key of ["outcomes","economy","deathRounds","reachedRounds","levels","scores","rareCounts","firstRareRounds","planReasons","planBlockers","blocks","playerEffects","healing"])mergeNumbers(to[key],part[key]);
+  for(const key of ["outcomes","economy","deathRounds","reachedRounds","levels","scores","rareCounts","firstRareRounds","planReasons","planBlockers","blocks","playerEffects","healing","questTotals"])mergeNumbers(to[key],part[key]);
   for(const table of tables)for(const [key,row] of part[table]){
     const target=entry(to[table],key);
     if(table==="effectActivations")mergeNumbers(target.changes??={},row.changes);
@@ -367,6 +405,26 @@ function goldLedger(total) {
       successRate:ratio(e.stealSuccesses,e.stealAttempts),stolen,meanStolenPerEncounter:ratio(stolen,battles),
       meanStolenPerRun:ratio(stolen,runs),meanStolenPerSuccess:ratio(stolen,e.stealSuccesses)}};
 }
+const kindOrder=["level","quests","trial","gold","items","hunt"];
+const questRate=(a,b)=>b?a/b:null;
+function questRows(total) {
+  return [...total.quests.values()].map(row=>({...row,kind:row.kind??null,availability:row.availability??null,
+    trialFights:row.trialFights??0,trialDeaths:row.trialDeaths??0,trialDeathRate:questRate(row.trialDeaths??0,row.trialFights??0),
+    offered:row.offered??0,accepted:row.accepted??0,completed:row.completed??0,claimed:row.claimed??0,abandoned:row.abandoned??0,expired:row.expired??0,
+    unfinished:row.unfinished??0,ignored:row.ignored??0,exp:row.exp??0,gold:(row.gold??0)/100,spentGold:(row.spentGold??0)/100,generalPoints:row.generalPoints??0,
+    subclassPoints:row.subclassPoints??0,potions:row.potions??0,spentPotions:row.spentPotions??0,items:row.items??0,levels:row.levels??0,
+    acceptRate:questRate(row.accepted??0,row.offered??0),completeRate:questRate(row.completed??0,row.accepted??0),
+    meanAcceptRound:questRate(row.acceptRound??0,row.accepted??0),meanCompleteRound:questRate(row.completeRound??0,row.completed??0)}))
+    .sort((a,b)=>kindOrder.indexOf(a.kind)-kindOrder.indexOf(b.kind)||a.id.localeCompare(b.id));
+}
+function questTotalsResult(total) {
+  const t=total.questTotals, runs=total.completed, per=value=>runs?value/runs:null;
+  return {pools:t.pools,accepted:t.accepted,completed:t.completed,claimed:t.claimed,abandoned:t.abandoned,
+    exp:t.exp,gold:t.gold/100,spentGold:t.spentGold/100,netGold:(t.gold-t.spentGold)/100,generalPoints:t.generalPoints,subclassPoints:t.subclassPoints,
+    potions:t.potions,spentPotions:t.spentPotions,items:t.items,levels:t.levels,
+    perRun:{pools:per(t.pools),accepted:per(t.accepted),completed:per(t.completed),claimed:per(t.claimed),exp:per(t.exp),netGold:per((t.gold-t.spentGold)/100),
+      generalPoints:per(t.generalPoints),subclassPoints:per(t.subclassPoints),levels:per(t.levels)}};
+}
 function campaignResult(total,count,minGroup=5) {
   const cohorts=distribution(total.reachedRounds);
   const thresholds=[5,10,15,20,30,50];
@@ -398,6 +456,7 @@ function campaignResult(total,count,minGroup=5) {
     playerEffects:Object.fromEntries(sorted(Object.entries(total.playerEffects))),
     economy:Object.fromEntries(Object.entries(total.economy).map(([key,value])=>[key,goldKeys.has(key)?value/100:value])),
     goldLedger:goldLedger(total),
+    questTotals:questTotalsResult(total),quests:questRows(total),
     items,rarity,acquisition:sorted(total.acquisition).map(([,row])=>withEffectiveness(row)),
     enemies:sorted(total.enemies).map(([id,row])=>({id,...row,lossRate:(row.losses??0)/Math.max(1,(row.losses??0)+(row.wins??0))})),
     enemyRanks:[...total.enemyRanks].sort(([a],[b])=>enemyRankIds.indexOf(a)-enemyRankIds.indexOf(b)).map(([id,row])=>enemyClass(row)),

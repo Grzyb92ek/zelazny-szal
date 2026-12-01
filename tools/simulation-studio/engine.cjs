@@ -7,7 +7,7 @@ const {Script} = require("node:vm");
 const root = path.resolve(__dirname, "../..");
 const mechanicalScripts = new Set([
   "items", "enemy-rules", "enemies", "effect-rules", "skill-rules", "subclasses", "skills", "classes", "inventory",
-  "state", "shop", "progression", "effects", "combat", "quests", "locations"
+  "state", "shop", "progression", "effects", "combat", "quest-rules", "quests", "locations"
 ].map(name => `js/${name}.js`));
 
 function digest(files) {

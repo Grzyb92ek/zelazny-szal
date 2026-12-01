@@ -92,12 +92,15 @@ const campaign = (() => {
     return wheelPlans.get(wheel);
   }
 
+  // Wartości przedmiotów z nagród (wyliczone, nie zapisane) do wyceny przez strategię.
+  function enrichQuestAction(action) {
+    const valueOf=entry=>{const reward=questRewardItem(entry);return reward?itemValue(reward):null};
+    return {...action,rewardItems:action.rewards.items.filter(entry=>!entry.random).map(valueOf).filter(Boolean),
+      choiceItems:action.rewards.choices.map(list=>list.map(valueOf).filter(Boolean)),chosenItems:(action.chosen??[]).map(valueOf).filter(Boolean)};
+  }
   function candidates() {
     const result = [];
-    for(const quest of worldCatalog.quests) {
-      if(questPosted(quest)) result.push({type:"accept",id:quest.id});
-      if(questComplete(quest)) result.push({type:"claim",id:quest.id});
-    }
+    result.push(...questActionCandidates().map(enrichQuestAction));
     for(const {pool,wheel,node,rank,cost} of skillPurchases()) {
       result.push({type:"skill",id:node.id,pool,wheel:wheel.id,name:node.name,rank:rank+1,...wheelPlan(wheel).find(row=>row.id===node.id).ranks[rank],cost});
     }
@@ -118,7 +121,7 @@ const campaign = (() => {
         result.push({type:"unequip",slot,...itemValue(item)});
       }
     }
-    for(const [index,item] of state.offers.entries()) {
+    for(const [index,item] of questRule("noPurchases")?[]:state.offers.entries()) {
       const price=shopPrice(item);
       const duplicate=shopUpgrade(item);
       const equippedNow=emptyEquipmentSlot(item)!==undefined;
@@ -142,8 +145,9 @@ const campaign = (() => {
     return counts;
   }
 
-  function auditInventory(before,itemId,delta) {
+  function auditInventory(before,itemId,delta,extra) {
     if(itemId&&delta)before.set(itemId,(before.get(itemId)??0)+delta);
+    for(const [id,change] of extra??[])before.set(id,(before.get(id)??0)+change);
     const after=inventoryUnits();
     for(const id of new Set([...before.keys(),...after.keys()])) {
       if((before.get(id)??0)!==(after.get(id)??0))fault("inventory",id);
@@ -173,24 +177,26 @@ const campaign = (() => {
       case "unequip": item=state.gear[action.slot];result=unequipItem(action.slot);break;
       case "reroll": price=shopCatalog.rerollCost;result=reroll();break;
       case "skill": result=unlockSkill(action.id,action.pool);break;
-      case "accept": openQuestBoardFromNotice();result=acceptQuest(worldCatalog.quests.find(q=>q.id===action.id));break;
+      case "accept": openQuestBoardFromNotice();result=acceptQuest(action.id);break;
+      case "deliver": result=deliverQuest(action.id);price=result?.gold;break;
+      case "abandon": result=abandonQuest(action.id);break;
       case "claim": {
-        const quest=worldCatalog.quests.find(q=>q.id===action.id);
         const before={...state.skillPoints};
-        price=quest?.gold;result=claimQuest(quest);
+        result=claimQuest(action.id,action.picks);price=result?.gold;
         pointReward=Object.fromEntries(skillPools.map(pool=>[pool,state.skillPoints[pool]-before[pool]]));break;
       }
       default: fault("transaction","Nieznana akcja "+action.type);
     }
     if(!result)fault("transaction","Odrzucona akcja "+action.type);
-    auditInventory(units,item?.id,delta);
+    auditInventory(units,item?.id,delta,result.inventory);
     const change=state.gold-gold;
-    const expected=({buy:-price,sell:price,reroll:-price,claim:price})[action.type];
+    const expected=({buy:-price,sell:price,reroll:-price,claim:price,deliver:price})[action.type];
     if(expected!==undefined&&Math.abs(change-expected)>1e-8)fault("transaction","Rozbieżność złota "+action.type);
     emit?.("action",{round:state.round,type:action.type,id:action.id,pool:action.pool,wheel:action.wheel,name:action.name,rank:action.rank,
       cost:action.cost,pointReward,item:compactItem(item),price,gold:change,previousGear,gear:equipState(),
       upgrade:compactItem(result.upgrade),promoted:result.promoted,merged:result.merged});
     if(result.merged)onRare?.({round:state.round,item:compactItem(result.upgrade)});
+    for(const rare of result.rares??[])onRare?.({round:state.round,item:compactItem(rare)});
     if(action.type==="reroll")emit?.("offers",{round:state.round,items:offers()});
   }
 
@@ -212,7 +218,8 @@ const campaign = (() => {
       enemy:enemy?{id:enemy.id,hp:enemy.hp,damage:enemy.damage,armor:enemy.armor,category:enemy.category}:null,
       armor:battleStat("player","armor"),damage:battleStat("player","dmg"),regen:battleStat("player","regen"),
       displayedOffers:state.offers.map(item=>({id:item.id,price:shopPrice(item),potion:Boolean(item.potion)})),
-      potions:state.backpack.reduce((n,entry)=>n+(entry?.item.potion?entry.count:0),0),
+      potions:state.backpack.reduce((n,entry)=>n+(entry?.item.potion?entry.count:0),0),potionNeed:questPotionNeed(),
+      potionPrice:healthPotion?shopPrice(healthPotion):8,regen:battleStat("player","regen"),armorStat:battleStat("player","armor"),
       space:state.backpack.filter(entry=>!entry).length,actions:candidates(),...(planning?{upgrades:upgradeOptions}:null)};
   }
 
@@ -242,7 +249,7 @@ const campaign = (() => {
     const {scoreSaved,runId,...finish}=single.finalState();
     return {...finish,skillPointsByPool:{...state.skillPoints},round:state.round,location:state.location,gear:Object.fromEntries(Object.entries(state.gear).map(([slot,item])=>[slot,compactItem(item)])),
       backpack:state.backpack.map(entry=>entry&&{item:compactItem(entry.item),count:entry.count}),offers:offers(),rerolls:state.rerollsUsed,
-      skills:ownedSkills().map(({pool,node,rank})=>({pool,id:node.id,rank})),questStates:{...state.questStates},score:scoreParts().score};
+      skills:ownedSkills().map(({pool,node,rank})=>({pool,id:node.id,rank})),quests:questSummary(),score:scoreParts().score};
   }
 
   function* campaignSteps(build,seed,decision,options,browser) {
@@ -256,12 +263,16 @@ const campaign = (() => {
       runRandom=random;
       boardOpen=false;questBoardFromNotice=false;battleEffects=null;pending=null;
       state=fresh();
+      // Osobny strumień losowań zadań wynika z ziarna rozgrywki, więc nie zmienia losowań walk i sklepu.
+      seedQuests((seed^0xC0DE5EED)>>>0);
+      // Zdarzenia zadań trafiają do telemetrii także w trybie przeglądarkowym (te same raporty w obu trybach).
+      if(browser)actionView={...browserActions,quest:(type,data)=>emit?.("quest",data)};
       if(browser){
         showName();$("nickname").value="Test Studio";confirmName();
         $("classChoice").value=profile.id;startGame();
         if(state.phase==="subclass")chooseSubclass(subclass);
       }else{
-        actionView={...quiet,effectRuntime:{view:battleQuiet,random}};
+        actionView={...quiet,effectRuntime:{view:battleQuiet,random},quest:(type,data)=>emit?.("quest",data)};
         state.phase="select";
         selectRunClass(profile);
         chooseSubclass(subclass);
@@ -310,7 +321,7 @@ const campaign = (() => {
           const prepared=state.preparedEffects.flatMap(({id})=>configuredSourceEffects("item",id,"cons").filter(row=>row.trigger!=="onUse")
             .map(effect=>({id:effect.id,name:effect.name,source:"item:"+id})));
           const effects=[...equipment,...prepared];
-          emit("encounter",{round:state.round,enemy,gear:equipState(),skills,subclassId:subclass?.id??null,subclassName:subclass?.name,effects});
+          emit("encounter",{round:state.round,enemy,gear:equipState(),skills,subclassId:subclass?.id??null,subclassName:subclass?.name,effects,trial:questTrial()?.defId??null});
         }
         cash=state.gold;
         // Zatwierdzenie walki usuwa pozostałe opcje (przeglądarkowy tryb robi to w fight()).
@@ -335,12 +346,12 @@ const campaign = (() => {
         trace?.("battle",publicState());
         if(currentFight.outcome!=="win"){
           if(!["loss","doubleDeath"].includes(currentFight.outcome))fault(currentFight.outcome,currentFight.message);
-          return {outcome:"death",round:state.round,level:state.level,score:scoreParts().score,gold:state.gold,wins:state.wins,attacks,
+          return {outcome:"death",round:state.round,level:state.level,score:scoreParts().score,gold:state.gold,wins:state.wins,attacks,quests:questSummary(),
             doubleDeath:currentFight.outcome==="doubleDeath",points:{...state.skillPoints},...(trace?{state:publicState()}:null)};
         }
         prepare();
         if(state.round>=config.maxRounds)return {outcome:"roundLimit",round:state.round,level:state.level,score:scoreParts().score,
-          gold:state.gold,wins:state.wins,attacks,points:{...state.skillPoints},...(trace?{state:publicState()}:null)};
+          gold:state.gold,wins:state.wins,attacks,quests:questSummary(),points:{...state.skillPoints},...(trace?{state:publicState()}:null)};
         if(!nextRound())fault("engineError","Nie udało się kontynuować po zwycięstwie.");
         emit?.("offers",{round:state.round,items:offers()});
         trace?.("continue",publicState());

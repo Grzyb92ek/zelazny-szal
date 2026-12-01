@@ -55,7 +55,9 @@ async function skillDevelopment() {
 
   const input=fixture(), script=input.scripts.find(row=>row.name==="data/world.js");
   script.source+=`\nfor(const enemy of worldCatalog.enemies)Object.assign(enemy,{generalPoints:2,subclassPoints:1,exp:30});
-    Object.assign(worldCatalog.quests[0],{level:2,generalPoints:3,subclassPoints:2});`;
+    // Jedyne aktywne zadanie: Początek drogi na 2. poziomie z nagrodą punktową (reszta zadań wyłączona, żeby bilans punktów był jednoznaczny).
+    for(const quest of worldCatalog.quests.slice(1))quest.enabled=false;
+    Object.assign(worldCatalog.quests[0],{goal:{level:2},rewards:[{type:"generalPoints",amount:3},{type:"subclassPoints",amount:2}]});`;
   const choices={general:["og-chciwosc","og-szczescie-hazardzisty","og-odsetki","og-szczescie-hazardzisty","og-targowanie"],
     subclass:["zadza-krwi"]};
   const headless=createEngine(input), visible=browser(input), catalog=headless.catalog();
@@ -216,7 +218,7 @@ function scripted() {
 
 async function parity() {
   const mixed=fixture();
-  const modes=[{input:original,maxRounds:25,seeds:Array.from({length:32},(_,i)=>12345+i)},
+  const modes=[{input:original,maxRounds:25,seeds:Array.from({length:64},(_,i)=>12345+i)},
     {input:mixed,maxRounds:10,seeds:[0,1,2,3]}];
   const mismatches=[], coverage={action:new Set(),outcome:new Set(),states:new Set()};
   let comparisons=0;
@@ -244,7 +246,7 @@ async function parity() {
         coverage.outcome.add(left.outcome);
         if(left.state.permanentHpBonus>0)coverage.states.add("trwałe HP");
         if(left.level>1)coverage.states.add("awans");
-        if(left.state.level>1&&Object.values(left.state.questStates).includes("claimed"))coverage.states.add("ukończony quest");
+        if(left.state.level>1&&Object.values(left.state.quests.defs).some(row=>row.claimed>0))coverage.states.add("ukończony quest");
       }catch(error){mismatches.push({seed,message:error.message.slice(0,500)})}
     }
   }

@@ -70,7 +70,9 @@
       slots: Object.fromEntries(Object.entries(slots).map(([id, [name]]) => [id,name])),
       rarities: itemRarityLabels,
       passives: passives.map(({id, name}) => ({id, name})),
-      points: skillCatalog.settings
+      points: skillCatalog.settings,
+      quests: questDefs().map(({id, name, kind, availability, enabled, minLevel}) => ({id, name, kind, availability, enabled, minLevel})),
+      questSettings: questSettings()
     };
   }
 

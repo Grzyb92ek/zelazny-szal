@@ -145,6 +145,19 @@ Benchmark 500 pełnych rozgrywek na pomiar przy trzech powtórzeniach zapisał p
 
 [Benchmark pełnych rozgrywek](examples/benchmark-pelne-rozgrywki.md) · [Porównanie strategii](examples/porownanie-strategii.md) · [Odkrywanie buildów](examples/odkrywanie-buildow.md) · [Strategie do wczytania](examples/odkrywanie-buildow.strategies.json)
 
+## Zadania w pełnych rozgrywkach
+
+Zadania działają na tym samym kodzie co gra (`js/quests.js`). Rozgrywka ma osobny, odtwarzalny strumień losowań zadań wynikający z seedu, więc ten sam seed daje te same pule i nagrody, a losowania walk i sklepu się nie zmieniają. Strategie podejmują decyzje o zadaniach w `quest-strategy.cjs`: odbiór nagrody zawsze (z wyborem najlepszego przedmiotu), dostawa po przyjęciu, przyjęcie lub pominięcie oferty według wartości nagrody pomniejszonej o koszt alternatywny dostawy albo ryzyko próby oraz porzucenie utkniętej dostawy. Parametry strategii (zakresy w `strategy.cjs`):
+
+| Parametr | Wpływ na decyzje |
+| --- | --- |
+| `questRisk` (0–1) | Chęć wejścia w utrudnienia prób; niższe wartości mnożą koszt utrudnień i wymagają wyższego HP |
+| `questReward` (0–3) | Waga wartości nagród (EXP, punkty obu kół, złoto, mikstury, przedmioty). 0 oznacza pomijanie ofert |
+| `questCost` (0–3) | Waga kosztu alternatywnego dostaw złota i mikstur |
+| `questReserve` (0–100) | Złoto, które ma zostać po dostawie |
+
+Raport pełnych rozgrywek ma sekcję „Zadania”: dla każdego zadania liczbę pojawień, wyborów (i procent wyboru), ukończeń, odebranych nagród, porzuceń, ofert, które przepadły, zadań w toku na końcu rozgrywki, zadań pominiętych, walk i śmierci w próbie oraz EXP, złoto netto, punkty obu kół i poziomy z nagród. Podsumowanie pokazuje to samo na rozgrywkę. Pokrycie katalogu (`coverage`) zawiera listę zadań, a JSON i CSV tabelę `quests`. Porównanie z grą bez zadań (`SIMULATION_STUDIO_DATA_DIR` ze skopiowanym katalogiem, w którym zadania są wyłączone) opisuje [docs/zadania-porownanie.md](../../docs/zadania-porownanie.md). Test: `node tools/simulation-studio/test-quests.cjs`.
+
 ## Planowanie rzadkich przedmiotów
 
 W trybie **Pełne rozgrywki** wybierz **Kolekcjoner**. W pozostałych strategiach planowanie uruchamia parametr `rarePlanning` większy od zera. Wszystkie parametry z tabeli są dostępne w edytowalnych wzorcach JSON i w mutacjach oraz krzyżowaniu **Odkrywania buildów**. Funkcja oceny ewolucji nadal ocenia osiąganą rundę i stabilność wyników.
