@@ -2,6 +2,12 @@
 
 Jedyne źródło wspólnych zasad; [CLAUDE.md](CLAUDE.md) importuje je i dodaje tylko instrukcje Claude Code. Reguły gry: [GAME_DESIGN.md](GAME_DESIGN.md), grafika: [ART_STYLE.md](ART_STYLE.md), świat: [LORE.md](LORE.md), testy i struktura: [README.md](README.md).
 
+## Kontrola środowiska przed implementacją
+
+- Przed każdym zadaniem implementacyjnym, jeszcze przed analizą kodu, sprawdź nazwę hosta (`hostname`), bieżący katalog roboczy, katalog główny repozytorium (`git rev-parse --show-toplevel`), gałąź (`git branch --show-current`), aktualny HEAD (`git rev-parse HEAD`), wersję gry z lokalnych plików, stan drzewa roboczego (`git status --short`) oraz dostępność lokalnych narzędzi wymaganych do zadania.
+- Upewnij się, że katalog roboczy i Git root wskazują właściwe repozytorium dla zadania. Jeśli katalog jest niewłaściwy lub należy do kopii `scratchpad`, `bench`, `direct-*` albo `gds-*`, przerwij zadanie przed analizą kodu i zgłoś przyczynę.
+- Jeśli stwierdzisz konflikt z pracą innego agenta, przerwij zadanie i zgłoś konflikt. Jeśli brakuje narzędzia wymaganego do zadania, zgłoś brak przed rozpoczęciem implementacji.
+
 ## Role
 
 - **Claude Code** i **Codex**: kod, silnik, narzędzia, poprawki, testy. Dane gry edytują wg GDS-first.
